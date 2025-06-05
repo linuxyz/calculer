@@ -1,0 +1,2 @@
+CompileFlags:
+  Load: "app/src/main/cpp/compile_flags.txt"

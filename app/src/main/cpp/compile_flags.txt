@@ -1,0 +1,8 @@
+-I${ANDROID_NDK}/sources/cxx-stl/llvm-libc++/include
+-ID:\Apps\AndroidSDK\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\sysroot\usr\include\c++\v1
+-ID:\Apps\AndroidSDK\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\sysroot\usr\include
+-std=c++17
+-xc++
+-MD
+-Wall
+-Wextra
