@@ -88,16 +88,25 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(palette.bg)
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp)
                 .testTag("theme_editor"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(strings.themeEditorTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 ThemeChip(strings.backBtn, true, "theme_editor_back", onClick = viewModel::closeThemeEditor)
             }
-
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
             Text(strings.themeTargetMode, color = palette.textSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("theme_mode_selector")) {
                 ThemeChip("Light", state.themeEditorTarget == ThemePolarity.LIGHT, "theme_target_light") {
@@ -194,6 +203,7 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 else -> GlobalSection(editable, viewModel, state)
             }
             Spacer(Modifier.height(24.dp))
+            }
         }
 
         if (state.themePasteOpen) {

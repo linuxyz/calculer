@@ -186,9 +186,13 @@ class EmulatorScreenshotTest {
 
         composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
         composeRule.onNodeWithTag("theme_target_dark").performClick()
+        composeRule.onNodeWithTag("theme_preset_midnight-dark").performScrollTo()
         composeRule.onNodeWithTag("theme_preset_midnight-dark").performClick()
+        composeRule.onNodeWithTag("theme_apply").performScrollTo()
         composeRule.onNodeWithTag("theme_apply").performClick()
         composeRule.onNodeWithTag("theme_editor_back").performClick()
+        composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_dark").performScrollTo()
         composeRule.onNodeWithTag("theme_dark").performClick()
         composeRule.onNodeWithTag("settings_back").performClick()
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
