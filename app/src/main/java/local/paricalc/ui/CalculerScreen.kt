@@ -229,7 +229,11 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             )
         }
         Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (grid != null && state.exactMode) {
                 MatrixView(grid, large = false)
             } else {
@@ -279,6 +283,7 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
     val palette = LocalCalculerPalette.current
     Row(
         modifier = Modifier
+            .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -401,7 +406,6 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     .weight(1f)
                     .background(palette.bg)
                     .verticalScroll(rememberScrollState())
-                    .horizontalScroll(rememberScrollState())
                     .padding(14.dp),
             ) {
                 val grid = card.result.matrixGrid()
