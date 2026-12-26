@@ -32,6 +32,11 @@ class EmulatorScreenshotTest {
     fun capturePhase2PhoneScreenshots() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("gp_input").performClick()
+        composeRule.waitForIdle()
+        val imeVisible = ViewCompat.getRootWindowInsets(composeRule.activity.window.decorView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        org.junit.Assert.assertFalse("System IME must stay hidden in math keypad mode", imeVisible)
         composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
         composeRule.onNodeWithText("Calculer").assertIsDisplayed()
         assertTopBarClearsStatusBar()

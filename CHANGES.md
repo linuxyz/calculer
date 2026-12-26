@@ -12,6 +12,7 @@
 - Result and plot viewing uses a fullscreen Material 3 viewer with a clipped viewport and pan offsets clamped to the current zoom.
 - The CI emulator job installs the debug and androidTest APKs produced by the build job instead of rebuilding the app.
 - App language follows the device primary system language by default. Settings can keep Follow System or lock 简中, EN, or FR.
+- `abc` mode hides the built-in math keypad so only the system keyboard is visible. Tapping a category tab exits `abc`, hides the system IME, and restores the math keypad. Focusing the input field in math mode no longer opens the system keyboard.
 
 ## Android 17 phone polish and signed release
 

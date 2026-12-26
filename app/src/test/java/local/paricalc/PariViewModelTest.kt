@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.setMain
 import local.paricalc.pari.EvalResult
 import local.paricalc.pari.PariSession
 import local.paricalc.help.ParameterHints
+import local.paricalc.KeypadTab
 import local.paricalc.settings.AppSettings
 import local.paricalc.settings.InMemorySettingsStore
 import local.paricalc.settings.KeypadLabelMode
@@ -139,6 +140,17 @@ class PariViewModelTest {
 
         viewModel.updateSettings { it.copy(language = "system") }
         assertEquals("en", viewModel.state.value.resolvedLanguage)
+    }
+
+    @Test
+    fun categoryTabExitClearsAbcMode() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.insertToken("__ABC__")
+        assertTrue(viewModel.state.value.alphaKeyboard)
+        viewModel.exitAlphaKeyboard()
+        viewModel.setKeypadTab(KeypadTab.PLOT)
+        assertFalse(viewModel.state.value.alphaKeyboard)
+        assertEquals(KeypadTab.PLOT, viewModel.state.value.keypadTab)
     }
 
     @Test

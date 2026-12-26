@@ -61,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -107,6 +108,8 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(state.keypadTab).coerceAtLeast(0), pageCount = { tabs.size })
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
+    val view = LocalView.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(configuration) {
         viewModel.setSystemLocale(DeviceLocale.primaryTag(context))
@@ -190,34 +193,40 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                 HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 96.dp))
                 InputBar(state, viewModel)
                 FunctionTabs(state, tabs) { tab ->
+                    if (state.alphaKeyboard) {
+                        viewModel.exitAlphaKeyboard()
+                        hideSystemIme(view, keyboardController)
+                    }
                     viewModel.setKeypadTab(tab)
                     val index = tabs.indexOf(tab)
                     if (index >= 0) {
                         pagerScope.launch { pagerState.scrollToPage(index) }
                     }
                 }
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(keypadPageHeight)
-                        .testTag("keypad_pager"),
-                    verticalAlignment = Alignment.Top,
-                ) { page ->
-                    MathKeyboard(
-                        tab = tabId(tabs[page]),
-                        latestRef = state.latest?.ref ?: "%",
-                        strings = state.strings,
-                        language = state.languageCode,
-                        examples = state.examples,
-                        alpha = state.alphaKeyboard,
-                        haptic = state.settings.haptic,
-                        onInsert = viewModel::insertToken,
-                        onOpenHelp = viewModel::openHelp,
-                        keyHeight = 42.dp,
-                        labelMode = state.settings.keypadLabels,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                if (!state.alphaKeyboard) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(keypadPageHeight)
+                            .testTag("keypad_pager"),
+                        verticalAlignment = Alignment.Top,
+                    ) { page ->
+                        MathKeyboard(
+                            tab = tabId(tabs[page]),
+                            latestRef = state.latest?.ref ?: "%",
+                            strings = state.strings,
+                            language = state.languageCode,
+                            examples = state.examples,
+                            alpha = false,
+                            haptic = state.settings.haptic,
+                            onInsert = viewModel::insertToken,
+                            onOpenHelp = viewModel::openHelp,
+                            keyHeight = 42.dp,
+                            labelMode = state.settings.keypadLabels,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

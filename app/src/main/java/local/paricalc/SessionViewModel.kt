@@ -171,6 +171,7 @@ class SessionViewModel(
             "__BACK__" -> backspace()
             "__ANS__" -> insertAtCursor(_state.value.latest?.ref ?: "%")
             "__ABC__" -> _state.update { it.copy(alphaKeyboard = !it.alphaKeyboard) }
+
             "__EVAL__" -> evaluate()
             "__EVAL_FLOAT__" -> {
                 _state.update { it.copy(exactMode = false) }
@@ -263,6 +264,14 @@ class SessionViewModel(
 
     fun setKeypadTab(tab: KeypadTab) {
         _state.update { it.copy(keypadTab = tab) }
+    }
+
+    fun setAlphaKeyboard(enabled: Boolean) {
+        _state.update { it.copy(alphaKeyboard = enabled) }
+    }
+
+    fun exitAlphaKeyboard() {
+        setAlphaKeyboard(false)
     }
 
     fun openHelp(query: String = "") {
