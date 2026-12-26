@@ -30,21 +30,21 @@ class EmulatorScreenshotTest {
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
         composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
-        composeRule.onNodeWithTag("latest_ref").performScrollTo()
-        composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("01_portrait_calculator.png")
 
         composeRule.onNodeWithTag("mode_toggle").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("pro_meta").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onAllNodesWithTag("pro_meta")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true)[0].assertIsDisplayed()
         composeRule.waitForIdle()
         capture("02_pro_mode.png")
 
-        val expanders = composeRule.onAllNodesWithTag("expand_card")
+        val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         val last = expanders.fetchSemanticsNodes().lastIndex
         expanders[last].performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()

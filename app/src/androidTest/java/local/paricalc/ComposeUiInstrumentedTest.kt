@@ -32,11 +32,11 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("latest_ref").performScrollTo()
-        composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
-        composeRule.onNodeWithTag("result_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("result_text", useUnmergedTree = true).assertIsDisplayed()
 
-        composeRule.onNodeWithTag("expand_card").performClick()
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_close").performClick()
 
@@ -69,7 +69,7 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("latest_ref").performScrollTo()
-        composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
     }
 }
