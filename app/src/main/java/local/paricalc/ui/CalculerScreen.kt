@@ -183,7 +183,6 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                         .height(keypadPageHeight)
                         .testTag("keypad_pager"),
                     verticalAlignment = Alignment.Top,
-                    beyondViewportPageCount = 1,
                 ) { page ->
                     MathKeyboard(
                         tab = tabId(tabs[page]),
