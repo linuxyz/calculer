@@ -78,9 +78,10 @@ class UiThemeTest {
     fun missingModeUsesCallerFallback() {
         val result = ThemeJson.decode("""{"name":"No Mode","global":{"accent":"#112233"}}""", ThemePolarity.DARK)
         assertTrue(result.ok)
-        assertEquals(ThemePolarity.DARK, result.theme!!.mode)
-        assertEquals("#112233", result.theme!!.global.accent)
-        assertEquals(ThemePresets.midnightDark.global.background, result.theme!!.global.background)
+        val theme = result.theme!!
+        assertEquals(ThemePolarity.DARK, theme.mode)
+        assertEquals("#112233", theme.global.accent)
+        assertEquals(ThemePresets.midnightDark.global.background, theme.global.background)
     }
 
     @Test

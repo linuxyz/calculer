@@ -60,10 +60,11 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
     val selected = state.themeDraft ?: ThemeCatalog.find(state.themeSelectedId, state.customThemes) ?: preview
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
+            try {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
                     writer.write(viewModel.exportThemeJson())
                 }
+            } catch (_: Exception) {
             }
         }
     }
@@ -232,10 +233,10 @@ private fun ThemeLivePreview(theme: UiTheme) {
             Text("isprime(97)", color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PreviewKey("7", tokens.digitBg, tokens.digitText, tokens)
-            PreviewKey("+", tokens.operatorBg, tokens.operatorText, tokens)
-            PreviewKey("isprime", tokens.functionBg, tokens.functionText, tokens, hint = true)
-            PreviewKey("=", tokens.actionBg, tokens.actionText, tokens)
+            PreviewKey("7", tokens.digitBg, tokens.digitText, tokens, Modifier.weight(1f))
+            PreviewKey("+", tokens.operatorBg, tokens.operatorText, tokens, Modifier.weight(1f))
+            PreviewKey("isprime", tokens.functionBg, tokens.functionText, tokens, Modifier.weight(1f), hint = true)
+            PreviewKey("=", tokens.actionBg, tokens.actionText, tokens, Modifier.weight(1f))
         }
         Text("syntax error", color = tokens.errorColor, fontFamily = tokens.resultFont, fontSize = 11.sp)
     }
@@ -247,11 +248,11 @@ private fun PreviewKey(
     bg: Color,
     fg: Color,
     tokens: CalculerThemeTokens,
+    modifier: Modifier = Modifier,
     hint: Boolean = false,
 ) {
     Box(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .height(32.dp)
             .background(bg, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center,
