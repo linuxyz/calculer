@@ -76,15 +76,28 @@ class EmulatorScreenshotTest {
     private fun capture(filename: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.waitForIdleSync()
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        assertTrue("UiAutomation.takeScreenshot() returned null for $filename", bitmap != null)
-        screenshotDirs().forEach { dir ->
-            dir.mkdirs()
-            FileOutputStream(File(dir, filename)).use { output ->
+        Thread.sleep(400)
+        // takeScreenshot() is black on the ATD/swiftshader emulator, so capture via screencap.
+        val pfd = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+        val png = pfd.use { fd ->
+            java.io.FileInputStream(fd.fileDescriptor).use { input -> input.readBytes() }
+        }
+        val payload = if (png.size > 20_000) {
+            png
+        } else {
+            val bitmap = instrumentation.uiAutomation.takeScreenshot()
+            assertTrue("Unable to capture $filename", bitmap != null)
+            java.io.ByteArrayOutputStream().use { output ->
                 bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, output)
+                bitmap.recycle()
+                output.toByteArray()
             }
         }
-        bitmap?.recycle()
+        assertTrue("Screenshot $filename was missing or too small (likely a black frame)", payload.size > 20_000)
+        screenshotDirs().forEach { dir ->
+            dir.mkdirs()
+            File(dir, filename).writeBytes(payload)
+        }
     }
 
     private fun screenshotDirs(): List<File> {
