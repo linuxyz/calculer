@@ -38,13 +38,19 @@ class EmulatorScreenshotTest {
         assertKeypadSitsAboveNavBar()
 
         composeRule.onNodeWithTag("tab_matrix").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_m1").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("key_m1").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_nt").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)

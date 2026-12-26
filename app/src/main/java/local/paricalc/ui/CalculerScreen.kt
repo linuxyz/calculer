@@ -101,13 +101,13 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     val keypadPageHeight = 290.dp
 
     SnapPagerToSettledPage(pagerState)
-    LaunchedEffect(pagerState.currentPage) {
-        viewModel.setKeypadTab(tabs[pagerState.currentPage])
+    LaunchedEffect(pagerState.settledPage) {
+        viewModel.setKeypadTab(tabs[pagerState.settledPage])
     }
     LaunchedEffect(state.keypadTab) {
         val index = tabs.indexOf(state.keypadTab)
         if (index >= 0 && pagerState.settledPage != index) {
-            pagerState.animateScrollToPage(index)
+            pagerState.scrollToPage(index)
         }
     }
     SyncCalculatorIme(allowSystemIme = state.alphaKeyboard && !state.settingsOpen && !state.themeEditorOpen && !state.docsOpen && !state.helpOpen)
@@ -173,7 +173,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                     viewModel.setKeypadTab(tab)
                     val index = tabs.indexOf(tab)
                     if (index >= 0) {
-                        pagerScope.launch { pagerState.animateScrollToPage(index) }
+                        pagerScope.launch { pagerState.scrollToPage(index) }
                     }
                 }
                 HorizontalPager(
@@ -222,7 +222,7 @@ private fun SnapPagerToSettledPage(pagerState: PagerState) {
             .distinctUntilChanged()
             .collect { (scrolling, offset) ->
                 if (!scrolling && abs(offset) > 0.001f) {
-                    pagerState.animateScrollToPage(pagerState.currentPage)
+                    pagerState.scrollToPage(pagerState.currentPage)
                 }
             }
     }
