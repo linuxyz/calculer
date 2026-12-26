@@ -70,7 +70,7 @@ object ParameterHints {
             val name = identifierBefore(text, open)
             if (name != null && signatures.containsKey(name)) {
                 val close = matchingClose(text, open)
-                if (close != null && cursor >= close) {
+                if (close != null && cursor > close) {
                     searchFrom = open
                     continue
                 }

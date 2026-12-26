@@ -12,7 +12,8 @@ class ParameterHintsTest {
         assertNull(ParameterHints.hintAt("", 0))
         assertNull(ParameterHints.hintAt("2+2", 3))
         assertNull(ParameterHints.hintAt("factor(24)", 10))
-        assertNull(ParameterHints.hintAt("factor(24)", 9))
+        assertEquals("factor", ParameterHints.hintAt("factor(24)", 9)!!.functionName)
+        assertEquals("ploth", ParameterHints.hintAt("ploth()", 6)!!.functionName)
     }
 
     @Test

@@ -58,6 +58,9 @@ class EmulatorScreenshotTest {
         }
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
         composeRule.onNodeWithTag("key_p1").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("param_hint").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").performClick()
 
@@ -147,6 +150,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("licenses_open").performClick()
         composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_stix").performScrollTo()
         composeRule.onNodeWithTag("license_stix").assertIsDisplayed()
         composeRule.onNodeWithTag("licenses_close").performClick()
 
