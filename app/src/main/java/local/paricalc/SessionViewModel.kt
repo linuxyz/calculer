@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import local.paricalc.docs.GpDocument
+import local.paricalc.docs.GpDocumentStore
+import local.paricalc.docs.InMemoryGpDocumentStore
 import local.paricalc.examples.ExamplePack
+import local.paricalc.examples.ExampleScript
 import local.paricalc.examples.GpExample
 import local.paricalc.help.FunctionDetector
 import local.paricalc.i18n.Strings
@@ -57,7 +61,14 @@ data class SessionUiState(
     val precision: Int = 38,
     val contextFunction: String? = null,
     val examples: ExamplePack? = null,
-    val docsPlaceholderOpen: Boolean = false,
+    val docsOpen: Boolean = false,
+    val userDocuments: List<GpDocument> = emptyList(),
+    val currentDocName: String = "untitled.gp",
+    val currentDocContent: String = "",
+    val currentDocBundled: Boolean = false,
+    val keyboardCollapsed: Boolean = false,
+    val keyboardDockRight: Boolean = true,
+    val keyboardForcedVisible: Boolean = false,
 ) {
     val latest: HistoryCard? get() = history.lastOrNull()
     val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
@@ -71,6 +82,8 @@ class SessionViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val persistHistory: ((List<HistoryCard>) -> Unit)? = null,
     restoredHistory: List<HistoryCard> = emptyList(),
+    private val documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
+    private val readAsset: (String) -> String = { "" },
 ) : ViewModel() {
     private val knownFunctions = examples?.knownFunctions().orEmpty()
     private val _state = MutableStateFlow(
@@ -80,6 +93,7 @@ class SessionViewModel(
             settings = settingsStore.load(),
             precision = settingsStore.load().precision,
             examples = examples,
+            userDocuments = documentStore.listUserDocuments(),
         ),
     )
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
@@ -203,7 +217,7 @@ class SessionViewModel(
 
     fun openHelp(query: String = "") {
         _state.update {
-            it.copy(helpOpen = true, helpQuery = query, settingsOpen = false, expandedId = null, docsPlaceholderOpen = false)
+            it.copy(helpOpen = true, helpQuery = query, settingsOpen = false, expandedId = null, docsOpen = false)
         }
     }
 
@@ -248,8 +262,105 @@ class SessionViewModel(
 
     fun setTheme(theme: ThemeMode) = updateSettings { it.copy(theme = theme) }
 
-    fun toggleDocsPlaceholder() {
-        _state.update { it.copy(docsPlaceholderOpen = !it.docsPlaceholderOpen) }
+    fun toggleDocs() {
+        _state.update {
+            it.copy(
+                docsOpen = !it.docsOpen,
+                helpOpen = false,
+                settingsOpen = false,
+                expandedId = null,
+                userDocuments = documentStore.listUserDocuments(),
+            )
+        }
+    }
+
+    fun closeDocs() {
+        _state.update { it.copy(docsOpen = false) }
+    }
+
+    fun newDocument() {
+        _state.update {
+            it.copy(currentDocName = "untitled.gp", currentDocContent = "", currentDocBundled = false, docsOpen = true)
+        }
+    }
+
+    fun openUserDocument(name: String) {
+        val doc = documentStore.read(name) ?: return
+        _state.update {
+            it.copy(currentDocName = doc.name, currentDocContent = doc.content, currentDocBundled = false, docsOpen = true)
+        }
+    }
+
+    fun openBundledScript(script: ExampleScript) {
+        val path = if (script.file.startsWith("examples/")) script.file else "examples/${script.file}"
+        val content = runCatching { readAsset(path) }.getOrDefault("")
+        _state.update {
+            it.copy(
+                currentDocName = script.file.substringAfterLast('/'),
+                currentDocContent = content,
+                currentDocBundled = true,
+                docsOpen = true,
+            )
+        }
+    }
+
+    fun updateDocumentContent(content: String) {
+        _state.update { it.copy(currentDocContent = content, currentDocBundled = false) }
+    }
+
+    fun updateDocumentName(name: String) {
+        _state.update { it.copy(currentDocName = name) }
+    }
+
+    fun saveDocument(name: String = _state.value.currentDocName) {
+        val saved = documentStore.save(name, _state.value.currentDocContent)
+        _state.update {
+            it.copy(
+                currentDocName = saved.name,
+                currentDocBundled = false,
+                userDocuments = documentStore.listUserDocuments(),
+            )
+        }
+    }
+
+    fun deleteDocument(name: String = _state.value.currentDocName) {
+        documentStore.delete(name)
+        _state.update {
+            it.copy(
+                userDocuments = documentStore.listUserDocuments(),
+                currentDocName = "untitled.gp",
+                currentDocContent = "",
+                currentDocBundled = false,
+            )
+        }
+    }
+
+    fun runDocumentInSession() {
+        val code = _state.value.currentDocContent
+        _state.update { it.copy(docsOpen = false) }
+        evaluate(code)
+    }
+
+    fun insertDocumentIntoInput() {
+        val code = _state.value.currentDocContent
+        _state.update {
+            it.copy(
+                docsOpen = false,
+                input = TextFieldValue(code, TextRange(code.length)),
+            )
+        }
+    }
+
+    fun setKeyboardCollapsed(collapsed: Boolean) {
+        _state.update { it.copy(keyboardCollapsed = collapsed) }
+    }
+
+    fun setKeyboardDockRight(right: Boolean) {
+        _state.update { it.copy(keyboardDockRight = right) }
+    }
+
+    fun setKeyboardForcedVisible(visible: Boolean) {
+        _state.update { it.copy(keyboardForcedVisible = visible, keyboardCollapsed = !visible) }
     }
 
     private fun backspace() {
@@ -296,6 +407,32 @@ class SessionViewModel(
         viewModelScope.launch(ioDispatcher) {
             if (settings.loadInitGp && settings.initGp.isNotBlank()) {
                 session.evaluate(settings.initGp)
+            }
+            if (settings.startupFile.isNotBlank()) {
+                val path = if (settings.startupFile.startsWith("examples/")) {
+                    settings.startupFile
+                } else {
+                    "examples/${settings.startupFile}"
+                }
+                val script = runCatching { readAsset(path) }.getOrDefault("")
+                if (script.isNotBlank()) {
+                    val lines = script.split('\n').map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("\\\\") }
+                    val cards = mutableListOf<HistoryCard>()
+                    for (line in lines) {
+                        val result = session.evaluate(line)
+                        cards += HistoryCard(
+                            id = result.historyIndex.takeIf { it > 0 } ?: (cards.size + 1).toLong(),
+                            input = line,
+                            result = result,
+                        )
+                        if (!result.ok) break
+                    }
+                    if (cards.isNotEmpty()) {
+                        _state.update { current ->
+                            current.copy(history = current.history + cards)
+                        }
+                    }
+                }
             }
         }
     }
@@ -394,6 +531,8 @@ class SessionViewModel(
             examples: ExamplePack? = null,
             persistHistory: ((List<HistoryCard>) -> Unit)? = null,
             restoredHistory: List<HistoryCard> = emptyList(),
+            documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
+            readAsset: (String) -> String = { "" },
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -404,6 +543,8 @@ class SessionViewModel(
                         examples = examples,
                         persistHistory = persistHistory,
                         restoredHistory = restoredHistory,
+                        documentStore = documentStore,
+                        readAsset = readAsset,
                     ) as T
                 }
             }

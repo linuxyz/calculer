@@ -48,6 +48,19 @@ class PariEngineInstrumentedTest {
     }
 
     @Test
+    fun plothProducesSvgCurve() {
+        val result = engine.evaluate("ploth(x=-3,3,sin(x)/x)")
+        assertTrue(result.ok)
+        assertTrue(result.hasPlot())
+        val svg = result.plotSvgs.first()
+        assertTrue(svg.contains("<svg"))
+        assertTrue(svg.contains("</svg>"))
+        assertTrue(svg.contains("<polyline") || svg.contains("<line"))
+        assertTrue(local.paricalc.plot.SvgPlotParser.isValidPlotSvg(svg))
+        assertTrue(local.paricalc.plot.SvgPlotParser.parse(svg)!!.hasCurve)
+    }
+
+    @Test
     fun recoversFromDivisionByZero() {
         val error = engine.evaluate("1/0")
         assertFalse(error.ok)

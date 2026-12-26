@@ -122,6 +122,19 @@ class PariViewModelTest {
         assertEquals("factor()", viewModel.state.value.input.text)
         assertEquals(7, viewModel.state.value.input.selection.start)
     }
+
+    @Test
+    fun documentManagerSavesAndInserts() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.newDocument()
+        viewModel.updateDocumentContent("2 + 2")
+        viewModel.saveDocument("work.gp")
+        assertEquals("work.gp", viewModel.state.value.currentDocName)
+        assertEquals(1, viewModel.state.value.userDocuments.size)
+        viewModel.insertDocumentIntoInput()
+        assertEquals("2 + 2", viewModel.state.value.input.text)
+        assertFalse(viewModel.state.value.docsOpen)
+    }
 }
 
 internal class FakePariSession : PariSession {

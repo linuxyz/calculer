@@ -1,0 +1,153 @@
+package local.paricalc.ui.landscape
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import local.paricalc.KeypadTab
+import local.paricalc.SessionUiState
+import local.paricalc.SessionViewModel
+import local.paricalc.ui.keyboard.MathKeyboard
+import local.paricalc.ui.theme.LocalCalculerPalette
+import kotlin.math.roundToInt
+
+@Composable
+fun FloatingKeyboardPanel(
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    tabs: List<KeypadTab>,
+    pagerState: PagerState,
+    offsetX: Float,
+    offsetY: Float,
+    onDrag: (Float, Float) -> Unit,
+    tabId: (KeypadTab) -> String,
+) {
+    val palette = LocalCalculerPalette.current
+    val strings = state.strings
+    Column(
+        modifier = Modifier
+            .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+            .width(332.dp)
+            .shadow(12.dp, RoundedCornerShape(16.dp))
+            .background(palette.surface.copy(alpha = 0.90f), RoundedCornerShape(16.dp))
+            .border(1.dp, palette.borderStrong, RoundedCornerShape(16.dp))
+            .testTag("floating_keyboard"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.elevated.copy(alpha = 0.92f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .pointerInput(Unit) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        onDrag(drag.x, drag.y)
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .testTag("keyboard_drag_handle"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("════", color = palette.textTertiary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MiniChip(strings.dockLeft, "dock_left") { viewModel.setKeyboardDockRight(false) }
+                MiniChip(strings.dockRight, "dock_right") { viewModel.setKeyboardDockRight(true) }
+                MiniChip(strings.collapseKeyboard, "keyboard_collapse") { viewModel.setKeyboardCollapsed(true) }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            tabs.forEach { tab ->
+                MiniChip(tab.name.lowercase(), "land_tab_${tab.name.lowercase()}") {
+                    viewModel.setKeypadTab(tab)
+                }
+            }
+        }
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(292.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            MathKeyboard(
+                tab = tabId(tabs[it]),
+                latestRef = state.latest?.ref ?: "%",
+                strings = state.strings,
+                language = state.settings.languageCode,
+                examples = state.examples,
+                alpha = state.alphaKeyboard,
+                haptic = state.settings.haptic,
+                onInsert = viewModel::insertToken,
+                onOpenHelp = viewModel::openHelp,
+                keyHeight = 36.dp,
+            )
+        }
+    }
+}
+
+@Composable
+fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
+    val palette = LocalCalculerPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+        contentAlignment = if (alignEnd) Alignment.BottomEnd else Alignment.BottomStart,
+    ) {
+        Text(
+            text = label,
+            color = palette.onAccent,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            modifier = Modifier
+                .background(palette.accent, RoundedCornerShape(999.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .testTag("keyboard_toggle_pill"),
+        )
+    }
+}
+
+@Composable
+private fun MiniChip(text: String, tag: String, onClick: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Text(
+        text = text,
+        color = palette.textSecondary,
+        fontSize = 10.sp,
+        modifier = Modifier
+            .background(palette.surface, RoundedCornerShape(999.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 3.dp)
+            .testTag(tag),
+    )
+}

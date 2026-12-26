@@ -83,6 +83,23 @@ int main() {
            "engine works after reset");
     expect(after_reset.history_index == 1, "reset clears history");
 
+    PariEvalResult plot = engine.evaluate("ploth(x=-3,3,sin(x)/x)");
+    expect(plot.ok, "ploth(x=-3,3,sin(x)/x) succeeds: " + plot.error);
+    expect(!plot.plot_svgs.empty(), "ploth produces at least one SVG payload");
+    if (!plot.plot_svgs.empty()) {
+        const std::string& svg = plot.plot_svgs.front();
+        expect(contains(svg, "<svg") && contains(svg, "</svg>"), "ploth SVG has svg root");
+        expect(contains(svg, "<polyline") || contains(svg, "<line"),
+               "ploth SVG contains curve geometry");
+    }
+    expect(contains(plot.raw, "-3") && contains(plot.raw, "3"),
+           "ploth still returns the bounding box, got: " + plot.raw);
+
+    PariEvalResult param = engine.evaluate("ploth(t=0,2*Pi,[cos(3*t),sin(2*t)],\"Parametric\")");
+    expect(param.ok, "parametric ploth succeeds: " + param.error);
+    expect(!param.plot_svgs.empty() && contains(param.plot_svgs.front(), "<svg"),
+           "parametric ploth produces SVG");
+
     engine.stop();
     if (g_failures != 0) {
         std::cerr << g_failures << " native test(s) failed" << std::endl;

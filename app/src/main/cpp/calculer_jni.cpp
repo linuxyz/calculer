@@ -41,7 +41,7 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     jmethodID ctor = env->GetMethodID(
         cls,
         "<init>",
-        "(ZZJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DII[Ljava/lang/String;)V");
+        "(ZZJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DII[Ljava/lang/String;[Ljava/lang/String;)V");
     jstring output = to_jstring(env, result.output);
     jstring error = result.error.empty() ? nullptr : to_jstring(env, result.error);
     jstring type_name = to_jstring(env, result.type_name);
@@ -49,6 +49,7 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     jstring pretty = to_jstring(env, result.pretty);
     jstring approx = to_jstring(env, result.approx);
     jobjectArray cells = to_jstring_array(env, result.matrix_cells);
+    jobjectArray plots = to_jstring_array(env, result.plot_svgs);
     return env->NewObject(
         cls,
         ctor,
@@ -64,7 +65,8 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
         result.elapsed_ms,
         static_cast<jint>(result.matrix_rows),
         static_cast<jint>(result.matrix_cols),
-        cells);
+        cells,
+        plots);
 }
 
 std::string from_jstring(JNIEnv* env, jstring value) {

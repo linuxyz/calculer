@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import local.paricalc.docs.FileGpDocumentStore
 import local.paricalc.examples.AssetReader
 import local.paricalc.examples.ExampleRepository
 import local.paricalc.pari.PariEngine
@@ -27,6 +28,8 @@ class MainActivity : ComponentActivity() {
             session = engine,
             settingsStore = settingsStore,
             examples = examples,
+            documentStore = FileGpDocumentStore(java.io.File(filesDir, "gpdocs")),
+            readAsset = { path -> assets.open(path).bufferedReader().use { it.readText() } },
         )
     }
 

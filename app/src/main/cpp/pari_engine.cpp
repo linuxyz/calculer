@@ -184,6 +184,7 @@ struct PariEngine::Impl {
     long current_precision = kDefaultPrecision;
 
     std::string captured;
+    std::vector<std::string> captured_plots;
 
     static Impl* instance;
 
@@ -219,6 +220,67 @@ struct PariEngine::Impl {
         }
     }
 
+    static void capture_draw(PARI_plot* T, GEN w, GEN x, GEN y) {
+        if (instance == nullptr) {
+            return;
+        }
+        // rect2svg allocates on the PARI stack (str_init use_stack=1).
+        char* svg = rect2svg(w, x, y, T);
+        if (svg != nullptr) {
+            instance->remember_svg(svg);
+        }
+    }
+
+    static void calculer_get_plot(PARI_plot* T) {
+        T->width = 960;
+        T->height = 640;
+        T->fheight = 14;
+        T->fwidth = 7;
+        T->hunit = 4;
+        T->vunit = 4;
+        T->dwidth = 0;
+        T->dheight = 0;
+        T->draw = &Impl::capture_draw;
+    }
+
+    static bool looks_like_svg(const std::string& text) {
+        if (text.find("<svg") == std::string::npos || text.find("</svg>") == std::string::npos) {
+            return false;
+        }
+        return text.find("<polyline") != std::string::npos ||
+               text.find("<line") != std::string::npos ||
+               text.find("<rect") != std::string::npos ||
+               text.find("<circle") != std::string::npos ||
+               text.find("<ellipse") != std::string::npos ||
+               text.find("<text") != std::string::npos;
+    }
+
+    void remember_svg(const std::string& svg) {
+        if (!looks_like_svg(svg)) {
+            return;
+        }
+        for (const auto& existing : captured_plots) {
+            if (existing == svg) {
+                return;
+            }
+        }
+        captured_plots.push_back(svg);
+    }
+
+    void harvest_rectwindows() {
+        constexpr long kNumRect = 18;
+        for (long n = 0; n < kNumRect; ++n) {
+            pari_CATCH(CATCH_ALL) {
+                set_avma(pari_mainstack->top);
+            } pari_TRY {
+                GEN svg = plotexport(strtoGENstr("svg"), stoi(n), 0);
+                remember_svg(gen_to_string(svg));
+                plotkill(n);
+                set_avma(pari_mainstack->top);
+            } pari_ENDCATCH;
+        }
+    }
+
     void install_callbacks() {
         pariOut = &capture_out;
         pariErr = &capture_out;
@@ -226,6 +288,7 @@ struct PariEngine::Impl {
         cb_pari_sigint = &Impl::on_sigint;
         cb_pari_is_interactive = nullptr;
         os_signal(SIGINT, &Impl::on_signal);
+        pari_set_plot_engine(&Impl::calculer_get_plot);
     }
 
     void apply_defaults() {
@@ -264,6 +327,7 @@ struct PariEngine::Impl {
     PariEvalResult eval_on_worker(const std::string& expr) {
         PariEvalResult result;
         captured.clear();
+        captured_plots.clear();
         interrupt_requested.store(false);
         PARI_SIGINT_pending = 0;
         evaluating.store(true);
@@ -293,6 +357,7 @@ struct PariEngine::Impl {
             result.interrupted = interrupt_requested.load() ||
                                  result.error.find("user interrupt") != std::string::npos;
             result.output = captured;
+            result.plot_svgs = captured_plots;
             result.history_index = static_cast<long>(pari_nb_hist());
             set_avma(pari_mainstack->top);
         } pari_TRY {
@@ -324,8 +389,13 @@ struct PariEngine::Impl {
                 captured.append(" = ");
                 captured.append(result.raw);
             }
+            if (looks_like_svg(result.raw)) {
+                remember_svg(result.raw);
+            }
+            harvest_rectwindows();
             result.ok = true;
             result.output = captured;
+            result.plot_svgs = captured_plots;
             set_avma(pari_mainstack->top);
         } pari_ENDCATCH;
 

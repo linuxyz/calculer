@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Run instrumented tests on a booted emulator and collect Phase 1 screenshots.
+# Run instrumented tests on a booted Pixel 6 emulator and collect screenshots.
 set +e
 
 adb shell wm size || true
+adb shell wm density || true
 ./gradlew connectedDebugAndroidTest --stacktrace
 status=$?
 
