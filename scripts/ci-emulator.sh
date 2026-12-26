@@ -7,9 +7,9 @@ adb shell wm size || true
 status=$?
 
 mkdir -p emulator-screenshots
-adb shell 'ls -la /data/local/tmp/calculer-screenshots /sdcard/Download/calculer-screenshots 2>/dev/null || true'
-adb pull /data/local/tmp/calculer-screenshots/. emulator-screenshots/ || true
+adb shell 'ls -la /sdcard/Download/calculer-screenshots /sdcard/Android/data/local.paricalc/files/screenshots 2>/dev/null || true'
 adb pull /sdcard/Download/calculer-screenshots/. emulator-screenshots/ || true
+adb pull /sdcard/Android/data/local.paricalc/files/screenshots/. emulator-screenshots/ || true
 
 ls -la emulator-screenshots || true
 exit "$status"

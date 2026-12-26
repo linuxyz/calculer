@@ -1,6 +1,7 @@
 package local.paricalc
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -15,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class EmulatorScreenshotTest {
@@ -73,22 +75,57 @@ class EmulatorScreenshotTest {
     }
 
     private fun capture(filename: String) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(400)
-        // takeScreenshot() is black on the ATD/swiftshader emulator, so write a real frame with screencap.
-        shell("mkdir -p /data/local/tmp/calculer-screenshots /sdcard/Download/calculer-screenshots")
-        val remote = "/data/local/tmp/calculer-screenshots/$filename"
-        shell("screencap -p $remote")
-        shell("cp $remote /sdcard/Download/calculer-screenshots/$filename")
-        val size = shell("stat -c %s $remote").trim().toLongOrNull() ?: 0L
-        assertTrue("Screenshot $filename was missing or too small (size=$size)", size > 20_000L)
+        composeRule.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        Thread.sleep(300)
+        val bitmap = captureActivityBitmap()
+        assertTrue("Screenshot $filename was blank", hasVisiblePixels(bitmap))
+        val activity = composeRule.activity
+        val dirs = listOfNotNull(
+            File("/sdcard/Download/calculer-screenshots"),
+            activity.getExternalFilesDir("screenshots"),
+            File(activity.filesDir, "screenshots"),
+        )
+        dirs.forEach { dir ->
+            dir.mkdirs()
+            FileOutputStream(File(dir, filename)).use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        }
+        bitmap.recycle()
     }
 
-    private fun shell(command: String): String {
-        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return pfd.use { fd ->
-            java.io.FileInputStream(fd.fileDescriptor).bufferedReader().readText()
+    private fun captureActivityBitmap(): Bitmap {
+        val activity = composeRule.activity
+        lateinit var bitmap: Bitmap
+        composeRule.runOnUiThread {
+            val view = activity.window.decorView
+            bitmap = Bitmap.createBitmap(
+                view.width.coerceAtLeast(1),
+                view.height.coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+            view.draw(Canvas(bitmap))
         }
+        return bitmap
+    }
+
+    private fun hasVisiblePixels(bitmap: Bitmap): Boolean {
+        val stepX = (bitmap.width / 24).coerceAtLeast(1)
+        val stepY = (bitmap.height / 24).coerceAtLeast(1)
+        var visible = 0
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                if (bitmap.getPixel(x, y) and 0x00FFFFFF != 0) {
+                    visible += 1
+                    if (visible >= 8) return true
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        return false
     }
 }
