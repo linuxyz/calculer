@@ -9,8 +9,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import local.paricalc.pari.EvalResult
 import local.paricalc.pari.PariSession
+import local.paricalc.help.ParameterHints
+import local.paricalc.KeypadTab
 import local.paricalc.settings.AppSettings
 import local.paricalc.settings.InMemorySettingsStore
+import local.paricalc.settings.KeypadLabelMode
+import local.paricalc.settings.StoredUserMode
 import local.paricalc.settings.ThemeMode
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -113,6 +117,68 @@ class PariViewModelTest {
         assertEquals(100, store.load().precision)
         assertEquals("en", store.load().language)
         assertEquals(AppSettings(theme = ThemeMode.LIGHT, language = "en", precision = 100), store.load())
+    }
+
+    @Test
+    fun systemLanguageFollowsDeviceLocaleUntilOverridden() {
+        val viewModel = SessionViewModel(
+            FakePariSession(),
+            ioDispatcher = dispatcher,
+            systemLocaleTag = "en-US",
+        )
+        assertEquals("system", viewModel.state.value.settings.language)
+        assertEquals("en", viewModel.state.value.resolvedLanguage)
+        assertEquals("Calculator", viewModel.state.value.strings.modeCalc)
+
+        viewModel.setSystemLocale("zh-CN")
+        assertEquals("zh-CN", viewModel.state.value.resolvedLanguage)
+        assertEquals("计算器", viewModel.state.value.strings.modeCalc)
+
+        viewModel.updateSettings { it.copy(language = "fr") }
+        viewModel.setSystemLocale("en-US")
+        assertEquals("fr", viewModel.state.value.resolvedLanguage)
+
+        viewModel.updateSettings { it.copy(language = "system") }
+        assertEquals("en", viewModel.state.value.resolvedLanguage)
+    }
+
+    @Test
+    fun categoryTabExitClearsAbcMode() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.insertToken("__ABC__")
+        assertTrue(viewModel.state.value.alphaKeyboard)
+        viewModel.exitAlphaKeyboard()
+        viewModel.setKeypadTab(KeypadTab.PLOT)
+        assertFalse(viewModel.state.value.alphaKeyboard)
+        assertEquals(KeypadTab.PLOT, viewModel.state.value.keypadTab)
+    }
+
+    @Test
+    fun settingsPersistKeypadLabelsAndUserMode() {
+        val store = InMemorySettingsStore()
+        val viewModel = SessionViewModel(FakePariSession(), settingsStore = store, ioDispatcher = dispatcher)
+        viewModel.updateSettings { it.copy(keypadLabels = KeypadLabelMode.FUNCTIONS) }
+        viewModel.setUserMode(UserMode.PRO)
+        assertEquals(KeypadLabelMode.FUNCTIONS, store.load().keypadLabels)
+        assertEquals(StoredUserMode.PRO, store.load().userMode)
+        assertEquals(UserMode.PRO, viewModel.state.value.userMode)
+        val restored = SessionViewModel(FakePariSession(), settingsStore = store, ioDispatcher = dispatcher)
+        assertEquals(KeypadLabelMode.FUNCTIONS, restored.state.value.settings.keypadLabels)
+        assertEquals(UserMode.PRO, restored.state.value.userMode)
+    }
+
+    @Test
+    fun parameterHintTracksCursorInsidePlotCall() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.onInputChange("ploth(")
+        val hint = viewModel.state.value.parameterHint
+        assertEquals("ploth", hint!!.functionName)
+        assertEquals(0, hint.activeIndex)
+        viewModel.onInputChange("ploth(x=-3, 3, ")
+        assertEquals(2, viewModel.state.value.parameterHint!!.activeIndex)
+        viewModel.onInputChange("ploth(x=-3,3,sin(x))")
+        assertEquals(null, viewModel.state.value.parameterHint)
+        assertEquals("ploth", ParameterHints.hintAt("ploth(x=-3,3,", 13)!!.functionName)
     }
 
     @Test

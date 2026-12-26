@@ -1,5 +1,19 @@
 # Changes
 
+## Material 3 polish, math font, Plot keypad, and licenses
+
+- Top bar uses a plain Calculer title plus 48 dp Material icon buttons. Calculator / GP Pro moved into Settings.
+- Settings, Help, Theme Editor, and keypad controls use Material 3 switches, segmented buttons, filter chips, and filled/tonal/outlined buttons mapped through the active UI theme.
+- Bundled STIX Two Math (SIL OFL 1.1) renders keypad symbols and `%n` results. Settings can switch keypad labels between math symbols and GP function names.
+- Keypad adds a Plot page for `ploth`, parametric plots, `plot`, `plothraw`, and rectangle-plot helpers. A contextual parameter hint appears only while the cursor is inside a function call.
+- Settings includes an Open Source Licenses button that opens a scrollable Material 3 dialog listing PARI, the math font, Kotlin, and AndroidX / Compose runtime libraries.
+- Keypad taps and long-press popups now trigger haptic feedback when the setting is on, including a confirmation tick when the haptic switch is turned on. The app declares the normal `VIBRATE` permission.
+- System Back closes licenses, Theme Editor, Settings, Help, Document Manager, and zoom overlays step by step, and exits only from the main calculator screen.
+- Result and plot viewing uses a fullscreen Material 3 viewer with a clipped viewport and pan offsets clamped to the current zoom.
+- The CI emulator job installs the debug and androidTest APKs produced by the build job instead of rebuilding the app.
+- App language follows the device primary system language by default. Settings can keep Follow System or lock 简中, EN, or FR.
+- `abc` mode hides the built-in math keypad so only the system keyboard is visible. Tapping a category tab exits `abc`, hides the system IME, and restores the math keypad. Focusing the input field in math mode no longer opens the system keyboard.
+
 ## Android 17 phone polish and signed release
 
 - Edge-to-edge layout now pads the calculator, Settings, Theme Editor, Help, zoom, and `.gp` Document Manager with safe drawing insets, and status/navigation bar icons follow the active Light or Dark theme.

@@ -1,0 +1,32 @@
+Calculer third-party notices for runtime libraries and bundled assets.
+Test-only dependencies (JUnit, Espresso, Compose UI Test) are not packaged in the release APK.
+
+Bundled native library and data
+  PARI/GP 2.19.1 — Copyright 2000-2025 The PARI Group
+  License: GPL-2.0-or-later (Calculer combined work: GPL-3.0)
+  Includes statically linked libpari and assets/pari/elldata
+
+Bundled font
+  STIX Two Math Regular — Copyright 2001-2021 The STIX Fonts Project Authors
+  License: SIL Open Font License 1.1
+  Full license: licenses/OFL.txt
+  Android resource: app/src/main/res/font/stix_two_math_regular.ttf
+
+Kotlin runtime
+  Kotlin standard library — Apache-2.0 — JetBrains s.r.o. and Kotlin contributors
+  kotlinx.coroutines-core / kotlinx.coroutines-android 1.11.0 — Apache-2.0
+  JetBrains Java annotations — Apache-2.0
+
+AndroidX / Jetpack Compose runtime (Compose BOM 2026.12.00)
+  AndroidX Core KTX 1.20.0 — Apache-2.0
+  AndroidX Activity / Activity Compose 1.13.1 — Apache-2.0
+  AndroidX Lifecycle Runtime Compose 2.11.1 — Apache-2.0
+  AndroidX Lifecycle ViewModel Compose 2.11.1 — Apache-2.0
+  AndroidX SavedState, Annotation, Collection, Autofill, Profile Installer — Apache-2.0
+  Jetpack Compose UI, UI Graphics, UI Text, UI Unit, UI Tooling Preview — Apache-2.0
+  Jetpack Compose Foundation, Runtime, Animation — Apache-2.0
+  Jetpack Compose Material 3 — Apache-2.0
+
+Not bundled
+  Material Icons library is not a Gradle dependency; toolbar icons are original vector drawables in res/drawable.
+  No AndroidSVG, Gson, or other JSON/SVG third-party library is packaged; JSON and SVG parsing are first-party.

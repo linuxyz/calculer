@@ -19,6 +19,7 @@ import local.paricalc.docs.GpDocuments
 import local.paricalc.docs.PrefsGpRecentStore
 import local.paricalc.examples.AssetReader
 import local.paricalc.examples.ExampleRepository
+import local.paricalc.i18n.DeviceLocale
 import local.paricalc.pari.PariDispatchers
 import local.paricalc.pari.PariEngine
 import local.paricalc.settings.DataStoreSettingsStore
@@ -50,11 +51,13 @@ class MainActivity : ComponentActivity() {
             readUri = { raw ->
                 runCatching { GpDocuments.readText(contentResolver, Uri.parse(raw)) }.getOrDefault("")
             },
+            systemLocaleTag = DeviceLocale.primaryTag(this),
         )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        viewModel.setSystemLocale(DeviceLocale.primaryTag(this))
         applySystemBarStyle(darkIcons = false)
         CoroutineScope(PariDispatchers.engine).launch {
             installPariData()

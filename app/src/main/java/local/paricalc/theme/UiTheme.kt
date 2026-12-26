@@ -20,6 +20,7 @@ enum class ThemeFontFamily {
     SANS,
     MONO,
     SERIF,
+    MATH,
     ;
 
     val jsonName: String
@@ -27,6 +28,7 @@ enum class ThemeFontFamily {
             SANS -> "sans"
             MONO -> "monospace"
             SERIF -> "serif"
+            MATH -> "math"
         }
 
     companion object {
@@ -34,6 +36,7 @@ enum class ThemeFontFamily {
             "sans", "system", "system sans", "sans-serif", "sansserif" -> SANS
             "mono", "monospace", "monospaced" -> MONO
             "serif" -> SERIF
+            "math", "stix", "stix two math", "mathematics" -> MATH
             else -> null
         }
     }
@@ -221,7 +224,7 @@ object ThemePresets {
         ),
         keyboard = ThemeKeyboard(
             fontFamily = ThemeFontFamily.SANS,
-            fontSizeSp = 16f,
+            fontSizeSp = 18f,
             digitBg = "#FFFFFF",
             digitText = "#0F172A",
             operatorBg = "#DBEAFE",
@@ -252,7 +255,7 @@ object ThemePresets {
         ),
         keyboard = ThemeKeyboard(
             fontFamily = ThemeFontFamily.SERIF,
-            fontSizeSp = 16f,
+            fontSizeSp = 18f,
             digitBg = "#FFF8EC",
             digitText = "#3F2E1E",
             operatorBg = "#E8D3B0",
@@ -283,7 +286,7 @@ object ThemePresets {
         ),
         keyboard = ThemeKeyboard(
             fontFamily = ThemeFontFamily.SANS,
-            fontSizeSp = 16f,
+            fontSizeSp = 18f,
             digitBg = "#1F2735",
             digitText = "#EEF2F7",
             operatorBg = "#1E3A5F",
@@ -314,7 +317,7 @@ object ThemePresets {
         ),
         keyboard = ThemeKeyboard(
             fontFamily = ThemeFontFamily.SANS,
-            fontSizeSp = 16f,
+            fontSizeSp = 18f,
             digitBg = "#111111",
             digitText = "#FFFFFF",
             operatorBg = "#1A1A00",
@@ -547,7 +550,7 @@ object ThemePresets {
         ),
         keyboard = ThemeKeyboard(
             fontFamily = ThemeFontFamily.SANS,
-            fontSizeSp = 16f,
+            fontSizeSp = 18f,
             digitBg = digitBg,
             digitText = text,
             operatorBg = operatorBg,

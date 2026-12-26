@@ -50,7 +50,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val strings = state.strings
-    val language = state.settings.languageCode
+    val language = state.languageCode
     val context = LocalContext.current
     val resolver = context.contentResolver
 
@@ -301,10 +301,10 @@ private fun DocPill(text: String, tag: String, active: Boolean = false, onClick:
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .background(if (active) palette.accent else palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(999.dp))
+            .background(if (active) palette.accent else palette.surface, RoundedCornerShape(8.dp))
+            .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(tag),
     )
 }

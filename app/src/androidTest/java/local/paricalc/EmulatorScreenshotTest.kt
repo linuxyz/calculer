@@ -32,6 +32,11 @@ class EmulatorScreenshotTest {
     fun capturePhase2PhoneScreenshots() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("gp_input").performClick()
+        composeRule.waitForIdle()
+        val imeVisible = ViewCompat.getRootWindowInsets(composeRule.activity.window.decorView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        org.junit.Assert.assertFalse("System IME must stay hidden in math keypad mode", imeVisible)
         composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
         composeRule.onNodeWithText("Calculer").assertIsDisplayed()
         assertTopBarClearsStatusBar()
@@ -52,6 +57,17 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_plot").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_p1").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("param_hint").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").performClick()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
@@ -132,8 +148,16 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about").performScrollTo()
         composeRule.onNodeWithTag("settings_about").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_open").performScrollTo()
+        composeRule.onNodeWithTag("licenses_open").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("07_settings.png")
+        composeRule.onNodeWithTag("licenses_open").performClick()
+        composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_stix").performScrollTo()
+        composeRule.onNodeWithTag("license_stix").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_close").performClick()
 
         composeRule.onNodeWithTag("theme_editor_open").performScrollTo()
         composeRule.onNodeWithTag("theme_editor_open").performClick()
@@ -155,14 +179,20 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_section_display").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_font").performScrollTo()
         composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_size").performScrollTo()
         composeRule.onNodeWithTag("theme_input_size").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_color").performScrollTo()
         composeRule.onNodeWithTag("theme_input_color").assertIsDisplayed()
 
         composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
         composeRule.onNodeWithTag("theme_target_dark").performClick()
+        composeRule.onNodeWithTag("theme_preset_midnight-dark").performScrollTo()
         composeRule.onNodeWithTag("theme_preset_midnight-dark").performClick()
+        composeRule.onNodeWithTag("theme_apply").performScrollTo()
         composeRule.onNodeWithTag("theme_apply").performClick()
         composeRule.onNodeWithTag("theme_editor_back").performClick()
+        composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_dark").performScrollTo()
         composeRule.onNodeWithTag("theme_dark").performClick()
         composeRule.onNodeWithTag("settings_back").performClick()
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()

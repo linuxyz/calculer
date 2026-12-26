@@ -22,6 +22,9 @@ import local.paricalc.examples.ExamplePack
 import local.paricalc.examples.ExampleScript
 import local.paricalc.examples.GpExample
 import local.paricalc.help.FunctionDetector
+import local.paricalc.help.ParameterHint
+import local.paricalc.help.ParameterHints
+import local.paricalc.i18n.AppLocale
 import local.paricalc.i18n.Strings
 import local.paricalc.i18n.UiStrings
 import local.paricalc.pari.EvalResult
@@ -31,6 +34,7 @@ import local.paricalc.settings.AngleUnit
 import local.paricalc.settings.AppSettings
 import local.paricalc.settings.InMemorySettingsStore
 import local.paricalc.settings.SettingsStore
+import local.paricalc.settings.StoredUserMode
 import local.paricalc.settings.ThemeMode
 import local.paricalc.theme.InMemoryThemeStore
 import local.paricalc.theme.ThemeCatalog
@@ -50,7 +54,7 @@ data class HistoryCard(
 
 enum class UserMode { BASIC, PRO }
 
-enum class KeypadTab { BASIC, NT, ALGEBRA, MATRIX }
+enum class KeypadTab { BASIC, NT, ALGEBRA, MATRIX, PLOT }
 
 data class SessionUiState(
     val input: TextFieldValue = TextFieldValue(""),
@@ -70,6 +74,7 @@ data class SessionUiState(
     val settings: AppSettings = AppSettings(),
     val precision: Int = 38,
     val contextFunction: String? = null,
+    val parameterHint: ParameterHint? = null,
     val examples: ExamplePack? = null,
     val docsOpen: Boolean = false,
     val userDocuments: List<GpDocument> = emptyList(),
@@ -93,11 +98,15 @@ data class SessionUiState(
     val themeFeedback: String? = null,
     val themeFeedbackOk: Boolean = true,
     val themeSection: String = "global",
+    val licensesOpen: Boolean = false,
+    val systemLocaleTag: String = AppLocale.EN,
 ) {
     val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
     val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
-    val strings: UiStrings get() = Strings.of(settings.language)
+    val resolvedLanguage: String get() = AppLocale.resolvePreference(settings.language, systemLocaleTag)
+    val languageCode: String get() = AppLocale.languageCode(resolvedLanguage)
+    val strings: UiStrings get() = Strings.of(resolvedLanguage)
 }
 
 class SessionViewModel(
@@ -112,6 +121,7 @@ class SessionViewModel(
     private val themeStore: ThemeStore = InMemoryThemeStore(),
     private val recentStore: GpRecentStore = InMemoryGpRecentStore(),
     private val readUri: (String) -> String = { "" },
+    systemLocaleTag: String = AppLocale.EN,
 ) : ViewModel() {
     private val knownFunctions = examples?.knownFunctions().orEmpty()
     private val loadedSettings = settingsStore.load()
@@ -121,11 +131,13 @@ class SessionViewModel(
             history = boundHistory(restoredHistory),
             settings = loadedSettings,
             precision = loadedSettings.precision,
+            userMode = if (loadedSettings.userMode == StoredUserMode.PRO) UserMode.PRO else UserMode.BASIC,
             examples = examples,
             userDocuments = documentStore.listUserDocuments(),
             recentDocuments = recentStore.list(),
             customThemes = themeStore.loadCustom(),
             themeSelectedId = loadedSettings.lightThemeId,
+            systemLocaleTag = systemLocaleTag,
         ),
     )
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
@@ -148,6 +160,7 @@ class SessionViewModel(
             it.copy(
                 input = value,
                 contextFunction = FunctionDetector.functionAt(value.text, value.selection.start, knownFunctions.ifEmpty { fallbackFunctions() }),
+                parameterHint = ParameterHints.hintAt(value.text, value.selection.start),
             )
         }
     }
@@ -158,6 +171,7 @@ class SessionViewModel(
             "__BACK__" -> backspace()
             "__ANS__" -> insertAtCursor(_state.value.latest?.ref ?: "%")
             "__ABC__" -> _state.update { it.copy(alphaKeyboard = !it.alphaKeyboard) }
+
             "__EVAL__" -> evaluate()
             "__EVAL_FLOAT__" -> {
                 _state.update { it.copy(exactMode = false) }
@@ -190,6 +204,7 @@ class SessionViewModel(
                     status = if (!result.ok) result.displayText() else "",
                     history = history,
                     contextFunction = null,
+                    parameterHint = null,
                 )
             }
         }
@@ -226,13 +241,21 @@ class SessionViewModel(
                     status = "Session reset",
                     running = false,
                     expandedId = null,
+                    parameterHint = null,
                 )
             }
         }
     }
 
     fun toggleMode() {
-        _state.update { it.copy(userMode = if (it.userMode == UserMode.BASIC) UserMode.PRO else UserMode.BASIC) }
+        setUserMode(if (_state.value.userMode == UserMode.BASIC) UserMode.PRO else UserMode.BASIC)
+    }
+
+    fun setUserMode(mode: UserMode) {
+        updateSettings {
+            it.copy(userMode = if (mode == UserMode.PRO) StoredUserMode.PRO else StoredUserMode.BASIC)
+        }
+        _state.update { it.copy(userMode = mode) }
     }
 
     fun toggleExact() {
@@ -241,6 +264,14 @@ class SessionViewModel(
 
     fun setKeypadTab(tab: KeypadTab) {
         _state.update { it.copy(keypadTab = tab) }
+    }
+
+    fun setAlphaKeyboard(enabled: Boolean) {
+        _state.update { it.copy(alphaKeyboard = enabled) }
+    }
+
+    fun exitAlphaKeyboard() {
+        setAlphaKeyboard(false)
     }
 
     fun openHelp(query: String = "") {
@@ -262,11 +293,19 @@ class SessionViewModel(
     }
 
     fun openSettings() {
-        _state.update { it.copy(settingsOpen = true, helpOpen = false, expandedId = null, themeEditorOpen = false) }
+        _state.update { it.copy(settingsOpen = true, helpOpen = false, expandedId = null, themeEditorOpen = false, licensesOpen = false) }
     }
 
     fun closeSettings() {
-        _state.update { it.copy(settingsOpen = false, themeEditorOpen = false, themePasteOpen = false, themeNewPickMode = false) }
+        _state.update { it.copy(settingsOpen = false, themeEditorOpen = false, themePasteOpen = false, themeNewPickMode = false, licensesOpen = false) }
+    }
+
+    fun openLicenses() {
+        _state.update { it.copy(licensesOpen = true) }
+    }
+
+    fun closeLicenses() {
+        _state.update { it.copy(licensesOpen = false) }
     }
 
     fun openThemeEditor() {
@@ -532,10 +571,22 @@ class SessionViewModel(
         insertAtCursor(if (asValue) card.result.displayText() else card.ref)
     }
 
+    fun setSystemLocale(tag: String) {
+        val next = tag.ifBlank { AppLocale.EN }
+        if (_state.value.systemLocaleTag == next) return
+        _state.update { it.copy(systemLocaleTag = next) }
+    }
+
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val next = transform(_state.value.settings)
         settingsStore.save(next)
-        _state.update { it.copy(settings = next, precision = next.precision) }
+        _state.update {
+            it.copy(
+                settings = next,
+                precision = next.precision,
+                userMode = if (next.userMode == StoredUserMode.PRO) UserMode.PRO else UserMode.BASIC,
+            )
+        }
         viewModelScope.launch(ioDispatcher) {
             applyEngineSettings(next)
             _state.update { it.copy(precision = session.precision()) }
@@ -888,7 +939,9 @@ class SessionViewModel(
     }
 
     private fun fallbackFunctions(): Set<String> = setOf(
-        "factor", "isprime", "matdet", "intnum", "ploth", "sin", "sqrt", "gcd", "Mod",
+        "factor", "isprime", "matdet", "intnum", "ploth", "plot", "plothraw", "plotrecth",
+        "plotdraw", "plotinit", "plotpoints", "plotlines", "plotbox", "sin", "sqrt", "gcd", "Mod",
+        "sum", "prod", "deriv", "eulerphi", "matrix", "vector",
     )
 
     companion object {
@@ -907,6 +960,7 @@ class SessionViewModel(
             themeStore: ThemeStore = InMemoryThemeStore(),
             recentStore: GpRecentStore = InMemoryGpRecentStore(),
             readUri: (String) -> String = { "" },
+            systemLocaleTag: String = AppLocale.EN,
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -922,6 +976,7 @@ class SessionViewModel(
                         themeStore = themeStore,
                         recentStore = recentStore,
                         readUri = readUri,
+                        systemLocaleTag = systemLocaleTag,
                     ) as T
                 }
             }

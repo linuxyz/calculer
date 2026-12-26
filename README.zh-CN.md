@@ -4,24 +4,26 @@
 
 基于 GPL-3.0 [PARI](https://pari.math.u-bordeaux.fr/) 2.19.1 库的 Android 计算器。
 
-Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持 English / 简体中文 / Français。本应用是独立的 GPL-3.0 项目，并非 PARI/GP 官方产品。
+Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持跟随系统 / English / 简体中文 / Français。本应用是独立的 GPL-3.0 项目，并非 PARI/GP 官方产品。
 
 ## 功能
 
-- 竖屏计算器界面：标准 / GP 专业模式、`\p` 精度、`EXACT` / `≈`、停止、`?`、文档与设置
+- 竖屏计算器界面：纯文字 `Calculer` 标题、`\p` 精度、`EXACT` / `≈`、停止、文档、帮助与设置。计算器 / GP 专业模式放在设置中
 - 边到边布局：顶栏位于状态栏下方，键盘紧贴导航栏上方
-- `%n` 结果卡片历史纸带；高亮最新 `%n`；专业模式显示 PARI 类型与耗时
-- 二维矩阵渲染，以及不透明的非全屏放大浮层（约 86% × 80%），支持插入 `%n` 与复制
+- `%n` 结果卡片历史纸带；高亮最新 `%n`；专业模式显示 PARI 类型与耗时。结果显示使用捆绑的 STIX Two Math 字体
+- 二维矩阵渲染，以及支持插入 `%n` 与复制的全屏结果查看器
 - 高分辨率 PARI 绘图（`ploth`、`plotrecth`、`plotdraw` 等）导出为 SVG，并在 `%n` 卡片内显示
-- 绘图放大浮层提供放大、缩小、适应、双向平移，以及通过系统分享导出 PNG/SVG
-- 自定义数学键盘（无 Shift）：五列主键盘、对齐停靠的函数页、`abc` 字母键盘；系统输入法仅在打开 `abc` 后出现
+- 全屏绘图查看器提供裁剪视口、受限的双指缩放与平移、放大、缩小、适应，以及通过系统分享导出 PNG/SVG
+- 自定义数学键盘（无 Shift）：五列主键盘、对齐停靠的函数页（基础、数论、代数、矩阵、绘图）；打开 `abc` 后隐藏数学键盘，只显示系统输入法，点任一分类标签即可回到数学键盘
+- 设置可将键盘标签切换为数学符号或 GP 函数名；按键仍插入 PARI/GP 语法
+- 光标位于函数调用内时，输入栏显示单行参数提示并高亮当前参数；其余时间输入栏保持干净
 - Gboard 风格长按气泡：按住、滑动、松手选择；左右边缘防裁切；函数键显示签名、帮助与 `?` 示例入口
 - 横屏布局：全高可滚动显示区，加上可拖动、可贴边、半透明的浮动键盘；可折叠为胶囊按钮，并在检测到实体键盘时自动隐藏。标题栏空白处可直接拖动，无需拖动手柄图标；停靠按钮合并为单个切换，显示对侧方向
 - `.gp` 文档管理：手机全宽编辑器，提供新建 / 打开（系统文件浏览） / 保存 / 另存为 / 示例、带行号的等宽编辑器、在会话中运行、填入输入栏
-- 光标位于已知 PARI 函数上时显示上下文 `? <fn>` 胶囊
+- 光标位于已知 PARI 函数上时显示上下文 `? <fn>` 操作
 - 离线帮助浏览器读取 `app/src/main/assets/examples/`，支持一键填入并运行
-- 设置：外观（浅色 / 深色 / 跟随系统）、语言（`zh-CN` / `en` / `fr`）、`\p`、`parisizemax`、角度单位、触感、括号配对、蓝牙键盘自动隐藏、`init.gp`、会话保持，以及启动会话（空白或指定 `.gp` 脚本）
-- 界面主题编辑器：先选择浅色或深色，应用内置预设（`Classic Light`、`Paper Serif Light`、`Solarized Light`、`GitHub Light`、`Catppuccin Latte`、`Gruvbox Light`、`Midnight Dark`、`High Contrast Dark`、`Dracula`、`Nord`、`Solarized Dark`、`Tokyo Night`、`Gruvbox Dark`、`Monokai`）或自定义主题，并通过实时预览调整全局颜色、显示/输入字体、键盘按键、横屏不透明度，以及帮助 / `.gp` 编辑器字体
+- 设置：外观（浅色 / 深色 / 跟随系统）、语言（跟随系统 / `zh-CN` / `en` / `fr`）、计算器 / GP 专业、键盘标签、`\p`、`parisizemax`、角度单位、触感、括号配对、蓝牙键盘自动隐藏、`init.gp`、会话保持、启动会话，以及打开可滚动 Material 3 对话框的开源许可按钮
+- 界面主题编辑器：先选择浅色或深色，应用内置预设（`Classic Light`、`Paper Serif Light`、`Solarized Light`、`GitHub Light`、`Catppuccin Latte`、`Gruvbox Light`、`Midnight Dark`、`High Contrast Dark`、`Dracula`、`Nord`、`Solarized Dark`、`Tokyo Night`、`Gruvbox Dark`、`Monokai`）或自定义主题，并通过实时预览调整全局颜色、显示/输入字体、键盘按键、横屏不透明度，以及帮助 / `.gp` 编辑器字体。字体可选系统黑体、等宽、衬线与数学字体
 - 主题分享：复制 JSON、分享 `.calculer-theme.json` 文件、通过存储访问框架导入导出，或粘贴 JSON；缺失字段回退到目标模式的默认值
 - 共用 `SessionViewModel` / `PariSession`，切换模式或配置变更后仍保留 `%n` 历史
 
@@ -65,8 +67,8 @@ Debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。Release 构建
 
 最新一次成功的 `main` CI 构建：[ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest)。
 
-GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、Debug APK 与 `assembleRelease`），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。若配置了 `ANDROID_KEYSTORE_BASE64`，CI 会签署 Release APK、用 `apksigner` 校验，并发布 `calculer-release.apk`（或 `calculer-<tag>-release.apk`）与 `SHA256SUMS.txt`。若未配置密钥库，CI 仍会构建未签名 Release APK 以验证 R8，并发布 debug 签名的回退包。
+GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、Debug APK、androidTest APK 与 `assembleRelease`），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（安装构建任务产出的同一组 Debug APK，运行界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。若配置了 `ANDROID_KEYSTORE_BASE64`，CI 会签署 Release APK、用 `apksigner` 校验，并发布 `calculer-release.apk`（或 `calculer-<tag>-release.apk`）与 `SHA256SUMS.txt`。若未配置密钥库，CI 仍会构建未签名 Release APK 以验证 R8，并发布 debug 签名的回退包。
 
 ## 许可
 
-本项目采用 GPL-3.0。PARI 库采用 GPL-2.0-or-later。
+本项目采用 GPL-3.0。PARI 库采用 GPL-2.0-or-later。STIX Two Math 采用 SIL Open Font License 1.1（`licenses/OFL.txt`）。AndroidX、Jetpack Compose 与 Kotlin 采用 Apache-2.0。设置 → 开源许可列出全部运行时库与捆绑资源。

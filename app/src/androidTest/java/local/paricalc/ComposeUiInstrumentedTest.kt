@@ -8,7 +8,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +32,24 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.waitForIdle()
+        val imeVisible = ViewCompat.getRootWindowInsets(composeRule.activity.window.decorView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        assertFalse("System IME must stay hidden in math keypad mode", imeVisible)
+
+        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_k40").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_k40").performClick()
+        composeRule.onNodeWithTag("keypad_tabs").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithTag("tab_plot").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_nt").performClick()
 
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
@@ -58,7 +81,15 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_light").performClick()
         composeRule.onNodeWithTag("lang_en").performClick()
-        composeRule.onNodeWithTag("settings_back").performClick()
+        composeRule.onNodeWithTag("licenses_open").performScrollTo()
+        composeRule.onNodeWithTag("licenses_open").performClick()
+        composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_stix").performScrollTo()
+        composeRule.onNodeWithTag("license_stix").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_close").performClick()
+        Espresso.pressBack()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("top_bar").assertIsDisplayed()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)/x)")

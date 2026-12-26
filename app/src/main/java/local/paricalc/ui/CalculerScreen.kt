@@ -25,8 +25,15 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import local.paricalc.plot.PlotTransform
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,6 +43,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,19 +57,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import local.paricalc.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -73,13 +83,19 @@ import local.paricalc.UserMode
 import local.paricalc.examples.GpExample
 import local.paricalc.settings.AngleUnit
 import local.paricalc.settings.ThemeMode
+import local.paricalc.help.ParameterHint
+import local.paricalc.i18n.DeviceLocale
+import local.paricalc.pari.MathOutput
+import local.paricalc.settings.AppLanguage
 import local.paricalc.plot.PlotExport
+import local.paricalc.settings.KeypadLabelMode
 import local.paricalc.ui.docs.DocumentOverlay
 import local.paricalc.ui.keyboard.MathKeyboard
 import local.paricalc.ui.landscape.FloatingKeyboardPanel
 import local.paricalc.ui.landscape.KeyboardTogglePill
 import local.paricalc.ui.plot.InteractivePlotCanvas
 import local.paricalc.ui.plot.PlotThumbnail
+import local.paricalc.ui.theme.CalculerMathFontFamily
 import local.paricalc.ui.theme.LocalCalculerPalette
 import local.paricalc.ui.theme.LocalCalculerTheme
 import local.paricalc.ui.theme.ThemeEditorPanel
@@ -88,17 +104,23 @@ import local.paricalc.ui.theme.ThemeEditorPanel
 fun CalculerScreen(viewModel: SessionViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val palette = LocalCalculerPalette.current
-    val tabs = listOf(KeypadTab.BASIC, KeypadTab.NT, KeypadTab.ALGEBRA, KeypadTab.MATRIX)
+    val tabs = listOf(KeypadTab.BASIC, KeypadTab.NT, KeypadTab.ALGEBRA, KeypadTab.MATRIX, KeypadTab.PLOT)
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(state.keypadTab).coerceAtLeast(0), pageCount = { tabs.size })
     val configuration = LocalConfiguration.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(configuration) {
+        viewModel.setSystemLocale(DeviceLocale.primaryTag(context))
+    }
     val hardwareKeyboard = remember(configuration.keyboard, configuration.hardKeyboardHidden) {
         hasPhysicalAlphabeticKeyboard()
     }
     var kbOffsetX by remember { mutableFloatStateOf(0f) }
     var kbOffsetY by remember { mutableFloatStateOf(0f) }
     val pagerScope = rememberCoroutineScope()
-    val keypadPageHeight = 290.dp
+    val keypadPageHeight = 304.dp
 
     SnapPagerToSettledPage(pagerState)
     LaunchedEffect(pagerState.settledPage) {
@@ -111,6 +133,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
         }
     }
     SyncCalculatorIme(allowSystemIme = state.alphaKeyboard && !state.settingsOpen && !state.themeEditorOpen && !state.docsOpen && !state.helpOpen)
+    CalculatorBackHandler(state, viewModel)
 
     Box(
         modifier = Modifier
@@ -170,33 +193,40 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                 HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 96.dp))
                 InputBar(state, viewModel)
                 FunctionTabs(state, tabs) { tab ->
+                    if (state.alphaKeyboard) {
+                        viewModel.exitAlphaKeyboard()
+                        hideSystemIme(view, keyboardController)
+                    }
                     viewModel.setKeypadTab(tab)
                     val index = tabs.indexOf(tab)
                     if (index >= 0) {
                         pagerScope.launch { pagerState.scrollToPage(index) }
                     }
                 }
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(keypadPageHeight)
-                        .testTag("keypad_pager"),
-                    verticalAlignment = Alignment.Top,
-                ) { page ->
-                    MathKeyboard(
-                        tab = tabId(tabs[page]),
-                        latestRef = state.latest?.ref ?: "%",
-                        strings = state.strings,
-                        language = state.settings.languageCode,
-                        examples = state.examples,
-                        alpha = state.alphaKeyboard,
-                        haptic = state.settings.haptic,
-                        onInsert = viewModel::insertToken,
-                        onOpenHelp = viewModel::openHelp,
-                        keyHeight = 40.dp,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                if (!state.alphaKeyboard) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(keypadPageHeight)
+                            .testTag("keypad_pager"),
+                        verticalAlignment = Alignment.Top,
+                    ) { page ->
+                        MathKeyboard(
+                            tab = tabId(tabs[page]),
+                            latestRef = state.latest?.ref ?: "%",
+                            strings = state.strings,
+                            language = state.languageCode,
+                            examples = state.examples,
+                            alpha = false,
+                            haptic = state.settings.haptic,
+                            onInsert = viewModel::insertToken,
+                            onOpenHelp = viewModel::openHelp,
+                            keyHeight = 42.dp,
+                            labelMode = state.settings.keypadLabels,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -211,6 +241,33 @@ fun CalculerScreen(viewModel: SessionViewModel) {
         }
         if (state.docsOpen) {
             DocumentOverlay(state, viewModel)
+        }
+        if (state.licensesOpen) {
+            LicensesOverlay(state, viewModel)
+        }
+    }
+}
+
+@Composable
+private fun CalculatorBackHandler(state: SessionUiState, viewModel: SessionViewModel) {
+    val overlayOpen = state.licensesOpen ||
+        state.themePasteOpen ||
+        state.themeEditorOpen ||
+        state.settingsOpen ||
+        state.docsExamplesOpen ||
+        state.docsOpen ||
+        state.helpOpen ||
+        state.expandedId != null
+    BackHandler(enabled = overlayOpen) {
+        when {
+            state.licensesOpen -> viewModel.closeLicenses()
+            state.themePasteOpen -> viewModel.closeThemePaste()
+            state.themeEditorOpen -> viewModel.closeThemeEditor()
+            state.settingsOpen -> viewModel.closeSettings()
+            state.docsExamplesOpen -> viewModel.closeDocsExamples()
+            state.docsOpen -> viewModel.closeDocs()
+            state.helpOpen -> viewModel.closeHelp()
+            state.expandedId != null -> viewModel.closeExpand()
         }
     }
 }
@@ -242,30 +299,27 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Pill(
+        Text(
             text = strings.appBrand,
-            active = true,
-            tag = "app_brand",
-            onClick = {},
-        )
-        Pill(
-            text = if (state.userMode == UserMode.BASIC) strings.modeCalc else strings.modePro,
-            active = true,
-            tag = "mode_toggle",
-            onClick = viewModel::toggleMode,
+            color = palette.textPrimary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .padding(start = 4.dp, end = 4.dp)
+                .testTag("app_brand"),
         )
         Text(
             text = "\\p ${state.precision}",
             color = palette.accent,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             modifier = Modifier.testTag("precision_indicator"),
         )
         Spacer(Modifier.weight(1f))
-        Pill(
+        CalculerFilterChip(
             text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
-            active = state.exactMode,
+            selected = state.exactMode,
             tag = "exact_toggle",
             onClick = viewModel::toggleExact,
         )
@@ -273,15 +327,33 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
             Text(
                 text = strings.evaluating,
                 color = palette.accent,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.testTag("running_indicator"),
             )
-            Pill(text = strings.stopBtn, active = true, tag = "stop_button", danger = true, onClick = viewModel::stop)
+            CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
         }
-        Pill(text = state.strings.docsBtn, active = state.docsOpen, tag = "docs_button", onClick = viewModel::toggleDocs)
-        Pill(text = "?", active = state.helpOpen, tag = "help_button", onClick = { viewModel.openHelp() })
-        Pill(text = "⚙", active = state.settingsOpen, tag = "settings_button", onClick = viewModel::openSettings)
+        CalculerIconButton(
+            painter = painterResource(R.drawable.ic_description),
+            contentDescription = strings.docsCd,
+            tag = "docs_button",
+            selected = state.docsOpen,
+            onClick = viewModel::toggleDocs,
+        )
+        CalculerIconButton(
+            painter = painterResource(R.drawable.ic_help_outline),
+            contentDescription = strings.helpCd,
+            tag = "help_button",
+            selected = state.helpOpen,
+            onClick = { viewModel.openHelp() },
+        )
+        CalculerIconButton(
+            painter = painterResource(R.drawable.ic_settings),
+            contentDescription = strings.settingsCd,
+            tag = "settings_button",
+            selected = state.settingsOpen,
+            onClick = viewModel::openSettings,
+        )
     }
 }
 
@@ -320,8 +392,8 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(12.dp))
-            .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(12.dp))
+            .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(16.dp))
             .clickable { viewModel.insertHistoryRef(card) }
             .padding(10.dp)
             .testTag("history_card"),
@@ -363,9 +435,9 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                     else -> card.result.pretty.ifBlank { card.result.displayText() }
                 }
                 Text(
-                    text = text,
+                    text = MathOutput.forDisplay(text),
                     color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
-                    fontFamily = tokens.resultFont,
+                    fontFamily = CalculerMathFontFamily,
                     fontSize = tokens.resultSize,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
@@ -418,15 +490,15 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("matrix_view"),
     ) {
-        Text("[", color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = matrixSize)
+        Text("[", color = palette.textSecondary, fontFamily = CalculerMathFontFamily, fontSize = matrixSize)
         Column {
             grid.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(if (large) 16.dp else 10.dp)) {
                     row.forEach { cell ->
                         Text(
-                            cell,
+                            MathOutput.forDisplay(cell),
                             color = tokens.resultColor,
-                            fontFamily = tokens.resultFont,
+                            fontFamily = CalculerMathFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = matrixSize,
                             modifier = Modifier.widthIn(min = if (large) 56.dp else 32.dp),
@@ -435,7 +507,7 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
                 }
             }
         }
-        Text("]", color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = matrixSize)
+        Text("]", color = palette.textSecondary, fontFamily = CalculerMathFontFamily, fontSize = matrixSize)
     }
 }
 
@@ -460,7 +532,10 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 allowSystemIme = state.alphaKeyboard,
                 modifier = Modifier.weight(1f),
             )
-            Pill(text = "=", active = !state.running, tag = "evaluate_button", onClick = { if (!state.running) viewModel.evaluate() })
+            CalculerFilledButton("=", "evaluate_button", enabled = !state.running, onClick = { if (!state.running) viewModel.evaluate() })
+        }
+        state.parameterHint?.let { hint ->
+            ParameterHintBar(hint)
         }
         state.contextFunction?.let { fn ->
             Row(
@@ -468,7 +543,7 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pill(text = "? $fn", active = true, tag = "context_help_pill", onClick = { viewModel.openHelp(fn) })
+                CalculerTonalButton("? $fn", "context_help_pill", onClick = { viewModel.openHelp(fn) })
             }
         }
         if (state.running) {
@@ -478,11 +553,41 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(state.strings.evaluating, color = palette.accent, modifier = Modifier.testTag("status_text"))
-                Pill(text = state.strings.stopBtn, active = true, tag = "stop_button_inline", danger = true, onClick = viewModel::stop)
+                CalculerTextButton(state.strings.stopBtn, "stop_button_inline", danger = true, onClick = viewModel::stop)
             }
         } else if (state.status.isNotBlank()) {
             Text(state.status, color = tokens.errorColor, modifier = Modifier.testTag("status_text"))
         }
+    }
+}
+
+@Composable
+private fun ParameterHintBar(hint: ParameterHint) {
+    val palette = LocalCalculerPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .horizontalScroll(rememberScrollState())
+            .testTag("param_hint"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${hint.functionName}(", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        hint.params.forEachIndexed { index, param ->
+            val active = index == hint.activeIndex
+            Text(
+                text = param,
+                color = if (active) palette.accent else palette.textTertiary,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 12.sp,
+                modifier = Modifier.testTag(if (active) "param_hint_active" else "param_hint_part"),
+            )
+            if (index != hint.params.lastIndex) {
+                Text(", ", color = palette.textTertiary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+            }
+        }
+        Text(")", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
     }
 }
 
@@ -494,119 +599,149 @@ private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (K
         KeypadTab.NT to state.strings.tabNt,
         KeypadTab.ALGEBRA to state.strings.tabAlgebra,
         KeypadTab.MATRIX to state.strings.tabMatrix,
+        KeypadTab.PLOT to state.strings.tabPlot,
     )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surface)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag("keypad_tabs"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (tab in tabs) {
-            val active = state.keypadTab == tab
-            Text(
+            CalculerFilterChip(
                 text = labels.getValue(tab),
-                color = if (active) palette.onAccent else palette.textSecondary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .weight(1f)
-                    .background(if (active) palette.accent else palette.surface, RoundedCornerShape(999.dp))
-                    .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(999.dp))
-                    .clickable { onTab(tab) }
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
-                    .testTag("tab_${tab.name.lowercase()}"),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                selected = state.keypadTab == tab,
+                tag = "tab_${tab.name.lowercase()}",
+                modifier = Modifier.weight(1f),
+                onClick = { onTab(tab) },
             )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val context = LocalContext.current
-    val zoomScrim = if (palette.bg.luminance() < 0.5f) Color(0xF205080E) else Color(0xF20F172A)
-    Box(
+    val plotSvg = card.result.plotSvgs.firstOrNull()
+    var plotScale by remember(card.id) { mutableFloatStateOf(1f) }
+    var plotOffset by remember(card.id) { mutableStateOf(Offset.Zero) }
+    var viewport by remember(card.id) { mutableStateOf(Size.Zero) }
+    fun applyPlotTransform(scale: Float, offset: Offset) {
+        plotScale = scale.coerceIn(0.5f, 8f)
+        val (x, y) = PlotTransform.clampOffset(offset.x, offset.y, plotScale, viewport.width, viewport.height)
+        plotOffset = Offset(x, y)
+    }
+    Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .background(zoomScrim)
-            .clickable { viewModel.closeExpand() }
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .background(palette.bg)
             .testTag("zoom_scrim"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .fillMaxHeight(0.80f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(palette.surface.copy(alpha = 1f), RoundedCornerShape(18.dp))
-                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(18.dp))
-                .clickable(enabled = false) {}
-                .testTag("zoom_overlay"),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ResultBadge(card.ref, state.latest?.id == card.id, state.strings.currentPrefix)
-                Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                Pill(text = state.strings.closeBtn, active = false, tag = "zoom_close", onClick = viewModel::closeExpand)
-            }
-            val plotSvg = card.result.plotSvgs.firstOrNull()
-            var plotScale by remember(card.id) { mutableFloatStateOf(1f) }
-            var plotOffset by remember(card.id) { mutableStateOf(Offset.Zero) }
-            if (plotSvg != null) {
-                Row(
-                    Modifier.fillMaxWidth().background(palette.surface).padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Pill(state.strings.zoomIn, false, "zoom_in") { plotScale = (plotScale * 1.25f).coerceAtMost(8f) }
-                    Pill(state.strings.zoomOut, false, "zoom_out") { plotScale = (plotScale / 1.25f).coerceAtLeast(0.5f) }
-                    Pill(state.strings.zoomFit, false, "zoom_fit") {
-                        plotScale = 1f
-                        plotOffset = Offset.Zero
+        containerColor = palette.bg,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ResultBadge(card.ref, state.latest?.id == card.id, state.strings.currentPrefix)
+                        Text(
+                            card.input,
+                            color = palette.textSecondary,
+                            fontFamily = tokens.resultFont,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp).weight(1f, fill = false),
+                        )
                     }
-                    Pill(state.strings.exportPng, false, "export_png") {
-                        PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = true)
-                    }
-                    Pill(state.strings.exportSvg, true, "export_svg") {
-                        PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = false)
+                },
+                actions = {
+                    CalculerTextButton(state.strings.closeBtn, "zoom_close", onClick = viewModel::closeExpand)
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.surface,
+                    titleContentColor = palette.textPrimary,
+                ),
+            )
+        },
+        bottomBar = {
+            Column(Modifier.fillMaxWidth().background(palette.surface)) {
+                if (plotSvg != null) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        CalculerTonalButton(state.strings.zoomIn, "zoom_in") {
+                            applyPlotTransform(plotScale * 1.25f, plotOffset)
+                        }
+                        CalculerTonalButton(state.strings.zoomOut, "zoom_out") {
+                            applyPlotTransform(plotScale / 1.25f, plotOffset)
+                        }
+                        CalculerTonalButton(state.strings.zoomFit, "zoom_fit") {
+                            applyPlotTransform(1f, Offset.Zero)
+                        }
+                        CalculerOutlinedButton(state.strings.exportPng, "export_png") {
+                            PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = true)
+                        }
+                        CalculerFilledButton(state.strings.exportSvg, "export_svg") {
+                            PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = false)
+                        }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth().background(palette.bg).testTag("plot_zoom_area")) {
+                Row(
+                    Modifier.fillMaxWidth().padding(10.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    CalculerOutlinedButton(state.strings.copyBtn, "zoom_copy", onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText(card.ref, card.result.displayText()))
+                    })
+                    Spacer(Modifier.width(8.dp))
+                    CalculerFilledButton("${state.strings.insertRef} ${card.ref}", "zoom_insert", onClick = {
+                        viewModel.insertHistoryRef(card)
+                        viewModel.closeExpand()
+                    })
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .clipToBounds()
+                .background(palette.bg)
+                .testTag("zoom_overlay"),
+        ) {
+            if (plotSvg != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clipToBounds()
+                        .onSizeChanged { size ->
+                            viewport = Size(size.width.toFloat(), size.height.toFloat())
+                            applyPlotTransform(plotScale, plotOffset)
+                        }
+                        .testTag("plot_zoom_area"),
+                ) {
                     InteractivePlotCanvas(
                         svg = plotSvg,
                         scale = plotScale,
                         offset = plotOffset,
                         onTransform = { zoom, pan ->
-                            plotScale = (plotScale * zoom).coerceIn(0.5f, 8f)
-                            plotOffset += pan
+                            applyPlotTransform(plotScale * zoom, plotOffset + pan)
                         },
                     )
-                    Column(
-                        Modifier.align(Alignment.CenterEnd).padding(6.dp).testTag("plot_vscroll"),
-                    ) {
-                        Box(Modifier.width(4.dp).height(72.dp).background(palette.borderDefault, RoundedCornerShape(4.dp)))
-                    }
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).padding(6.dp).testTag("plot_hscroll"),
-                    ) {
-                        Box(Modifier.width(72.dp).height(4.dp).background(palette.borderDefault, RoundedCornerShape(4.dp)))
-                    }
                 }
             } else {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .background(palette.bg)
+                        .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                 ) {
@@ -615,9 +750,9 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                         MatrixView(grid, large = true)
                     } else {
                         Text(
-                            text = card.result.pretty.ifBlank { card.result.displayText() },
+                            text = MathOutput.forDisplay(card.result.pretty.ifBlank { card.result.displayText() }),
                             color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
-                            fontFamily = tokens.resultFont,
+                            fontFamily = CalculerMathFontFamily,
                             fontSize = (tokens.resultSize.value + 4f).sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -631,23 +766,6 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     )
                 }
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                Pill(text = state.strings.copyBtn, active = false, tag = "zoom_copy", onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(card.ref, card.result.displayText()))
-                })
-                Spacer(Modifier.width(8.dp))
-                Pill(text = "${state.strings.insertRef} ${card.ref}", active = true, tag = "zoom_insert", onClick = {
-                    viewModel.insertHistoryRef(card)
-                    viewModel.closeExpand()
-                })
-            }
         }
     }
 }
@@ -657,7 +775,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val pack = state.examples
-    val language = state.settings.languageCode
+    val language = state.languageCode
     val results = pack?.search(state.helpQuery, state.helpCategory, language).orEmpty()
     Box(
         modifier = Modifier
@@ -672,8 +790,8 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             modifier = Modifier
                 .fillMaxWidth(0.90f)
                 .fillMaxHeight(0.80f)
-                .background(palette.elevated, RoundedCornerShape(18.dp))
-                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(18.dp))
+                .background(palette.elevated, RoundedCornerShape(28.dp))
+                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(28.dp))
                 .clickable(enabled = false) {}
                 .testTag("help_overlay"),
         ) {
@@ -682,7 +800,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(state.strings.helpTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold)
-                Pill(state.strings.closeBtn, false, "help_close", onClick = viewModel::closeHelp)
+                CalculerTextButton(state.strings.closeBtn, "help_close", onClick = viewModel::closeHelp)
             }
             Column(Modifier.background(tokens.codeBg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicTextField(
@@ -701,10 +819,10 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                         inner()
                     },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    Pill(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    CalculerFilterChip(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
                     pack?.categories?.forEach { category ->
-                        Pill(
+                        CalculerFilterChip(
                             category.label.forLanguage(language),
                             state.helpCategory == category.id,
                             "help_cat_${category.id}",
@@ -733,8 +851,8 @@ private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(10.dp))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+            .background(palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
             .padding(10.dp)
             .testTag("help_example_${example.id}"),
     ) {
@@ -743,7 +861,7 @@ private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String
         Text(example.description.forLanguage(language), color = palette.textSecondary, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(example.code.replace('\n', ' '), color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize, modifier = Modifier.weight(1f))
-            Pill(runBtn.ifBlank { tryBtn }, true, "help_run_${example.id}", onClick = onRun)
+            CalculerFilledButton(runBtn.ifBlank { tryBtn }, "help_run_${example.id}", onClick = onRun)
         }
     }
 }
@@ -762,50 +880,134 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
             .testTag("settings_panel"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(strings.settingsTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Pill(strings.backBtn, true, "settings_back", onClick = viewModel::closeSettings)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(strings.settingsTitle, color = palette.textPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            CalculerTonalButton(strings.backBtn, "settings_back", onClick = viewModel::closeSettings)
         }
         SettingsGroup(strings.secUiTheme) {
-            SettingRow(strings.lblAppearanceMode) {
-                Pill(strings.themeFollowSystem, s.theme == ThemeMode.SYSTEM, "theme_system") { viewModel.setTheme(ThemeMode.SYSTEM) }
-                Pill(strings.themeLight, s.theme == ThemeMode.LIGHT, "theme_light") { viewModel.setTheme(ThemeMode.LIGHT) }
-                Pill(strings.themeDark, s.theme == ThemeMode.DARK, "theme_dark") { viewModel.setTheme(ThemeMode.DARK) }
+            SettingsOptionRow(strings.lblAppearanceMode) {
+                CalculerSegmentedControl(
+                    options = listOf(
+                        "theme_system" to strings.themeFollowSystem,
+                        "theme_light" to strings.themeLight,
+                        "theme_dark" to strings.themeDark,
+                    ),
+                    selectedTag = when (s.theme) {
+                        ThemeMode.SYSTEM -> "theme_system"
+                        ThemeMode.LIGHT -> "theme_light"
+                        ThemeMode.DARK -> "theme_dark"
+                    },
+                    fillMaxWidth = false,
+                    onSelect = { tag ->
+                        viewModel.setTheme(
+                            when (tag) {
+                                "theme_light" -> ThemeMode.LIGHT
+                                "theme_dark" -> ThemeMode.DARK
+                                else -> ThemeMode.SYSTEM
+                            },
+                        )
+                    },
+                )
             }
-            Text("${strings.themeActiveLight}: ${themeName(state, s.lightThemeId)}", color = palette.textSecondary, fontSize = 12.sp)
-            Text("${strings.themeActiveDark}: ${themeName(state, s.darkThemeId)}", color = palette.textSecondary, fontSize = 12.sp)
-            Pill(strings.themeEditorOpen, true, "theme_editor_open", onClick = viewModel::openThemeEditor)
+            Text("${strings.themeActiveLight}: ${themeName(state, s.lightThemeId)}", color = palette.textSecondary, style = MaterialTheme.typography.bodyLarge)
+            Text("${strings.themeActiveDark}: ${themeName(state, s.darkThemeId)}", color = palette.textSecondary, style = MaterialTheme.typography.bodyLarge)
+            CalculerFilledButton(strings.themeEditorOpen, "theme_editor_open", onClick = viewModel::openThemeEditor)
         }
         SettingsGroup(strings.secAppearance) {
-            SettingRow(strings.lblLang) {
-                Pill("简中", s.language.startsWith("zh"), "lang_zh") { viewModel.updateSettings { it.copy(language = "zh-CN") } }
-                Pill("EN", s.language == "en", "lang_en") { viewModel.updateSettings { it.copy(language = "en") } }
-                Pill("FR", s.language == "fr", "lang_fr") { viewModel.updateSettings { it.copy(language = "fr") } }
-            }
+            Text(strings.lblLang, color = palette.textPrimary, style = MaterialTheme.typography.bodyLarge)
+            CalculerSegmentedControl(
+                options = listOf(
+                    "lang_system" to strings.themeFollowSystem,
+                    "lang_zh" to "简中",
+                    "lang_en" to "EN",
+                    "lang_fr" to "FR",
+                ),
+                selectedTag = when (s.languagePreference) {
+                    AppLanguage.SYSTEM -> "lang_system"
+                    AppLanguage.ZH_CN -> "lang_zh"
+                    AppLanguage.FR -> "lang_fr"
+                    AppLanguage.EN -> "lang_en"
+                },
+                fillMaxWidth = true,
+                onSelect = { tag ->
+                    viewModel.updateSettings {
+                        it.copy(
+                            language = when (tag) {
+                                "lang_zh" -> AppLanguage.ZH_CN.storage
+                                "lang_en" -> AppLanguage.EN.storage
+                                "lang_fr" -> AppLanguage.FR.storage
+                                else -> AppLanguage.SYSTEM.storage
+                            },
+                        )
+                    }
+                },
+            )
         }
         SettingsGroup(strings.secEngine) {
-            SettingRow(strings.lblPrecision) {
-                listOf(19, 38, 100, 500).forEach { digits ->
-                    Pill("$digits", s.precision == digits, "precision_$digits") { viewModel.updateSettings { it.copy(precision = digits) } }
-                }
+            SettingsOptionRow(strings.lblMode) {
+                CalculerSegmentedControl(
+                    options = listOf("mode_calc" to strings.modeCalc, "mode_pro" to strings.modePro),
+                    selectedTag = if (state.userMode == UserMode.BASIC) "mode_calc" else "mode_pro",
+                    fillMaxWidth = false,
+                    onSelect = { tag -> viewModel.setUserMode(if (tag == "mode_pro") UserMode.PRO else UserMode.BASIC) },
+                )
             }
-            SettingRow(strings.lblStack) {
-                listOf(64, 256, 512).forEach { mb ->
-                    Pill("${mb}M", s.parisizeMaxMb == mb, "stack_$mb") { viewModel.updateSettings { it.copy(parisizeMaxMb = mb) } }
-                }
+            SettingsOptionRow(strings.lblPrecision) {
+                CalculerSegmentedControl(
+                    options = listOf(19, 38, 100, 500).map { "precision_$it" to "$it" },
+                    selectedTag = "precision_${s.precision}",
+                    fillMaxWidth = false,
+                    onSelect = { tag ->
+                        val digits = tag.removePrefix("precision_").toIntOrNull() ?: return@CalculerSegmentedControl
+                        viewModel.updateSettings { it.copy(precision = digits) }
+                    },
+                )
             }
-            SettingRow(strings.lblAngle) {
-                Pill("RAD", s.angleUnit == AngleUnit.RAD, "angle_rad") { viewModel.updateSettings { it.copy(angleUnit = AngleUnit.RAD) } }
-                Pill("DEG", s.angleUnit == AngleUnit.DEG, "angle_deg") { viewModel.updateSettings { it.copy(angleUnit = AngleUnit.DEG) } }
+            SettingsOptionRow(strings.lblStack) {
+                CalculerSegmentedControl(
+                    options = listOf(64, 256, 512).map { "stack_$it" to "${it}M" },
+                    selectedTag = "stack_${s.parisizeMaxMb}",
+                    fillMaxWidth = false,
+                    onSelect = { tag ->
+                        val mb = tag.removePrefix("stack_").toIntOrNull() ?: return@CalculerSegmentedControl
+                        viewModel.updateSettings { it.copy(parisizeMaxMb = mb) }
+                    },
+                )
+            }
+            SettingsOptionRow(strings.lblAngle) {
+                CalculerSegmentedControl(
+                    options = listOf("angle_rad" to "RAD", "angle_deg" to "DEG"),
+                    selectedTag = if (s.angleUnit == AngleUnit.RAD) "angle_rad" else "angle_deg",
+                    fillMaxWidth = false,
+                    onSelect = { tag ->
+                        viewModel.updateSettings { it.copy(angleUnit = if (tag == "angle_deg") AngleUnit.DEG else AngleUnit.RAD) }
+                    },
+                )
             }
         }
         SettingsGroup(strings.secKeyboard) {
-            ToggleRow(strings.lblHaptic, s.haptic, "toggle_haptic") { viewModel.updateSettings { it.copy(haptic = !it.haptic) } }
-            ToggleRow(strings.lblAutoPair, s.autoPair, "toggle_autopair") { viewModel.updateSettings { it.copy(autoPair = !it.autoPair) } }
-            ToggleRow(strings.lblBtHide, s.bluetoothAutoHide, "toggle_bt") { viewModel.updateSettings { it.copy(bluetoothAutoHide = !it.bluetoothAutoHide) } }
+            SettingsOptionRow(strings.lblKeypadLabels) {
+                CalculerSegmentedControl(
+                    options = listOf("keypad_symbols" to strings.keypadSymbols, "keypad_functions" to strings.keypadFunctions),
+                    selectedTag = if (s.keypadLabels == KeypadLabelMode.FUNCTIONS) "keypad_functions" else "keypad_symbols",
+                    fillMaxWidth = false,
+                    onSelect = { tag ->
+                        viewModel.updateSettings {
+                            it.copy(keypadLabels = if (tag == "keypad_functions") KeypadLabelMode.FUNCTIONS else KeypadLabelMode.SYMBOLS)
+                        }
+                    },
+                )
+            }
+            val hapticView = LocalView.current
+            CalculerSwitchRow(strings.lblHaptic, s.haptic, "toggle_haptic") { on ->
+                viewModel.updateSettings { it.copy(haptic = on) }
+                if (on) HapticHelper.confirm(hapticView)
+            }
+            CalculerSwitchRow(strings.lblAutoPair, s.autoPair, "toggle_autopair") { on -> viewModel.updateSettings { it.copy(autoPair = on) } }
+            CalculerSwitchRow(strings.lblBtHide, s.bluetoothAutoHide, "toggle_bt") { on -> viewModel.updateSettings { it.copy(bluetoothAutoHide = on) } }
         }
         SettingsGroup(strings.secSession) {
-            ToggleRow(strings.lblInitGp, s.loadInitGp, "toggle_initgp") { viewModel.updateSettings { it.copy(loadInitGp = !it.loadInitGp) } }
+            CalculerSwitchRow(strings.lblInitGp, s.loadInitGp, "toggle_initgp") { on -> viewModel.updateSettings { it.copy(loadInitGp = on) } }
             BasicTextField(
                 value = s.initGp,
                 onValueChange = { text -> viewModel.updateSettings { it.copy(initGp = text) } },
@@ -817,26 +1019,26 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                     .padding(8.dp)
                     .testTag("init_gp_editor"),
             )
-            ToggleRow(strings.lblPersist, s.persistSession, "toggle_persist") { viewModel.updateSettings { it.copy(persistSession = !it.persistSession) } }
+            CalculerSwitchRow(strings.lblPersist, s.persistSession, "toggle_persist") { on -> viewModel.updateSettings { it.copy(persistSession = on) } }
             SettingRow(strings.lblStartupDoc) {
-                Pill(strings.startupBlank, s.startupFile.isBlank(), "startup_blank") { viewModel.updateSettings { it.copy(startupFile = "") } }
+                CalculerFilterChip(strings.startupBlank, s.startupFile.isBlank(), "startup_blank") { viewModel.updateSettings { it.copy(startupFile = "") } }
                 state.examples?.scripts?.forEach { script ->
-                    Pill(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {
+                    CalculerFilterChip(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {
                         viewModel.updateSettings { it.copy(startupFile = script.file) }
                     }
                 }
                 state.recentDocuments.forEach { recent ->
-                    Pill(recent.name, s.startupFile == recent.uri, "startup_recent_${recent.name}") {
+                    CalculerFilterChip(recent.name, s.startupFile == recent.uri, "startup_recent_${recent.name}") {
                         viewModel.updateSettings { it.copy(startupFile = recent.uri) }
                     }
                 }
                 if (!state.currentDocUri.isNullOrBlank() || state.currentDocContent.isNotBlank()) {
-                    Pill(strings.docsUseAsStartup, s.startupFile == (state.currentDocUri ?: state.currentDocName), "startup_current_doc") {
+                    CalculerFilterChip(strings.docsUseAsStartup, s.startupFile == (state.currentDocUri ?: state.currentDocName), "startup_current_doc") {
                         viewModel.useCurrentDocumentAsStartup()
                     }
                 }
             }
-            Pill(strings.resetSession, false, "reset_button", onClick = viewModel::reset)
+            CalculerOutlinedButton(strings.resetSession, "reset_button", onClick = viewModel::reset)
             Text(
                 "${strings.appBrand} · ${strings.pariAttribution} · \\p=${s.precision} · stack=${s.parisizeMaxMb}MB",
                 color = palette.textTertiary,
@@ -844,6 +1046,9 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 fontSize = 11.sp,
                 modifier = Modifier.testTag("settings_about"),
             )
+        }
+        SettingsGroup(strings.secLicenses) {
+            CalculerFilledButton(strings.licensesOpen, "licenses_open", onClick = viewModel::openLicenses)
         }
     }
 }
@@ -854,12 +1059,12 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(12.dp))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(title, color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(title, color = palette.accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         content()
     }
 }
@@ -868,45 +1073,9 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
 private fun SettingRow(label: String, content: @Composable () -> Unit) {
     val palette = LocalCalculerPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = palette.textPrimary, fontSize = 12.sp)
+        Text(label, color = palette.textPrimary, style = MaterialTheme.typography.bodyLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) { content() }
     }
-}
-
-@Composable
-private fun ToggleRow(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
-    val palette = LocalCalculerPalette.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = palette.textPrimary, fontSize = 12.sp)
-        Pill(if (on) "On" else "Off", on, tag, onClick = onClick)
-    }
-}
-
-@Composable
-private fun Pill(text: String, active: Boolean, tag: String, danger: Boolean = false, onClick: () -> Unit) {
-    val palette = LocalCalculerPalette.current
-    val bg = when {
-        danger -> palette.danger
-        active -> palette.accent
-        else -> palette.surface
-    }
-    val fg = when {
-        danger -> palette.onAccent
-        active -> palette.onAccent
-        else -> palette.textSecondary
-    }
-    Text(
-        text = text,
-        color = fg,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .background(bg, RoundedCornerShape(999.dp))
-            .border(1.dp, if (active || danger) bg else palette.borderSubtle, RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 4.dp)
-            .testTag(tag),
-    )
 }
 
 private fun hasPhysicalAlphabeticKeyboard(): Boolean {
@@ -927,4 +1096,5 @@ private fun tabId(tab: KeypadTab): String = when (tab) {
     KeypadTab.NT -> "nt"
     KeypadTab.ALGEBRA -> "algebra"
     KeypadTab.MATRIX -> "matrix"
+    KeypadTab.PLOT -> "plot"
 }

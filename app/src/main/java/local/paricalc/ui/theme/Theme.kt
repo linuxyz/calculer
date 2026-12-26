@@ -1,15 +1,21 @@
 package local.paricalc.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.settings.ThemeMode
 import local.paricalc.theme.ThemeColors
@@ -73,6 +79,7 @@ fun ThemeFontFamily.toCompose(): FontFamily = when (this) {
     ThemeFontFamily.SANS -> FontFamily.SansSerif
     ThemeFontFamily.MONO -> FontFamily.Monospace
     ThemeFontFamily.SERIF -> FontFamily.Serif
+    ThemeFontFamily.MATH -> CalculerMathFontFamily
 }
 
 fun UiTheme.toPalette(): CalculerPalette {
@@ -122,7 +129,7 @@ fun UiTheme.toTokens(): CalculerThemeTokens {
         inputSize = theme.display.inputSizeSp.sp,
         resultSize = theme.display.resultSizeSp.sp,
         keyboardSize = theme.keyboard.fontSizeSp.sp,
-        functionKeySize = (theme.keyboard.fontSizeSp - 4f).coerceAtLeast(10f).sp,
+        functionKeySize = (theme.keyboard.fontSizeSp - 1f).coerceAtLeast(15f).sp,
         codeSize = theme.code.fontSizeSp.sp,
         inputColor = themeColor(theme.display.inputColor),
         resultColor = themeColor(theme.display.resultColor),
@@ -161,33 +168,85 @@ fun PariCalcTheme(
     val resolved = uiTheme ?: if (dark) ThemePresets.midnightDark else ThemePresets.classicLight
     val tokens = resolved.toTokens()
     val palette = tokens.palette
-    val scheme = if (resolved.mode == ThemePolarity.DARK) {
-        darkColorScheme(
-            primary = palette.accent,
-            onPrimary = palette.onAccent,
-            background = palette.bg,
-            surface = palette.surface,
-            onBackground = palette.textPrimary,
-            onSurface = palette.textPrimary,
-            error = palette.danger,
-        )
-    } else {
-        lightColorScheme(
-            primary = palette.accent,
-            onPrimary = palette.onAccent,
-            background = palette.bg,
-            surface = palette.surface,
-            onBackground = palette.textPrimary,
-            onSurface = palette.textPrimary,
-            error = palette.danger,
-        )
-    }
+    val scheme = calculerColorScheme(resolved.mode == ThemePolarity.DARK, palette)
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(8.dp),
+        medium = RoundedCornerShape(12.dp),
+        large = RoundedCornerShape(16.dp),
+        extraLarge = RoundedCornerShape(28.dp),
+    )
+    val typography = Typography(
+        titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = palette.textPrimary),
+        titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = palette.textPrimary),
+        labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
+    )
     CompositionLocalProvider(
         LocalCalculerPalette provides palette,
         LocalCalculerTheme provides tokens,
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = typography, content = content)
     }
+}
+
+private fun calculerColorScheme(dark: Boolean, palette: CalculerPalette) = if (dark) {
+    darkColorScheme(
+        primary = palette.accent,
+        onPrimary = palette.onAccent,
+        primaryContainer = palette.accentBg,
+        onPrimaryContainer = palette.accent,
+        secondary = palette.accent,
+        onSecondary = palette.onAccent,
+        secondaryContainer = palette.elevated,
+        onSecondaryContainer = palette.textPrimary,
+        tertiary = palette.accent,
+        onTertiary = palette.onAccent,
+        background = palette.bg,
+        onBackground = palette.textPrimary,
+        surface = palette.surface,
+        onSurface = palette.textPrimary,
+        surfaceVariant = palette.elevated,
+        onSurfaceVariant = palette.textSecondary,
+        surfaceContainerLowest = palette.bg,
+        surfaceContainerLow = palette.surface,
+        surfaceContainer = palette.surface,
+        surfaceContainerHigh = palette.elevated,
+        surfaceContainerHighest = palette.elevated,
+        outline = palette.borderDefault,
+        outlineVariant = palette.borderSubtle,
+        error = palette.danger,
+        onError = palette.onAccent,
+        scrim = palette.scrim,
+    )
+} else {
+    lightColorScheme(
+        primary = palette.accent,
+        onPrimary = palette.onAccent,
+        primaryContainer = palette.accentBg,
+        onPrimaryContainer = palette.accent,
+        secondary = palette.accent,
+        onSecondary = palette.onAccent,
+        secondaryContainer = palette.elevated,
+        onSecondaryContainer = palette.textPrimary,
+        tertiary = palette.accent,
+        onTertiary = palette.onAccent,
+        background = palette.bg,
+        onBackground = palette.textPrimary,
+        surface = palette.surface,
+        onSurface = palette.textPrimary,
+        surfaceVariant = palette.elevated,
+        onSurfaceVariant = palette.textSecondary,
+        surfaceContainerLowest = palette.bg,
+        surfaceContainerLow = palette.surface,
+        surfaceContainer = palette.surface,
+        surfaceContainerHigh = palette.elevated,
+        surfaceContainerHighest = palette.elevated,
+        outline = palette.borderDefault,
+        outlineVariant = palette.borderSubtle,
+        error = palette.danger,
+        onError = palette.onAccent,
+        scrim = palette.scrim,
+    )
 }
 
 @Composable
