@@ -12,13 +12,17 @@ import local.paricalc.examples.AssetReader
 import local.paricalc.examples.ExampleRepository
 import local.paricalc.pari.PariEngine
 import local.paricalc.settings.DataStoreSettingsStore
+import local.paricalc.theme.PrefsThemeStore
+import local.paricalc.theme.ThemeCatalog
 import local.paricalc.ui.CalculerScreen
 import local.paricalc.ui.theme.PariCalcTheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val engine = PariEngine()
     private val settingsStore by lazy { DataStoreSettingsStore(this) }
+    private val themeStore by lazy { PrefsThemeStore(this) }
 
     private val viewModel: SessionViewModel by viewModels {
         val examples = runCatching {
@@ -30,6 +34,7 @@ class MainActivity : ComponentActivity() {
             examples = examples,
             documentStore = FileGpDocumentStore(java.io.File(filesDir, "gpdocs")),
             readAsset = { path -> assets.open(path).bufferedReader().use { it.readText() } },
+            themeStore = themeStore,
         )
     }
 
@@ -39,7 +44,15 @@ class MainActivity : ComponentActivity() {
         installPariData()
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
-            PariCalcTheme(themeMode = state.settings.theme) {
+            val systemDark = isSystemInDarkTheme()
+            val resolved = ThemeCatalog.resolve(
+                appearance = state.settings.theme,
+                systemDark = systemDark,
+                lightThemeId = state.settings.lightThemeId,
+                darkThemeId = state.settings.darkThemeId,
+                custom = state.customThemes,
+            )
+            PariCalcTheme(themeMode = state.settings.theme, uiTheme = resolved) {
                 CalculerScreen(viewModel)
             }
         }

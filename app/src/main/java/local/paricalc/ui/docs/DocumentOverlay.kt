@@ -25,17 +25,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.SessionUiState
 import local.paricalc.SessionViewModel
 import local.paricalc.ui.theme.LocalCalculerPalette
+import local.paricalc.ui.theme.LocalCalculerTheme
 
 @Composable
 fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val strings = state.strings
     val language = state.settings.languageCode
     Box(
@@ -117,9 +118,9 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     state.userDocuments.forEach { doc ->
                         Text(
                             text = doc.name,
-                            color = palette.textPrimary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
+                            color = tokens.codeText,
+                            fontFamily = tokens.codeFont,
+                            fontSize = tokens.codeSize,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(palette.surface, RoundedCornerShape(8.dp))
@@ -138,7 +139,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     BasicTextField(
                         value = state.currentDocName,
                         onValueChange = viewModel::updateDocumentName,
-                        textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        textStyle = TextStyle(color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize),
                         cursorBrush = SolidColor(palette.accent),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -151,7 +152,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(top = 8.dp)
-                            .background(palette.bg, RoundedCornerShape(8.dp))
+                            .background(tokens.codeBg, RoundedCornerShape(8.dp))
                             .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp)),
                     ) {
                         val lines = state.currentDocContent.split('\n')
@@ -168,8 +169,8 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                                 Text(
                                     "${index + 1}",
                                     color = palette.textTertiary,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
+                                    fontFamily = tokens.codeFont,
+                                    fontSize = tokens.codeSize,
                                     modifier = Modifier.padding(end = 6.dp),
                                 )
                             }
@@ -178,10 +179,10 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                             value = state.currentDocContent,
                             onValueChange = viewModel::updateDocumentContent,
                             textStyle = TextStyle(
-                                color = palette.textPrimary,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
+                                color = tokens.codeText,
+                                fontFamily = tokens.codeFont,
+                                fontSize = tokens.codeSize,
+                                lineHeight = (tokens.codeSize.value + 5f).sp,
                             ),
                             cursorBrush = SolidColor(palette.accent),
                             modifier = Modifier

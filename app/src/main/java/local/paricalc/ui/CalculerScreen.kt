@@ -69,6 +69,8 @@ import local.paricalc.ui.landscape.KeyboardTogglePill
 import local.paricalc.ui.plot.InteractivePlotCanvas
 import local.paricalc.ui.plot.PlotThumbnail
 import local.paricalc.ui.theme.LocalCalculerPalette
+import local.paricalc.ui.theme.LocalCalculerTheme
+import local.paricalc.ui.theme.ThemeEditorPanel
 
 @Composable
 fun CalculerScreen(viewModel: SessionViewModel) {
@@ -102,7 +104,9 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     ) {
         Column(Modifier.fillMaxSize()) {
             TopBar(state, viewModel)
-            if (state.settingsOpen) {
+            if (state.themeEditorOpen) {
+                ThemeEditorPanel(state, viewModel)
+            } else if (state.settingsOpen) {
                 SettingsPanel(state, viewModel)
             } else if (landscape) {
                 Box(Modifier.weight(1f).fillMaxWidth().testTag("landscape_display")) {
@@ -258,6 +262,7 @@ private fun HistoryTape(state: SessionUiState, viewModel: SessionViewModel, modi
 @Composable
 private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val latest = state.latest?.id == card.id
     val grid = card.result.matrixGrid()
     Column(
@@ -271,7 +276,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             ResultBadge(card.ref, latest, state.strings.currentPrefix)
-            Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+            Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (state.userMode == UserMode.PRO) {
                 Text(
                     "${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
@@ -307,8 +312,9 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                 }
                 Text(
                     text = text,
-                    color = if (card.result.ok) palette.textPrimary else palette.danger,
-                    fontFamily = FontFamily.Monospace,
+                    color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
+                    fontFamily = tokens.resultFont,
+                    fontSize = tokens.resultSize,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .weight(1f)
@@ -350,6 +356,8 @@ private fun ResultBadge(ref: String, latest: Boolean, currentPrefix: String) {
 @Composable
 fun MatrixView(grid: List<List<String>>, large: Boolean) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
+    val matrixSize = if (large) (tokens.resultSize.value + 4f).sp else tokens.resultSize
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -358,30 +366,31 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("matrix_view"),
     ) {
-        Text("[", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = if (large) 16.sp else 12.sp)
+        Text("[", color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = matrixSize)
         Column {
             grid.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(if (large) 16.dp else 10.dp)) {
                     row.forEach { cell ->
                         Text(
                             cell,
-                            color = palette.textPrimary,
-                            fontFamily = FontFamily.Monospace,
+                            color = tokens.resultColor,
+                            fontFamily = tokens.resultFont,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = if (large) 16.sp else 12.sp,
+                            fontSize = matrixSize,
                             modifier = Modifier.widthIn(min = if (large) 56.dp else 32.dp),
                         )
                     }
                 }
             }
         }
-        Text("]", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = if (large) 16.sp else 12.sp)
+        Text("]", color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = matrixSize)
     }
 }
 
 @Composable
 private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -389,12 +398,12 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${state.nextRef} =", color = palette.textTertiary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+            Text("${state.nextRef} =", color = palette.textTertiary, fontFamily = tokens.inputFont, fontSize = 12.sp)
             Spacer(Modifier.width(8.dp))
             BasicTextField(
                 value = state.input,
                 onValueChange = viewModel::onInputValueChange,
-                textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                textStyle = TextStyle(color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold),
                 cursorBrush = SolidColor(palette.accent),
                 modifier = Modifier
                     .weight(1f)
@@ -404,13 +413,13 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
             Pill(text = "=", active = true, tag = "evaluate_button", onClick = { viewModel.evaluate() })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(state.strings.tapCardHint, color = palette.textTertiary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(state.strings.tapCardHint, color = palette.textTertiary, fontSize = 11.sp, fontFamily = tokens.inputFont)
             state.contextFunction?.let { fn ->
                 Pill(text = "? $fn", active = true, tag = "context_help_pill", onClick = { viewModel.openHelp(fn) })
             }
         }
         if (state.status.isNotBlank()) {
-            Text(state.status, color = palette.danger, modifier = Modifier.testTag("status_text"))
+            Text(state.status, color = tokens.errorColor, modifier = Modifier.testTag("status_text"))
         }
     }
 }
@@ -440,6 +449,7 @@ private fun FunctionTabs(state: SessionUiState, viewModel: SessionViewModel, tab
 @Composable
 private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val context = LocalContext.current
     Box(
         modifier = Modifier
@@ -467,7 +477,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ResultBadge(card.ref, state.latest?.id == card.id, state.strings.currentPrefix)
-                Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
                 Pill(text = state.strings.closeBtn, active = false, tag = "zoom_close", onClick = viewModel::closeExpand)
             }
             val plotSvg = card.result.plotSvgs.firstOrNull()
@@ -526,9 +536,9 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     } else {
                         Text(
                             text = card.result.pretty.ifBlank { card.result.displayText() },
-                            color = palette.textPrimary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 18.sp,
+                            color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
+                            fontFamily = tokens.resultFont,
+                            fontSize = (tokens.resultSize.value + 4f).sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -536,8 +546,8 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     Text(
                         "GP: ${card.result.raw} · ${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
                         color = palette.textTertiary,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
+                        fontFamily = tokens.codeFont,
+                        fontSize = tokens.codeSize,
                     )
                 }
             }
@@ -565,6 +575,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
 @Composable
 private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val pack = state.examples
     val language = state.settings.languageCode
     val results = pack?.search(state.helpQuery, state.helpCategory, language).orEmpty()
@@ -592,11 +603,11 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 Text(state.strings.helpTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold)
                 Pill(state.strings.closeBtn, false, "help_close", onClick = viewModel::closeHelp)
             }
-            Column(Modifier.background(palette.bg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.background(tokens.codeBg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicTextField(
                     value = state.helpQuery,
                     onValueChange = viewModel::setHelpQuery,
-                    textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    textStyle = TextStyle(color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize),
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(palette.surface, RoundedCornerShape(8.dp))
@@ -621,7 +632,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 }
             }
             LazyColumn(
-                modifier = Modifier.weight(1f).background(palette.bg).padding(10.dp),
+                modifier = Modifier.weight(1f).background(tokens.codeBg).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(results, key = { it.id }) { example ->
@@ -637,6 +648,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
 @Composable
 private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String, runBtn: String, onRun: () -> Unit) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -645,11 +657,11 @@ private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String
             .padding(10.dp)
             .testTag("help_example_${example.id}"),
     ) {
-        Text(example.signature, color = palette.accent, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Text(example.title.forLanguage(language), color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(example.signature, color = palette.accent, fontFamily = tokens.codeFont, fontWeight = FontWeight.Bold, fontSize = tokens.codeSize)
+        Text(example.title.forLanguage(language), color = tokens.codeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Text(example.description.forLanguage(language), color = palette.textSecondary, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(example.code.replace('\n', ' '), color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(example.code.replace('\n', ' '), color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize, modifier = Modifier.weight(1f))
             Pill(runBtn.ifBlank { tryBtn }, true, "help_run_${example.id}", onClick = onRun)
         }
     }
@@ -673,12 +685,17 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
             Text(strings.settingsTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Pill(strings.backBtn, true, "settings_back", onClick = viewModel::closeSettings)
         }
-        SettingsGroup(strings.secAppearance) {
-            SettingRow(strings.lblTheme) {
-                Pill("System", s.theme == ThemeMode.SYSTEM, "theme_system") { viewModel.setTheme(ThemeMode.SYSTEM) }
-                Pill("Dark", s.theme == ThemeMode.DARK, "theme_dark") { viewModel.setTheme(ThemeMode.DARK) }
-                Pill("Light", s.theme == ThemeMode.LIGHT, "theme_light") { viewModel.setTheme(ThemeMode.LIGHT) }
+        SettingsGroup(strings.secUiTheme) {
+            SettingRow(strings.lblAppearanceMode) {
+                Pill(strings.themeFollowSystem, s.theme == ThemeMode.SYSTEM, "theme_system") { viewModel.setTheme(ThemeMode.SYSTEM) }
+                Pill(strings.themeLight, s.theme == ThemeMode.LIGHT, "theme_light") { viewModel.setTheme(ThemeMode.LIGHT) }
+                Pill(strings.themeDark, s.theme == ThemeMode.DARK, "theme_dark") { viewModel.setTheme(ThemeMode.DARK) }
             }
+            Text("${strings.themeActiveLight}: ${themeName(state, s.lightThemeId)}", color = palette.textSecondary, fontSize = 12.sp)
+            Text("${strings.themeActiveDark}: ${themeName(state, s.darkThemeId)}", color = palette.textSecondary, fontSize = 12.sp)
+            Pill(strings.themeEditorOpen, true, "theme_editor_open", onClick = viewModel::openThemeEditor)
+        }
+        SettingsGroup(strings.secAppearance) {
             SettingRow(strings.lblLang) {
                 Pill("简中", s.language.startsWith("zh"), "lang_zh") { viewModel.updateSettings { it.copy(language = "zh-CN") } }
                 Pill("EN", s.language == "en", "lang_en") { viewModel.updateSettings { it.copy(language = "en") } }
@@ -802,6 +819,10 @@ private fun hasPhysicalAlphabeticKeyboard(): Boolean {
             device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
             device.supportsSource(InputDevice.SOURCE_KEYBOARD)
     }
+}
+
+private fun themeName(state: SessionUiState, id: String): String {
+    return state.themeCatalog.firstOrNull { it.id == id }?.name ?: id
 }
 
 private fun tabId(tab: KeypadTab): String = when (tab) {

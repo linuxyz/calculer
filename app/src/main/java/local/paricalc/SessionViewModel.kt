@@ -29,6 +29,13 @@ import local.paricalc.settings.AppSettings
 import local.paricalc.settings.InMemorySettingsStore
 import local.paricalc.settings.SettingsStore
 import local.paricalc.settings.ThemeMode
+import local.paricalc.theme.InMemoryThemeStore
+import local.paricalc.theme.ThemeCatalog
+import local.paricalc.theme.ThemeJson
+import local.paricalc.theme.ThemePolarity
+import local.paricalc.theme.ThemePresets
+import local.paricalc.theme.ThemeStore
+import local.paricalc.theme.UiTheme
 
 data class HistoryCard(
     val id: Long,
@@ -69,7 +76,19 @@ data class SessionUiState(
     val keyboardCollapsed: Boolean = false,
     val keyboardDockRight: Boolean = true,
     val keyboardForcedVisible: Boolean = false,
+    val customThemes: List<UiTheme> = emptyList(),
+    val themeEditorOpen: Boolean = false,
+    val themeEditorTarget: ThemePolarity = ThemePolarity.LIGHT,
+    val themeDraft: UiTheme? = null,
+    val themeSelectedId: String = ThemePresets.CLASSIC_LIGHT_ID,
+    val themeNewPickMode: Boolean = false,
+    val themePasteOpen: Boolean = false,
+    val themePasteText: String = "",
+    val themeFeedback: String? = null,
+    val themeFeedbackOk: Boolean = true,
+    val themeSection: String = "global",
 ) {
+    val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
     val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
     val strings: UiStrings get() = Strings.of(settings.language)
@@ -84,16 +103,20 @@ class SessionViewModel(
     restoredHistory: List<HistoryCard> = emptyList(),
     private val documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
     private val readAsset: (String) -> String = { "" },
+    private val themeStore: ThemeStore = InMemoryThemeStore(),
 ) : ViewModel() {
     private val knownFunctions = examples?.knownFunctions().orEmpty()
+    private val loadedSettings = settingsStore.load()
     private val _state = MutableStateFlow(
         SessionUiState(
             version = session.version(),
             history = restoredHistory,
-            settings = settingsStore.load(),
-            precision = settingsStore.load().precision,
+            settings = loadedSettings,
+            precision = loadedSettings.precision,
             examples = examples,
             userDocuments = documentStore.listUserDocuments(),
+            customThemes = themeStore.loadCustom(),
+            themeSelectedId = loadedSettings.lightThemeId,
         ),
     )
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
@@ -234,11 +257,262 @@ class SessionViewModel(
     }
 
     fun openSettings() {
-        _state.update { it.copy(settingsOpen = true, helpOpen = false, expandedId = null) }
+        _state.update { it.copy(settingsOpen = true, helpOpen = false, expandedId = null, themeEditorOpen = false) }
     }
 
     fun closeSettings() {
-        _state.update { it.copy(settingsOpen = false) }
+        _state.update { it.copy(settingsOpen = false, themeEditorOpen = false, themePasteOpen = false, themeNewPickMode = false) }
+    }
+
+    fun openThemeEditor() {
+        val settings = _state.value.settings
+        val target = if (settings.theme == ThemeMode.DARK) ThemePolarity.DARK else ThemePolarity.LIGHT
+        val selected = if (target == ThemePolarity.DARK) settings.darkThemeId else settings.lightThemeId
+        _state.update {
+            it.copy(
+                themeEditorOpen = true,
+                settingsOpen = true,
+                themeEditorTarget = target,
+                themeSelectedId = selected,
+                themeDraft = null,
+                themeNewPickMode = false,
+                themePasteOpen = false,
+                themeFeedback = null,
+                themeSection = "display",
+            )
+        }
+    }
+
+    fun closeThemeEditor() {
+        _state.update { it.copy(themeEditorOpen = false, themeDraft = null, themePasteOpen = false, themeNewPickMode = false) }
+    }
+
+    fun setThemeEditorTarget(mode: ThemePolarity) {
+        val settings = _state.value.settings
+        val selected = if (mode == ThemePolarity.DARK) settings.darkThemeId else settings.lightThemeId
+        _state.update {
+            it.copy(
+                themeEditorTarget = mode,
+                themeSelectedId = selected,
+                themeDraft = it.themeDraft?.takeIf { draft -> draft.mode == mode },
+                themeNewPickMode = false,
+            )
+        }
+    }
+
+    fun selectTheme(id: String) {
+        _state.update { it.copy(themeSelectedId = id, themeDraft = null) }
+    }
+
+    fun setThemeSection(section: String) {
+        _state.update { it.copy(themeSection = section) }
+    }
+
+    fun applyTheme(id: String = _state.value.themeSelectedId) {
+        val theme = ThemeCatalog.find(id, _state.value.customThemes) ?: return
+        updateSettings { settings ->
+            if (theme.mode == ThemePolarity.LIGHT) {
+                settings.copy(
+                    lightThemeId = theme.id,
+                    theme = if (settings.theme == ThemeMode.SYSTEM) settings.theme else ThemeMode.LIGHT,
+                )
+            } else {
+                settings.copy(
+                    darkThemeId = theme.id,
+                    theme = if (settings.theme == ThemeMode.SYSTEM) settings.theme else ThemeMode.DARK,
+                )
+            }
+        }
+        _state.update {
+            it.copy(
+                themeSelectedId = theme.id,
+                themeEditorTarget = theme.mode,
+                themeFeedback = it.strings.themeApplied,
+                themeFeedbackOk = true,
+            )
+        }
+    }
+
+    fun beginNewTheme() {
+        _state.update { it.copy(themeNewPickMode = true, themeDraft = null, themeFeedback = it.strings.themePickModeFirst, themeFeedbackOk = true) }
+    }
+
+    fun createTheme(mode: ThemePolarity) {
+        val draft = ThemeCatalog.newFromBase(mode, _state.value.customThemes)
+        _state.update {
+            it.copy(
+                themeNewPickMode = false,
+                themeEditorTarget = mode,
+                themeDraft = draft,
+                themeSelectedId = draft.id,
+                themeFeedback = null,
+                themeSection = "global",
+            )
+        }
+    }
+
+    fun duplicateTheme(id: String = _state.value.themeSelectedId) {
+        val source = currentEditableTheme(id) ?: return
+        val copy = ThemeCatalog.duplicateOf(source, _state.value.customThemes)
+        persistCustom(_state.value.customThemes + copy)
+        _state.update {
+            it.copy(
+                themeSelectedId = copy.id,
+                themeEditorTarget = copy.mode,
+                themeDraft = copy,
+                themeFeedback = it.strings.themeSaved,
+                themeFeedbackOk = true,
+            )
+        }
+    }
+
+    fun editTheme(id: String = _state.value.themeSelectedId) {
+        val source = ThemeCatalog.find(id, _state.value.customThemes) ?: return
+        if (source.builtIn) {
+            duplicateTheme(id)
+            return
+        }
+        _state.update {
+            it.copy(
+                themeDraft = source.sanitized(),
+                themeSelectedId = source.id,
+                themeEditorTarget = source.mode,
+                themeSection = "global",
+            )
+        }
+    }
+
+    fun deleteTheme(id: String = _state.value.themeSelectedId) {
+        val theme = ThemeCatalog.find(id, _state.value.customThemes) ?: return
+        if (theme.builtIn) {
+            _state.update { it.copy(themeFeedback = it.strings.themeBuiltinLocked, themeFeedbackOk = false) }
+            return
+        }
+        persistCustom(_state.value.customThemes.filter { it.id != id })
+        updateSettings { settings ->
+            settings.copy(
+                lightThemeId = if (settings.lightThemeId == id) ThemePresets.CLASSIC_LIGHT_ID else settings.lightThemeId,
+                darkThemeId = if (settings.darkThemeId == id) ThemePresets.MIDNIGHT_DARK_ID else settings.darkThemeId,
+            )
+        }
+        val fallback = ThemePresets.defaultId(_state.value.themeEditorTarget)
+        _state.update {
+            it.copy(
+                themeSelectedId = fallback,
+                themeDraft = null,
+                themeFeedback = it.strings.themeDeleted,
+                themeFeedbackOk = true,
+            )
+        }
+    }
+
+    fun resetThemesToDefault() {
+        persistCustom(emptyList())
+        updateSettings {
+            it.copy(
+                theme = ThemeMode.SYSTEM,
+                lightThemeId = ThemePresets.CLASSIC_LIGHT_ID,
+                darkThemeId = ThemePresets.MIDNIGHT_DARK_ID,
+            )
+        }
+        _state.update {
+            it.copy(
+                themeSelectedId = ThemePresets.CLASSIC_LIGHT_ID,
+                themeEditorTarget = ThemePolarity.LIGHT,
+                themeDraft = null,
+                themeFeedback = it.strings.themeResetDone,
+                themeFeedbackOk = true,
+            )
+        }
+    }
+
+    fun updateThemeDraft(transform: (UiTheme) -> UiTheme) {
+        val current = _state.value.themeDraft ?: currentEditableTheme(_state.value.themeSelectedId) ?: return
+        val next = transform(current).sanitized().copy(builtIn = false)
+        _state.update { it.copy(themeDraft = next, themeSelectedId = next.id) }
+    }
+
+    fun saveThemeDraft() {
+        val draft = _state.value.themeDraft ?: return
+        val custom = _state.value.customThemes.filter { it.id != draft.id } + draft.copy(builtIn = false)
+        persistCustom(custom)
+        _state.update {
+            it.copy(
+                themeSelectedId = draft.id,
+                themeFeedback = it.strings.themeSaved,
+                themeFeedbackOk = true,
+            )
+        }
+    }
+
+    fun exportThemeJson(id: String = _state.value.themeSelectedId): String {
+        val theme = _state.value.themeDraft?.takeIf { it.id == id }
+            ?: ThemeCatalog.find(id, _state.value.customThemes)
+            ?: ThemePresets.classicLight
+        return ThemeJson.encode(theme)
+    }
+
+    fun importThemeJson(text: String): Boolean {
+        val result = ThemeJson.decode(text, fallbackMode = _state.value.themeEditorTarget)
+        val imported = result.theme
+        if (!result.ok || imported == null) {
+            _state.update { it.copy(themeFeedback = it.strings.themeImportInvalid, themeFeedbackOk = false, themePasteOpen = false) }
+            return false
+        }
+        val customId = if (ThemePresets.isBuiltIn(imported.id) || imported.id.isBlank()) {
+            ThemeCatalog.uniqueCustomId(imported.name, _state.value.customThemes)
+        } else {
+            imported.id
+        }
+        val stored = imported.copy(id = customId, builtIn = false)
+        persistCustom(_state.value.customThemes.filter { it.id != stored.id } + stored)
+        _state.update {
+            it.copy(
+                themeSelectedId = stored.id,
+                themeEditorTarget = stored.mode,
+                themeDraft = stored,
+                themePasteOpen = false,
+                themePasteText = "",
+                themeFeedback = if (result.usedFallback) it.strings.themeImportPartial else it.strings.themeImportOk,
+                themeFeedbackOk = true,
+            )
+        }
+        return true
+    }
+
+    fun openThemePaste() {
+        _state.update { it.copy(themePasteOpen = true, themePasteText = "") }
+    }
+
+    fun closeThemePaste() {
+        _state.update { it.copy(themePasteOpen = false) }
+    }
+
+    fun setThemePasteText(text: String) {
+        _state.update { it.copy(themePasteText = text) }
+    }
+
+    fun confirmThemePaste() {
+        importThemeJson(_state.value.themePasteText)
+    }
+
+    fun currentPreviewTheme(): UiTheme {
+        val state = _state.value
+        return state.themeDraft
+            ?: ThemeCatalog.find(state.themeSelectedId, state.customThemes)
+            ?: ThemePresets.defaultFor(state.themeEditorTarget)
+    }
+
+    private fun currentEditableTheme(id: String): UiTheme? {
+        val draft = _state.value.themeDraft
+        if (draft != null && draft.id == id) return draft
+        return ThemeCatalog.find(id, _state.value.customThemes)
+    }
+
+    private fun persistCustom(themes: List<UiTheme>) {
+        val cleaned = themes.filter { !it.builtIn && !ThemePresets.isBuiltIn(it.id) }.map { it.sanitized().copy(builtIn = false) }
+        themeStore.saveCustom(cleaned)
+        _state.update { it.copy(customThemes = cleaned) }
     }
 
     fun expand(card: HistoryCard) {
@@ -533,6 +807,7 @@ class SessionViewModel(
             restoredHistory: List<HistoryCard> = emptyList(),
             documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
             readAsset: (String) -> String = { "" },
+            themeStore: ThemeStore = InMemoryThemeStore(),
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -545,6 +820,7 @@ class SessionViewModel(
                         restoredHistory = restoredHistory,
                         documentStore = documentStore,
                         readAsset = readAsset,
+                        themeStore = themeStore,
                     ) as T
                 }
             }

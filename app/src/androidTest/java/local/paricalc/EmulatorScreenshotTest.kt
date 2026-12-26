@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -69,6 +70,12 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
+        composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithTag("dock_left").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("dock_right").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())
         composeRule.waitForIdle()
         capture("04_landscape_floating_keyboard.png")
 
@@ -95,6 +102,31 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("07_settings.png")
+
+        composeRule.onNodeWithTag("theme_editor_open").performScrollTo()
+        composeRule.onNodeWithTag("theme_editor_open").performClick()
+        composeRule.onNodeWithTag("theme_editor").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_mode_selector").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_preview").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_section_display").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_font").performScrollTo()
+        composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_size").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_color").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("08_theme_editor.png")
+
+        composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
+        composeRule.onNodeWithTag("theme_target_dark").performClick()
+        composeRule.onNodeWithTag("theme_preset_midnight-dark").performClick()
+        composeRule.onNodeWithTag("theme_apply").performClick()
+        composeRule.onNodeWithTag("theme_editor_back").performClick()
+        composeRule.onNodeWithTag("theme_dark").performClick()
+        composeRule.onNodeWithTag("settings_back").performClick()
+        composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("09_dark_theme_applied.png")
     }
 
     private fun evaluate(expression: String, expectedCards: Int) {
