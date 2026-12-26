@@ -9,6 +9,9 @@
 - Settings includes an Open Source Licenses button that opens a scrollable Material 3 dialog listing PARI, the math font, Kotlin, and AndroidX / Compose runtime libraries.
 - Keypad taps and long-press popups now trigger haptic feedback when the setting is on, including a confirmation tick when the haptic switch is turned on. The app declares the normal `VIBRATE` permission.
 - System Back closes licenses, Theme Editor, Settings, Help, Document Manager, and zoom overlays step by step, and exits only from the main calculator screen.
+- Result and plot viewing uses a fullscreen Material 3 viewer with a clipped viewport and pan offsets clamped to the current zoom.
+- The CI emulator job installs the debug and androidTest APKs produced by the build job instead of rebuilding the app.
+- App language follows the device primary system language by default. Settings can keep Follow System or lock 简中, EN, or FR.
 
 ## Android 17 phone polish and signed release
 

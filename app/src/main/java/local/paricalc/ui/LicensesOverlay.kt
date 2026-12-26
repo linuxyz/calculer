@@ -33,8 +33,8 @@ fun LicensesOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             context.assets.open("licenses/OFL.txt").bufferedReader().use { it.readText() }
         }.getOrDefault("")
     }
-    val entries = remember(state.settings.language, ofl) {
-        LicenseNotices.entries(state.settings.language, ofl)
+    val entries = remember(state.resolvedLanguage, ofl) {
+        LicenseNotices.entries(state.resolvedLanguage, ofl)
     }
     AlertDialog(
         onDismissRequest = viewModel::closeLicenses,

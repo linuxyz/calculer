@@ -117,7 +117,7 @@ fun FloatingKeyboardPanel(
                 tab = tabId(tabs[it]),
                 latestRef = state.latest?.ref ?: "%",
                 strings = state.strings,
-                language = state.settings.languageCode,
+                language = state.languageCode,
                 examples = state.examples,
                 alpha = state.alphaKeyboard,
                 haptic = state.settings.haptic,

@@ -119,6 +119,29 @@ class PariViewModelTest {
     }
 
     @Test
+    fun systemLanguageFollowsDeviceLocaleUntilOverridden() {
+        val viewModel = SessionViewModel(
+            FakePariSession(),
+            ioDispatcher = dispatcher,
+            systemLocaleTag = "en-US",
+        )
+        assertEquals("system", viewModel.state.value.settings.language)
+        assertEquals("en", viewModel.state.value.resolvedLanguage)
+        assertEquals("Calculator", viewModel.state.value.strings.modeCalc)
+
+        viewModel.setSystemLocale("zh-CN")
+        assertEquals("zh-CN", viewModel.state.value.resolvedLanguage)
+        assertEquals("计算器", viewModel.state.value.strings.modeCalc)
+
+        viewModel.updateSettings { it.copy(language = "fr") }
+        viewModel.setSystemLocale("en-US")
+        assertEquals("fr", viewModel.state.value.resolvedLanguage)
+
+        viewModel.updateSettings { it.copy(language = "system") }
+        assertEquals("en", viewModel.state.value.resolvedLanguage)
+    }
+
+    @Test
     fun settingsPersistKeypadLabelsAndUserMode() {
         val store = InMemorySettingsStore()
         val viewModel = SessionViewModel(FakePariSession(), settingsStore = store, ioDispatcher = dispatcher)

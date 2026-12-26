@@ -24,6 +24,7 @@ import local.paricalc.examples.GpExample
 import local.paricalc.help.FunctionDetector
 import local.paricalc.help.ParameterHint
 import local.paricalc.help.ParameterHints
+import local.paricalc.i18n.AppLocale
 import local.paricalc.i18n.Strings
 import local.paricalc.i18n.UiStrings
 import local.paricalc.pari.EvalResult
@@ -98,11 +99,14 @@ data class SessionUiState(
     val themeFeedbackOk: Boolean = true,
     val themeSection: String = "global",
     val licensesOpen: Boolean = false,
+    val systemLocaleTag: String = AppLocale.EN,
 ) {
     val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
     val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
-    val strings: UiStrings get() = Strings.of(settings.language)
+    val resolvedLanguage: String get() = AppLocale.resolvePreference(settings.language, systemLocaleTag)
+    val languageCode: String get() = AppLocale.languageCode(resolvedLanguage)
+    val strings: UiStrings get() = Strings.of(resolvedLanguage)
 }
 
 class SessionViewModel(
@@ -117,6 +121,7 @@ class SessionViewModel(
     private val themeStore: ThemeStore = InMemoryThemeStore(),
     private val recentStore: GpRecentStore = InMemoryGpRecentStore(),
     private val readUri: (String) -> String = { "" },
+    systemLocaleTag: String = AppLocale.EN,
 ) : ViewModel() {
     private val knownFunctions = examples?.knownFunctions().orEmpty()
     private val loadedSettings = settingsStore.load()
@@ -132,6 +137,7 @@ class SessionViewModel(
             recentDocuments = recentStore.list(),
             customThemes = themeStore.loadCustom(),
             themeSelectedId = loadedSettings.lightThemeId,
+            systemLocaleTag = systemLocaleTag,
         ),
     )
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
@@ -556,6 +562,12 @@ class SessionViewModel(
         insertAtCursor(if (asValue) card.result.displayText() else card.ref)
     }
 
+    fun setSystemLocale(tag: String) {
+        val next = tag.ifBlank { AppLocale.EN }
+        if (_state.value.systemLocaleTag == next) return
+        _state.update { it.copy(systemLocaleTag = next) }
+    }
+
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val next = transform(_state.value.settings)
         settingsStore.save(next)
@@ -939,6 +951,7 @@ class SessionViewModel(
             themeStore: ThemeStore = InMemoryThemeStore(),
             recentStore: GpRecentStore = InMemoryGpRecentStore(),
             readUri: (String) -> String = { "" },
+            systemLocaleTag: String = AppLocale.EN,
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -954,6 +967,7 @@ class SessionViewModel(
                         themeStore = themeStore,
                         recentStore = recentStore,
                         readUri = readUri,
+                        systemLocaleTag = systemLocaleTag,
                     ) as T
                 }
             }

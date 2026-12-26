@@ -68,7 +68,7 @@ fun InteractivePlotCanvas(
         if (plot != null) {
             withTransform({
                 translate(offset.x, offset.y)
-                scale(scale, scale, pivot = Offset.Zero)
+                scale(scale, scale, pivot = Offset(size.width / 2f, size.height / 2f))
             }) {
                 drawSvgPlot(plot)
             }

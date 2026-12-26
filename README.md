@@ -4,16 +4,16 @@
 
 Android calculator powered by the GPL-3.0 [PARI](https://pari.math.u-bordeaux.fr/) 2.19.1 library.
 
-Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover English / 简体中文 / Français. The app is an independent GPL-3.0 project and is not an official PARI/GP product.
+Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover Follow System / English / 简体中文 / Français. The app is an independent GPL-3.0 project and is not an official PARI/GP product.
 
 ## Features
 
 - Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Calculator / GP Pro lives in Settings
 - Edge-to-edge layout that keeps the top bar below the status bar and the keypad flush above the navigation bar
 - History tape of `%n` result cards; latest `%n` is highlighted; Pro mode shows PARI type and elapsed time. Result glyphs use the bundled STIX Two Math font
-- 2D matrix rendering and an opaque non-fullscreen zoom overlay (~86% × 80%) with insert/copy
+- 2D matrix rendering and a fullscreen result viewer with insert/copy
 - High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards
-- Plot zoom overlay with Zoom +, Zoom −, Fit, two-way pan, and PNG/SVG export through the Android share sheet
+- Fullscreen plot viewer with clipped viewport, clamped pinch-zoom and pan, Zoom +, Zoom −, Fit, and PNG/SVG export through the Android share sheet
 - Custom math keyboard (no Shift): 5-column pad, snapping function pages (`Basic`, `NumTh`, `Algebra`, `Matrix`, `Plot`), `abc` alpha pad; the system IME stays hidden until `abc` is on
 - Settings can switch keypad labels between math symbols and GP function names; keys still insert PARI/GP syntax
 - When the cursor is inside a function call, a single-line parameter hint highlights the active argument; the input bar stays empty otherwise
@@ -22,7 +22,7 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
 - Contextual `? <fn>` action when the cursor is on a known PARI function
 - Offline help browser loaded from `app/src/main/assets/examples/` with Insert & Run
-- Settings: appearance (Light / Dark / Follow System), language (`zh-CN` / `en` / `fr`), Calculator / GP Pro, keypad labels, `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, startup session, and an Open Source Licenses button that opens a scrollable Material 3 dialog
+- Settings: appearance (Light / Dark / Follow System), language (Follow System / `zh-CN` / `en` / `fr`), Calculator / GP Pro, keypad labels, `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, startup session, and an Open Source Licenses button that opens a scrollable Material 3 dialog
 - UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Solarized Light`, `GitHub Light`, `Catppuccin Latte`, `Gruvbox Light`, `Midnight Dark`, `High Contrast Dark`, `Dracula`, `Nord`, `Solarized Dark`, `Tokyo Night`, `Gruvbox Dark`, `Monokai`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview. Font choices include Sans, Monospace, Serif, and Math
 - Theme sharing: copy JSON, share a `.calculer-theme.json` file, export/import through the Storage Access Framework, or paste JSON; missing fields fall back to the target mode defaults
 - Shared `SessionViewModel` / `PariSession` so `%n` history survives mode switches and configuration changes
@@ -67,7 +67,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Release
 
 Latest successful `main` CI build: [ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest).
 
-GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, and `assembleRelease`) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. When `ANDROID_KEYSTORE_BASE64` is configured, CI signs the release APK, verifies it with `apksigner`, and publishes `calculer-release.apk` (or `calculer-<tag>-release.apk`) plus `SHA256SUMS.txt`. If the keystore secret is absent, CI still builds an unsigned release APK for R8 verification and publishes the debug-signed fallback.
+GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, androidTest APK, and `assembleRelease`) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that installs those exact debug APKs, executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. When `ANDROID_KEYSTORE_BASE64` is configured, CI signs the release APK, verifies it with `apksigner`, and publishes `calculer-release.apk` (or `calculer-<tag>-release.apk`) plus `SHA256SUMS.txt`. If the keystore secret is absent, CI still builds an unsigned release APK for R8 verification and publishes the debug-signed fallback.
 
 ## License
 

@@ -50,7 +50,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val strings = state.strings
-    val language = state.settings.languageCode
+    val language = state.languageCode
     val context = LocalContext.current
     val resolver = context.contentResolver
 
