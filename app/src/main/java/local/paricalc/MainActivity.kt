@@ -1,28 +1,35 @@
 package local.paricalc
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import local.paricalc.docs.FileGpDocumentStore
+import local.paricalc.docs.GpDocuments
+import local.paricalc.docs.PrefsGpRecentStore
 import local.paricalc.examples.AssetReader
 import local.paricalc.examples.ExampleRepository
+import local.paricalc.pari.PariDispatchers
 import local.paricalc.pari.PariEngine
 import local.paricalc.settings.DataStoreSettingsStore
 import local.paricalc.theme.PrefsThemeStore
 import local.paricalc.theme.ThemeCatalog
 import local.paricalc.ui.CalculerScreen
 import local.paricalc.ui.theme.PariCalcTheme
-import androidx.compose.foundation.isSystemInDarkTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val engine = PariEngine()
     private val settingsStore by lazy { DataStoreSettingsStore(this) }
     private val themeStore by lazy { PrefsThemeStore(this) }
+    private val recentStore by lazy { PrefsGpRecentStore(this) }
 
     private val viewModel: SessionViewModel by viewModels {
         val examples = runCatching {
@@ -35,13 +42,19 @@ class MainActivity : ComponentActivity() {
             documentStore = FileGpDocumentStore(java.io.File(filesDir, "gpdocs")),
             readAsset = { path -> assets.open(path).bufferedReader().use { it.readText() } },
             themeStore = themeStore,
+            recentStore = recentStore,
+            readUri = { raw ->
+                runCatching { GpDocuments.readText(contentResolver, Uri.parse(raw)) }.getOrDefault("")
+            },
         )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        installPariData()
+        CoroutineScope(PariDispatchers.engine).launch {
+            installPariData()
+        }
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()

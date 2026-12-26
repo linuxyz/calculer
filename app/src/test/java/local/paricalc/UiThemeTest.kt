@@ -86,9 +86,9 @@ class UiThemeTest {
 
     @Test
     fun presetsAreCompleteAndModeTagged() {
-        assertEquals(4, ThemePresets.all.size)
-        assertEquals(2, ThemePresets.all.count { it.mode == ThemePolarity.LIGHT })
-        assertEquals(2, ThemePresets.all.count { it.mode == ThemePolarity.DARK })
+        assertEquals(14, ThemePresets.all.size)
+        assertEquals(6, ThemePresets.all.count { it.mode == ThemePolarity.LIGHT })
+        assertEquals(8, ThemePresets.all.count { it.mode == ThemePolarity.DARK })
         ThemePresets.all.forEach { theme ->
             assertTrue(theme.builtIn)
             assertTrue(ThemeColors.isValid(theme.global.background))
@@ -105,6 +105,16 @@ class UiThemeTest {
         assertEquals("Midnight Dark", ThemePresets.midnightDark.name)
         assertEquals("Paper Serif Light", ThemePresets.paperSerifLight.name)
         assertEquals("High Contrast Dark", ThemePresets.highContrastDark.name)
+        assertEquals("Solarized Light", ThemePresets.solarizedLight.name)
+        assertEquals("GitHub Light", ThemePresets.githubLight.name)
+        assertEquals("Catppuccin Latte", ThemePresets.catppuccinLatte.name)
+        assertEquals("Gruvbox Light", ThemePresets.gruvboxLight.name)
+        assertEquals("Dracula", ThemePresets.dracula.name)
+        assertEquals("Nord", ThemePresets.nord.name)
+        assertEquals("Solarized Dark", ThemePresets.solarizedDark.name)
+        assertEquals("Tokyo Night", ThemePresets.tokyoNight.name)
+        assertEquals("Gruvbox Dark", ThemePresets.gruvboxDark.name)
+        assertEquals("Monokai", ThemePresets.monokai.name)
         assertEquals(ThemeFontFamily.SERIF, ThemePresets.paperSerifLight.display.resultFont)
     }
 

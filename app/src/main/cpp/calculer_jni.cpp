@@ -33,6 +33,7 @@ jobjectArray to_jstring_array(JNIEnv* env, const std::vector<std::string>& value
         env->SetObjectArrayElement(array, static_cast<jsize>(i), item);
         env->DeleteLocalRef(item);
     }
+    env->DeleteLocalRef(string_cls);
     return array;
 }
 
@@ -50,7 +51,7 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     jstring approx = to_jstring(env, result.approx);
     jobjectArray cells = to_jstring_array(env, result.matrix_cells);
     jobjectArray plots = to_jstring_array(env, result.plot_svgs);
-    return env->NewObject(
+    jobject object = env->NewObject(
         cls,
         ctor,
         result.ok ? JNI_TRUE : JNI_FALSE,
@@ -67,6 +68,18 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
         static_cast<jint>(result.matrix_cols),
         cells,
         plots);
+    env->DeleteLocalRef(output);
+    if (error != nullptr) {
+        env->DeleteLocalRef(error);
+    }
+    env->DeleteLocalRef(type_name);
+    env->DeleteLocalRef(raw);
+    env->DeleteLocalRef(pretty);
+    env->DeleteLocalRef(approx);
+    env->DeleteLocalRef(cells);
+    env->DeleteLocalRef(plots);
+    env->DeleteLocalRef(cls);
+    return object;
 }
 
 std::string from_jstring(JNIEnv* env, jstring value) {

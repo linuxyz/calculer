@@ -166,9 +166,12 @@ struct PariEngine::Impl {
     std::thread worker;
     pthread_t worker_tid{};
     std::atomic<bool> running{false};
+    std::atomic<bool> initialized_atomic{false};
     std::atomic<bool> stop_requested{false};
     std::atomic<bool> interrupt_requested{false};
     std::atomic<bool> evaluating{false};
+    std::atomic<bool> stack_clean{true};
+    std::atomic<unsigned long> stack_watermark{0};
 
     enum class Job { None, Eval, Reset, Configure, Quit };
     Job job = Job::None;
@@ -270,13 +273,14 @@ struct PariEngine::Impl {
     void harvest_rectwindows() {
         constexpr long kNumRect = 18;
         for (long n = 0; n < kNumRect; ++n) {
+            pari_sp av = avma;
             pari_CATCH(CATCH_ALL) {
-                set_avma(pari_mainstack->top);
+                set_avma(av);
             } pari_TRY {
                 GEN svg = plotexport(strtoGENstr("svg"), stoi(n), 0);
                 remember_svg(gen_to_string(svg));
                 plotkill(n);
-                set_avma(pari_mainstack->top);
+                set_avma(av);
             } pari_ENDCATCH;
         }
     }
@@ -306,6 +310,7 @@ struct PariEngine::Impl {
         install_callbacks();
         apply_defaults();
         initialized = true;
+        initialized_atomic.store(true);
         GEN v = pari_version();
         if (typ(v) == t_VEC && lg(v) >= 4) {
             version_text = "PARI/GP " + std::to_string(itos(gel(v, 1))) + "." +
@@ -322,27 +327,66 @@ struct PariEngine::Impl {
         }
         pari_close_opts(INIT_DFTm);
         initialized = false;
+        initialized_atomic.store(false);
+    }
+
+    void mark_stack(pari_sp av) {
+        const bool clean = avma == av && avma <= pari_mainstack->top && avma >= pari_mainstack->bot;
+        stack_clean.store(clean);
+        stack_watermark.store(static_cast<unsigned long>(pari_mainstack->top - avma));
+    }
+
+    void restore_stack(pari_sp av) {
+        set_avma(av);
+        mark_stack(av);
+    }
+
+    bool interrupt_pending() const {
+        return interrupt_requested.load(std::memory_order_acquire) || PARI_SIGINT_pending;
+    }
+
+    PariEvalResult interrupted_result(const std::string& captured_text) {
+        PariEvalResult result;
+        result.ok = false;
+        result.interrupted = true;
+        result.error = "Interrupted";
+        result.output = captured_text;
+        result.history_index = static_cast<long>(pari_nb_hist());
+        return result;
     }
 
     PariEvalResult eval_on_worker(const std::string& expr) {
         PariEvalResult result;
         captured.clear();
         captured_plots.clear();
-        interrupt_requested.store(false);
-        PARI_SIGINT_pending = 0;
-        evaluating.store(true);
+        evaluating.store(true, std::memory_order_release);
+        if (interrupt_requested.load(std::memory_order_acquire)) {
+            PARI_SIGINT_pending = SIGINT;
+        }
         auto started = std::chrono::steady_clock::now();
+        pari_sp av = avma;
 
         auto finish_timing = [&]() {
             auto ended = std::chrono::steady_clock::now();
             result.elapsed_ms = std::chrono::duration<double, std::milli>(ended - started).count();
         };
 
+        if (interrupt_pending()) {
+            result = interrupted_result(captured);
+            restore_stack(av);
+            finish_timing();
+            evaluating.store(false, std::memory_order_release);
+            interrupt_requested.store(false, std::memory_order_release);
+            PARI_SIGINT_pending = 0;
+            return result;
+        }
+
         if (expr.empty()) {
             result.ok = true;
             result.history_index = static_cast<long>(pari_nb_hist());
+            restore_stack(av);
             finish_timing();
-            evaluating.store(false);
+            evaluating.store(false, std::memory_order_release);
             return result;
         }
 
@@ -355,11 +399,16 @@ struct PariEngine::Impl {
                 pari_free(msg);
             }
             result.interrupted = interrupt_requested.load() ||
-                                 result.error.find("user interrupt") != std::string::npos;
+                                 PARI_SIGINT_pending ||
+                                 result.error.find("user interrupt") != std::string::npos ||
+                                 result.error.find("interrupt") != std::string::npos;
+            if (result.interrupted) {
+                result.error = "Interrupted";
+            }
             result.output = captured;
             result.plot_svgs = captured_plots;
             result.history_index = static_cast<long>(pari_nb_hist());
-            set_avma(pari_mainstack->top);
+            restore_stack(av);
         } pari_TRY {
             std::vector<std::string> statements = split_statements(expr);
             GEN z = gnil;
@@ -367,6 +416,9 @@ struct PariEngine::Impl {
                 z = gp_read_str(expr.c_str());
             } else {
                 for (const auto& statement : statements) {
+                    if (interrupt_pending()) {
+                        pari_err(e_MISC, "user interrupt");
+                    }
                     z = gp_read_str(statement.c_str());
                 }
             }
@@ -396,11 +448,13 @@ struct PariEngine::Impl {
             result.ok = true;
             result.output = captured;
             result.plot_svgs = captured_plots;
-            set_avma(pari_mainstack->top);
+            restore_stack(av);
         } pari_ENDCATCH;
 
         finish_timing();
-        evaluating.store(false);
+        evaluating.store(false, std::memory_order_release);
+        interrupt_requested.store(false, std::memory_order_release);
+        PARI_SIGINT_pending = 0;
         return result;
     }
 
@@ -508,10 +562,21 @@ PariEvalResult PariEngine::evaluate(const std::string& expr) {
 }
 
 void PariEngine::interrupt() {
-    impl_->interrupt_requested.store(true);
-    if (impl_->worker.joinable() && impl_->evaluating.load()) {
+    impl_->interrupt_requested.store(true, std::memory_order_release);
+    if (impl_->initialized_atomic.load(std::memory_order_acquire)) {
+        PARI_SIGINT_pending = SIGINT;
+    }
+    if (impl_->worker.joinable() && impl_->evaluating.load(std::memory_order_acquire)) {
         pthread_kill(impl_->worker.native_handle(), SIGINT);
     }
+}
+
+bool PariEngine::stack_clean() const {
+    return impl_->stack_clean.load();
+}
+
+unsigned long PariEngine::stack_watermark() const {
+    return impl_->stack_watermark.load();
 }
 
 void PariEngine::reset() {

@@ -1,5 +1,12 @@
 # Changes
 
+## Phone-first audit
+
+- PARI evaluation, initialization, precision/stack changes, and `.gp` scripts stay on a dedicated background engine thread; Stop sets `PARI_SIGINT_pending` and interrupts the worker so a long `for` loop returns `Interrupted` and later `2+2` still works.
+- PARI stack pointers are restored on success and error paths; repeated matrix, syntax-error, and `ploth` evaluations no longer grow `avma`. History, plot SVG, and PNG export bitmaps are bounded.
+- Theme Editor adds Solarized, GitHub, Catppuccin Latte, Gruvbox, Dracula, Nord, Tokyo Night, and Monokai presets, with wrapping chips on a phone-width screen.
+- `.gp` Document Manager is full-width on phones. Open / Save As use the Android system file browser, and Examples lists bundled scripts plus recent files.
+
 ## UI Theme Editor
 
 - Settings now includes a UI Theme section with Light / Dark / Follow System, plus a Theme Editor.

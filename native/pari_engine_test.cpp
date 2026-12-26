@@ -66,16 +66,31 @@ int main() {
            "engine still works after quit, got: " + after_quit.output);
 
     std::thread stopper([&engine] {
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
         engine.interrupt();
     });
-    PariEvalResult loop = engine.evaluate("for(i=1,10^12,)");
+    auto interrupt_started = std::chrono::steady_clock::now();
+    PariEvalResult loop = engine.evaluate("for(i=1,10^9,)");
     stopper.join();
-    expect(!loop.ok || loop.interrupted, "long computation can be interrupted");
+    auto interrupt_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::steady_clock::now() - interrupt_started)
+                            .count();
+    expect(loop.interrupted || !loop.ok, "long computation can be interrupted");
+    expect(loop.interrupted, "interrupted flag is set for for(i=1,10^9,)");
+    expect(contains(loop.error, "Interrupt") || contains(loop.error, "interrupt"),
+           "interrupt reports Interrupted, got: " + loop.error);
+    expect(interrupt_ms < 15000, "interrupt returns promptly, elapsed_ms=" + std::to_string(interrupt_ms));
 
-    PariEvalResult after_interrupt = engine.evaluate("8+1");
-    expect(after_interrupt.ok && contains(after_interrupt.output, "9"),
-           "engine recovers after interrupt, got: " + after_interrupt.output);
+    PariEvalResult after_interrupt = engine.evaluate("2+2");
+    expect(after_interrupt.ok && contains(after_interrupt.output, "4"),
+           "engine recovers after interrupt with 2+2, got: " + after_interrupt.output);
+    expect(engine.stack_clean(), "PARI stack is clean after interrupt recovery");
+
+    PariEvalResult assigned = engine.evaluate("E = 2");
+    expect(assigned.ok, "assignment E = 2 succeeds");
+    PariEvalResult reused = engine.evaluate("E + 3");
+    expect(reused.ok && contains(reused.raw, "5"),
+           "user variable E survives across evaluations, got: " + reused.raw);
 
     engine.reset();
     PariEvalResult after_reset = engine.evaluate("2+2");
@@ -99,6 +114,44 @@ int main() {
     expect(param.ok, "parametric ploth succeeds: " + param.error);
     expect(!param.plot_svgs.empty() && contains(param.plot_svgs.front(), "<svg"),
            "parametric ploth produces SVG");
+
+    unsigned long first_watermark = engine.stack_watermark();
+    bool stress_ok = true;
+    bool stress_stack_clean = true;
+    for (int i = 0; i < 220; ++i) {
+        PariEvalResult step;
+        switch (i % 5) {
+            case 0:
+                step = engine.evaluate("[1, 2; 3, 4]^2");
+                stress_ok = stress_ok && step.ok && step.matrix_rows == 2;
+                break;
+            case 1:
+                step = engine.evaluate("this is not valid gp ((");
+                stress_ok = stress_ok && !step.ok;
+                break;
+            case 2:
+                step = engine.evaluate("ploth(x=0,1,x^2)");
+                stress_ok = stress_ok && step.ok && !step.plot_svgs.empty();
+                break;
+            case 3:
+                step = engine.evaluate("1/0");
+                stress_ok = stress_ok && !step.ok;
+                break;
+            default:
+                step = engine.evaluate("mathilbert(8)");
+                stress_ok = stress_ok && step.ok;
+                break;
+        }
+        stress_stack_clean = stress_stack_clean && engine.stack_clean();
+    }
+    expect(stress_ok, "220 mixed evaluations including matrices, errors, and ploth succeed");
+    expect(stress_stack_clean, "PARI stack pointer returns cleanly after repeated evaluations");
+    expect(engine.stack_watermark() <= first_watermark + 4096,
+           "PARI stack watermark does not leak across repeated evaluations");
+
+    PariEvalResult after_stress = engine.evaluate("2+2");
+    expect(after_stress.ok && contains(after_stress.output, "4"),
+           "engine still evaluates after memory stress");
 
     engine.stop();
     if (g_failures != 0) {

@@ -191,8 +191,18 @@ object ThemeColors {
 object ThemePresets {
     const val CLASSIC_LIGHT_ID = "classic-light"
     const val PAPER_SERIF_LIGHT_ID = "paper-serif-light"
+    const val SOLARIZED_LIGHT_ID = "solarized-light"
+    const val GITHUB_LIGHT_ID = "github-light"
+    const val CATPPUCCIN_LATTE_ID = "catppuccin-latte"
+    const val GRUVBOX_LIGHT_ID = "gruvbox-light"
     const val MIDNIGHT_DARK_ID = "midnight-dark"
     const val HIGH_CONTRAST_DARK_ID = "high-contrast-dark"
+    const val DRACULA_ID = "dracula"
+    const val NORD_ID = "nord"
+    const val SOLARIZED_DARK_ID = "solarized-dark"
+    const val TOKYO_NIGHT_ID = "tokyo-night"
+    const val GRUVBOX_DARK_ID = "gruvbox-dark"
+    const val MONOKAI_ID = "monokai"
 
     val classicLight = UiTheme(
         id = CLASSIC_LIGHT_ID,
@@ -318,7 +328,238 @@ object ThemePresets {
         code = ThemeCode(ThemeFontFamily.MONO, 14f, "#000000", "#FFFFFF"),
     )
 
-    val all: List<UiTheme> = listOf(classicLight, paperSerifLight, midnightDark, highContrastDark)
+    val solarizedLight = preset(
+        id = SOLARIZED_LIGHT_ID,
+        name = "Solarized Light",
+        mode = ThemePolarity.LIGHT,
+        background = "#FDF6E3",
+        surface = "#EEE8D5",
+        border = "#93A1A1",
+        accent = "#268BD2",
+        text = "#073642",
+        secondary = "#586E75",
+        error = "#DC322F",
+        digitBg = "#FDF6E3",
+        operatorBg = "#D6EAF6",
+        operatorText = "#268BD2",
+        actionText = "#FDF6E3",
+    )
+
+    val githubLight = preset(
+        id = GITHUB_LIGHT_ID,
+        name = "GitHub Light",
+        mode = ThemePolarity.LIGHT,
+        background = "#FFFFFF",
+        surface = "#F6F8FA",
+        border = "#D0D7DE",
+        accent = "#0969DA",
+        text = "#1F2328",
+        secondary = "#656D76",
+        error = "#CF222E",
+        digitBg = "#FFFFFF",
+        operatorBg = "#DDF4FF",
+        operatorText = "#0969DA",
+        actionText = "#FFFFFF",
+    )
+
+    val catppuccinLatte = preset(
+        id = CATPPUCCIN_LATTE_ID,
+        name = "Catppuccin Latte",
+        mode = ThemePolarity.LIGHT,
+        background = "#EFF1F5",
+        surface = "#E6E9EF",
+        border = "#BCC0CC",
+        accent = "#1E66F5",
+        text = "#4C4F69",
+        secondary = "#6C6F85",
+        error = "#D20F39",
+        digitBg = "#FFFFFF",
+        operatorBg = "#DCE4FB",
+        operatorText = "#1E66F5",
+        actionText = "#FFFFFF",
+    )
+
+    val gruvboxLight = preset(
+        id = GRUVBOX_LIGHT_ID,
+        name = "Gruvbox Light",
+        mode = ThemePolarity.LIGHT,
+        background = "#FBF1C7",
+        surface = "#EBDBB2",
+        border = "#D5C4A1",
+        accent = "#076678",
+        text = "#3C3836",
+        secondary = "#7C6F64",
+        error = "#9D0006",
+        digitBg = "#FBF1C7",
+        operatorBg = "#D5C4A1",
+        operatorText = "#076678",
+        actionText = "#FBF1C7",
+    )
+
+    val dracula = preset(
+        id = DRACULA_ID,
+        name = "Dracula",
+        mode = ThemePolarity.DARK,
+        background = "#282A36",
+        surface = "#343746",
+        border = "#6272A4",
+        accent = "#BD93F9",
+        text = "#F8F8F2",
+        secondary = "#C2C2CC",
+        error = "#FF5555",
+        digitBg = "#44475A",
+        operatorBg = "#3D3F54",
+        operatorText = "#BD93F9",
+        actionText = "#282A36",
+    )
+
+    val nord = preset(
+        id = NORD_ID,
+        name = "Nord",
+        mode = ThemePolarity.DARK,
+        background = "#2E3440",
+        surface = "#3B4252",
+        border = "#4C566A",
+        accent = "#88C0D0",
+        text = "#ECEFF4",
+        secondary = "#D8DEE9",
+        error = "#BF616A",
+        digitBg = "#434C5E",
+        operatorBg = "#3B4A5A",
+        operatorText = "#88C0D0",
+        actionText = "#2E3440",
+    )
+
+    val solarizedDark = preset(
+        id = SOLARIZED_DARK_ID,
+        name = "Solarized Dark",
+        mode = ThemePolarity.DARK,
+        background = "#002B36",
+        surface = "#073642",
+        border = "#586E75",
+        accent = "#2AA198",
+        text = "#EEE8D5",
+        secondary = "#93A1A1",
+        error = "#DC322F",
+        digitBg = "#073642",
+        operatorBg = "#0A3F4C",
+        operatorText = "#2AA198",
+        actionText = "#002B36",
+    )
+
+    val tokyoNight = preset(
+        id = TOKYO_NIGHT_ID,
+        name = "Tokyo Night",
+        mode = ThemePolarity.DARK,
+        background = "#1A1B26",
+        surface = "#24283B",
+        border = "#414868",
+        accent = "#7AA2F7",
+        text = "#C0CAF5",
+        secondary = "#A9B1D6",
+        error = "#F7768E",
+        digitBg = "#24283B",
+        operatorBg = "#2A3150",
+        operatorText = "#7AA2F7",
+        actionText = "#1A1B26",
+    )
+
+    val gruvboxDark = preset(
+        id = GRUVBOX_DARK_ID,
+        name = "Gruvbox Dark",
+        mode = ThemePolarity.DARK,
+        background = "#282828",
+        surface = "#3C3836",
+        border = "#665C54",
+        accent = "#83A598",
+        text = "#EBDBB2",
+        secondary = "#D5C4A1",
+        error = "#FB4934",
+        digitBg = "#3C3836",
+        operatorBg = "#504945",
+        operatorText = "#83A598",
+        actionText = "#282828",
+    )
+
+    val monokai = preset(
+        id = MONOKAI_ID,
+        name = "Monokai",
+        mode = ThemePolarity.DARK,
+        background = "#272822",
+        surface = "#3E3D32",
+        border = "#75715E",
+        accent = "#A6E22E",
+        text = "#F8F8F2",
+        secondary = "#CFCFC2",
+        error = "#F92672",
+        digitBg = "#3E3D32",
+        operatorBg = "#49483E",
+        operatorText = "#A6E22E",
+        actionText = "#272822",
+    )
+
+    val all: List<UiTheme> = listOf(
+        classicLight,
+        paperSerifLight,
+        solarizedLight,
+        githubLight,
+        catppuccinLatte,
+        gruvboxLight,
+        midnightDark,
+        highContrastDark,
+        dracula,
+        nord,
+        solarizedDark,
+        tokyoNight,
+        gruvboxDark,
+        monokai,
+    )
+
+    private fun preset(
+        id: String,
+        name: String,
+        mode: ThemePolarity,
+        background: String,
+        surface: String,
+        border: String,
+        accent: String,
+        text: String,
+        secondary: String,
+        error: String,
+        digitBg: String,
+        operatorBg: String,
+        operatorText: String,
+        actionText: String,
+    ): UiTheme = UiTheme(
+        id = id,
+        name = name,
+        mode = mode,
+        builtIn = true,
+        global = ThemeGlobal(background, surface, border, accent),
+        display = ThemeDisplay(
+            inputFont = ThemeFontFamily.MONO,
+            inputSizeSp = 16f,
+            inputColor = text,
+            resultFont = ThemeFontFamily.MONO,
+            resultSizeSp = 14f,
+            resultColor = text,
+            errorColor = error,
+        ),
+        keyboard = ThemeKeyboard(
+            fontFamily = ThemeFontFamily.SANS,
+            fontSizeSp = 16f,
+            digitBg = digitBg,
+            digitText = text,
+            operatorBg = operatorBg,
+            operatorText = operatorText,
+            functionBg = surface,
+            functionText = secondary,
+            actionBg = accent,
+            actionText = actionText,
+            landscapeOpacity = if (mode == ThemePolarity.DARK) 0.92f else 0.90f,
+        ),
+        code = ThemeCode(ThemeFontFamily.MONO, 13f, background, text),
+    )
 
     fun defaultFor(mode: ThemePolarity): UiTheme = when (mode) {
         ThemePolarity.LIGHT -> classicLight

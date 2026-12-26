@@ -69,4 +69,19 @@ class PariEngineInstrumentedTest {
         assertTrue(recovered.ok)
         assertTrue(recovered.output.contains("21"))
     }
+
+    @Test
+    fun interruptsLongLoopAndKeepsEvaluating() {
+        val stopper = Thread {
+            Thread.sleep(200)
+            engine.interrupt()
+        }
+        stopper.start()
+        val loop = engine.evaluate("for(i=1,10^9,)")
+        stopper.join()
+        assertTrue(loop.interrupted || !loop.ok)
+        val recovered = engine.evaluate("2+2")
+        assertTrue(recovered.ok)
+        assertTrue(recovered.output.contains("4"))
+    }
 }

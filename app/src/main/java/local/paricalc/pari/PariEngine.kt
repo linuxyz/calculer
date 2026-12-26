@@ -1,25 +1,57 @@
 package local.paricalc.pari
 
 class PariEngine : PariSession {
-    init {
-        nativeInit()
+    @Volatile
+    private var initialized = false
+
+    private fun ensureInit() {
+        if (initialized) return
+        synchronized(this) {
+            if (!initialized) {
+                nativeInit()
+                initialized = true
+            }
+        }
     }
 
-    override fun version(): String = nativeVersion()
+    override fun version(): String {
+        ensureInit()
+        return nativeVersion()
+    }
 
-    override fun evaluate(expr: String): EvalResult = nativeEvaluate(expr)
+    override fun evaluate(expr: String): EvalResult {
+        ensureInit()
+        return nativeEvaluate(expr)
+    }
 
-    override fun interrupt() = nativeInterrupt()
+    override fun interrupt() {
+        nativeInterrupt()
+    }
 
-    override fun reset() = nativeReset()
+    override fun reset() {
+        ensureInit()
+        nativeReset()
+    }
 
-    override fun setPrecision(digits: Int) = nativeSetPrecision(digits)
+    override fun setPrecision(digits: Int) {
+        ensureInit()
+        nativeSetPrecision(digits)
+    }
 
-    override fun setParisizeMax(bytes: Long) = nativeSetParisizeMax(bytes)
+    override fun setParisizeMax(bytes: Long) {
+        ensureInit()
+        nativeSetParisizeMax(bytes)
+    }
 
-    override fun setDataDir(path: String) = nativeSetDataDir(path)
+    override fun setDataDir(path: String) {
+        ensureInit()
+        nativeSetDataDir(path)
+    }
 
-    override fun precision(): Int = nativePrecision()
+    override fun precision(): Int {
+        ensureInit()
+        return nativePrecision()
+    }
 
     private external fun nativeInit()
     private external fun nativeVersion(): String

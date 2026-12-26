@@ -16,17 +16,17 @@ Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二�
 - 自定义数学键盘（无 Shift）：五列主键盘、可滑动函数页、`abc` 字母键盘
 - Gboard 风格长按气泡：按住、滑动、松手选择；左右边缘防裁切；函数键显示签名、帮助与 `?` 示例入口
 - 横屏布局：全高可滚动显示区，加上可拖动、可贴边、半透明的浮动键盘；可折叠为胶囊按钮，并在检测到实体键盘时自动隐藏。标题栏空白处可直接拖动，无需拖动手柄图标；停靠按钮合并为单个切换，显示对侧方向
-- `.gp` 文档管理：新建 / 打开 / 保存 / 另存为 / 删除、内置脚本浏览、带行号的等宽编辑器、在会话中运行、填入输入栏
+- `.gp` 文档管理：手机全宽编辑器，提供新建 / 打开（系统文件浏览） / 保存 / 另存为 / 示例、带行号的等宽编辑器、在会话中运行、填入输入栏
 - 光标位于已知 PARI 函数上时显示上下文 `? <fn>` 胶囊
 - 离线帮助浏览器读取 `app/src/main/assets/examples/`，支持一键填入并运行
 - 设置：外观（浅色 / 深色 / 跟随系统）、语言（`zh-CN` / `en` / `fr`）、`\p`、`parisizemax`、角度单位、触感、括号配对、蓝牙键盘自动隐藏、`init.gp`、会话保持，以及启动会话（空白或指定 `.gp` 脚本）
-- 界面主题编辑器：先选择浅色或深色，应用内置预设（`Classic Light`、`Paper Serif Light`、`Midnight Dark`、`High Contrast Dark`）或自定义主题，并通过实时预览调整全局颜色、显示/输入字体、键盘按键、横屏不透明度，以及帮助 / `.gp` 编辑器字体
+- 界面主题编辑器：先选择浅色或深色，应用内置预设（`Classic Light`、`Paper Serif Light`、`Solarized Light`、`GitHub Light`、`Catppuccin Latte`、`Gruvbox Light`、`Midnight Dark`、`High Contrast Dark`、`Dracula`、`Nord`、`Solarized Dark`、`Tokyo Night`、`Gruvbox Dark`、`Monokai`）或自定义主题，并通过实时预览调整全局颜色、显示/输入字体、键盘按键、横屏不透明度，以及帮助 / `.gp` 编辑器字体
 - 主题分享：复制 JSON、分享 `.calculer-theme.json` 文件、通过存储访问框架导入导出，或粘贴 JSON；缺失字段回退到目标模式的默认值
 - 共用 `SessionViewModel` / `PariSession`，切换模式或配置变更后仍保留 `%n` 历史
 
 ## 架构
 
-- `PariEngine` / `libcalculer_jni.so`：线程安全的 PARI/GP 2.19.1 运行时，内置无界面 SVG 绘图引擎（`pari_set_plot_engine` + `rect2svg`）
+- `PariEngine` / `libcalculer_jni.so`：在单一后台工作线程上运行的线程安全 PARI/GP 2.19.1 运行时，支持中断求值，并内置无界面 SVG 绘图引擎（`pari_set_plot_engine` + `rect2svg`）
 - `SessionViewModel`：输入、求值、`%n` 纸带、绘图、帮助 / 设置 / 文档浮层与主题目录
 - `CalculerTheme` / `CompositionLocal` 令牌驱动竖屏、横屏键盘、放大浮层、帮助、文档与设置
 - `ExampleRepository`：解析 `manifest.json` 与七个分类 JSON（`zh` / `en` / `fr`）
