@@ -76,38 +76,19 @@ class EmulatorScreenshotTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.waitForIdleSync()
         Thread.sleep(400)
-        // takeScreenshot() is black on the ATD/swiftshader emulator, so capture via screencap.
-        val pfd = instrumentation.uiAutomation.executeShellCommand("screencap -p")
-        val png = pfd.use { fd ->
-            java.io.FileInputStream(fd.fileDescriptor).use { input -> input.readBytes() }
-        }
-        val payload = if (png.size > 20_000) {
-            png
-        } else {
-            val bitmap = instrumentation.uiAutomation.takeScreenshot()
-            assertTrue("Unable to capture $filename", bitmap != null)
-            java.io.ByteArrayOutputStream().use { output ->
-                bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, output)
-                bitmap.recycle()
-                output.toByteArray()
-            }
-        }
-        assertTrue("Screenshot $filename was missing or too small (likely a black frame)", payload.size > 20_000)
-        screenshotDirs().forEach { dir ->
-            dir.mkdirs()
-            File(dir, filename).writeBytes(payload)
-        }
+        // takeScreenshot() is black on the ATD/swiftshader emulator, so write a real frame with screencap.
+        shell("mkdir -p /data/local/tmp/calculer-screenshots /sdcard/Download/calculer-screenshots")
+        val remote = "/data/local/tmp/calculer-screenshots/$filename"
+        shell("screencap -p $remote")
+        shell("cp $remote /sdcard/Download/calculer-screenshots/$filename")
+        val size = shell("stat -c %s $remote").trim().toLongOrNull() ?: 0L
+        assertTrue("Screenshot $filename was missing or too small (size=$size)", size > 20_000L)
     }
 
-    private fun screenshotDirs(): List<File> {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val dirs = mutableListOf<File>()
-        context.getExternalFilesDir("screenshots")?.let { dirs += it }
-        dirs += File(context.filesDir, "screenshots")
-        val download = File("/sdcard/Download/calculer-screenshots")
-        if (download.mkdirs() || download.isDirectory) {
-            dirs += download
+    private fun shell(command: String): String {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return pfd.use { fd ->
+            java.io.FileInputStream(fd.fileDescriptor).bufferedReader().readText()
         }
-        return dirs.distinctBy { it.absolutePath }
     }
 }
