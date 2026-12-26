@@ -1,0 +1,278 @@
+{
+  "category": "cool_showcases",
+  "label": {
+    "zh": "炫酷示例",
+    "en": "Cool showcases",
+    "fr": "Démonstrations remarquables"
+  },
+  "examples": [
+    {
+      "id": "hardy_z_riemann_zeros",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. Returns a vector for the bounding box.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "zeta",
+        "hardy-z",
+        "zeros"
+      ],
+      "related_functions": [
+        "zeta",
+        "gamma",
+        "arg",
+        "solve",
+        "lfunzeros"
+      ],
+      "title": {
+        "zh": "Hardy Z 函数与前 10 个黎曼零点",
+        "en": "Hardy Z function and the first 10 Riemann zeros",
+        "fr": "Fonction Z de Hardy et les 10 premiers zéros de Riemann"
+      },
+      "description": {
+        "zh": "在临界线上，Hardy 函数 Z(t) = Re(exp(I*arg(gamma(1/4+I*t/2))) * exp(-I*t/2*log(Pi)) * zeta(1/2+I*t)) 取实值。在 [0, 50] 上，Z(t) 的零点穿越恰好是前 10 个非平凡黎曼零点的纵坐标。第一个零点可用 solve(t = 13, 15, Z(t)) 算到 38 位：14.134725141734693790457251983562470271。",
+        "en": "On the critical line, the Hardy function Z(t) = Re(exp(I*arg(gamma(1/4+I*t/2))) * exp(-I*t/2*log(Pi)) * zeta(1/2+I*t)) is real-valued. On [0, 50], the zero crossings of Z(t) are exactly the ordinates of the first 10 nontrivial Riemann zeros. The first zero is recovered to 38 digits by solve(t = 13, 15, Z(t)): 14.134725141734693790457251983562470271.",
+        "fr": "Sur la droite critique, la fonction de Hardy Z(t) = Re(exp(I*arg(gamma(1/4+I*t/2))) * exp(-I*t/2*log(Pi)) * zeta(1/2+I*t)) est réelle. Sur [0, 50], les passages par zéro de Z(t) sont exactement les ordonnées des 10 premiers zéros non triviaux de Riemann. Le premier zéro s'obtient à 38 chiffres par solve(t = 13, 15, Z(t)) : 14.134725141734693790457251983562470271."
+      },
+      "code": "ploth(t = 0, 50, real(exp(I*arg(gamma(1/4+I*t/2))) * exp(-I*t/2*log(Pi)) * zeta(1/2+I*t)))",
+      "expected_gp": "[0.E-307,50.00000000000000000,-3.664742119127714748,2.942352880506267088]",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "verified_with_gp": true,
+      "x_range": [
+        0,
+        50
+      ],
+      "plot_flag": 0,
+      "expected_bbox": [
+        0.0,
+        50.0,
+        -3.6647421191277147,
+        2.942352880506267
+      ],
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 157.0
+      }
+    },
+    {
+      "id": "prime_race_li_vs_pi",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. A vector expression draws several curves.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "primes",
+        "logarithmic-integral"
+      ],
+      "related_functions": [
+        "primepi",
+        "eint1",
+        "floor"
+      ],
+      "title": {
+        "zh": "素数计数竞赛：Li(x) 与 x/ln x",
+        "en": "Prime counting race: Li(x) versus x/ln x",
+        "fr": "Course du comptage des premiers : Li(x) contre x/ln x"
+      },
+      "description": {
+        "zh": "Li(x) 是对数积分的柯西主值，等于 real(-eint1(-log(x)))。图中同时画出 Li(x) - pi(x) 与 pi(x) - x/log(x)，x 从 20 到 2000。Li(x) - pi(x) 保持较小并起伏，而 pi(x) - x/log(x) 持续增大。在 x = 2000 处，pi = 303，Li 约为 318.81，x/log(x) 约为 263.13。",
+        "en": "Li(x) is the Cauchy principal value of the logarithmic integral, equal to real(-eint1(-log(x))). The plot draws Li(x) - pi(x) together with pi(x) - x/log(x) for x from 20 to 2000. Li(x) - pi(x) stays smaller and fluctuates, while pi(x) - x/log(x) keeps growing. At x = 2000, pi = 303, Li is about 318.81, and x/log(x) is about 263.13.",
+        "fr": "Li(x) est la valeur principale de Cauchy de l'intégrale logarithmique, égale à real(-eint1(-log(x))). Le tracé montre Li(x) - pi(x) avec pi(x) - x/log(x), pour x de 20 à 2000. Li(x) - pi(x) reste plus petit et oscille, tandis que pi(x) - x/log(x) augmente. En x = 2000, pi = 303, Li vaut environ 318.81 et x/log(x) environ 263.13."
+      },
+      "code": "ploth(x = 20, 2000, [real(-eint1(-log(x))) - primepi(floor(x)), primepi(floor(x)) - x/log(x)])",
+      "expected_gp": "[20.000000000000000000,2000.0000000000000000,0.6122958093197150564,39.87335015209623634]",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "verified_with_gp": true,
+      "x_range": [
+        20,
+        2000
+      ],
+      "plot_flag": 0,
+      "expected_bbox": [
+        20.0,
+        2000.0,
+        0.6122958093197151,
+        39.873350152096236
+      ],
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 35.0
+      }
+    },
+    {
+      "id": "fermat_elliptic_orbit",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. A vector expression draws several curves.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "elliptic",
+        "rational-points"
+      ],
+      "related_functions": [
+        "ellinit",
+        "ellmul",
+        "ellrank",
+        "ellanalyticrank"
+      ],
+      "title": {
+        "zh": "费马曲线 y^2 = x^3 - 2 与有理点轨道",
+        "en": "Fermat curve y^2 = x^3 - 2 and the rational-point orbit",
+        "fr": "Courbe de Fermat y^2 = x^3 - 2 et orbite des points rationnels"
+      },
+      "description": {
+        "zh": "绘制 y^2 = x^3 - 2 的两条实分支，x 从 2^(1/3) 到 5。该曲线的整点只有 (3, 5) 与 (3, -5)。Mordell-Weil 秩为 1，由 P = (3, 5) 生成。系数形式 ellinit([0,0,0,0,-2]) 不需要 elldata。倍数为 2P = (129/100, -383/1000)，3P = (164323/29241, -66234835/5000211)，4P = (2340922881/58675600, 113259286337279/449455096000)。",
+        "en": "Plot the two real branches of y^2 = x^3 - 2 for x from 2^(1/3) to 5. The only integer points are (3, 5) and (3, -5). The Mordell-Weil rank is 1, generated by P = (3, 5). The coefficient form ellinit([0,0,0,0,-2]) does not need elldata. The multiples are 2P = (129/100, -383/1000), 3P = (164323/29241, -66234835/5000211), and 4P = (2340922881/58675600, 113259286337279/449455096000).",
+        "fr": "Tracer les deux branches réelles de y^2 = x^3 - 2 pour x de 2^(1/3) à 5. Les seuls points entiers sont (3, 5) et (3, -5). Le rang de Mordell-Weil vaut 1, engendré par P = (3, 5). La forme par coefficients ellinit([0,0,0,0,-2]) n'utilise pas elldata. Les multiples sont 2P = (129/100, -383/1000), 3P = (164323/29241, -66234835/5000211) et 4P = (2340922881/58675600, 113259286337279/449455096000)."
+      },
+      "code": "ploth(x = 2^(1/3), 5, [sqrt(x^3-2), -sqrt(x^3-2)])",
+      "expected_gp": "[1.2599210498948731907,5.000000000000000000,-11.090536506409417683,11.090536506409417683]",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "verified_with_gp": true,
+      "x_range": [
+        1.2599210498948732,
+        5
+      ],
+      "plot_flag": 0,
+      "expected_bbox": [
+        1.2599210498948732,
+        5.0,
+        -11.090536506409418,
+        11.090536506409418
+      ],
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 21.4
+      }
+    },
+    {
+      "id": "ramanujan_heegner_j",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. Returns a vector for the bounding box.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "modular",
+        "heegner"
+      ],
+      "related_functions": [
+        "ellj",
+        "sqrt",
+        "log"
+      ],
+      "title": {
+        "zh": "Heegner 数 163 与 Ramanujan 几乎整数",
+        "en": "Heegner number 163 and Ramanujan's almost-integer",
+        "fr": "Nombre de Heegner 163 et presque-entier de Ramanujan"
+      },
+      "description": {
+        "zh": "对 tau = (1 + I*sqrt(t))/2，有 j(tau) = -exp(Pi*sqrt(t)) + 744 - 196884*exp(-Pi*sqrt(t)) + ...，因此 exp(Pi*sqrt(t)) + Re(j(tau)) - 744 约为 -196884*exp(-Pi*sqrt(t))。图中画出该误差绝对值的常用对数，t 从 10 到 170。当 t = 163 时，j = -640320^3 = -262537412640768000，而 exp(Pi*sqrt(163)) 约为 262537412640768743.99999999999925，误差约为 -7.50e-13。",
+        "en": "For tau = (1 + I*sqrt(t))/2, j(tau) = -exp(Pi*sqrt(t)) + 744 - 196884*exp(-Pi*sqrt(t)) + ..., so exp(Pi*sqrt(t)) + Re(j(tau)) - 744 is about -196884*exp(-Pi*sqrt(t)). The plot shows the base-10 logarithm of the absolute error for t from 10 to 170. At t = 163, j = -640320^3 = -262537412640768000, while exp(Pi*sqrt(163)) is about 262537412640768743.99999999999925, and the error is about -7.50e-13.",
+        "fr": "Pour tau = (1 + I*sqrt(t))/2, on a j(tau) = -exp(Pi*sqrt(t)) + 744 - 196884*exp(-Pi*sqrt(t)) + ..., donc exp(Pi*sqrt(t)) + Re(j(tau)) - 744 vaut environ -196884*exp(-Pi*sqrt(t)). Le tracé montre le logarithme décimal de l'erreur absolue pour t de 10 à 170. En t = 163, j = -640320^3 = -262537412640768000, tandis que exp(Pi*sqrt(163)) vaut environ 262537412640768743.99999999999925, et l'erreur environ -7.50e-13."
+      },
+      "code": "ploth(t = 10, 170, log(abs(exp(Pi*sqrt(t)) + real(ellj((1+I*sqrt(t))/2)) - 744))/log(10))",
+      "expected_gp": "[10.000000000000000000,170.00000000000000000,-12.495080790490415978,0.9773739597904200771]",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "verified_with_gp": true,
+      "x_range": [
+        10,
+        170
+      ],
+      "plot_flag": 0,
+      "expected_bbox": [
+        10.0,
+        170.0,
+        -12.495080790490416,
+        0.9773739597904201
+      ],
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 30.8
+      }
+    },
+    {
+      "id": "weierstrass_fractal_curve",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. Returns a vector for the bounding box.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "fractal",
+        "analysis"
+      ],
+      "related_functions": [
+        "sum",
+        "cos"
+      ],
+      "title": {
+        "zh": "Weierstrass 无处可微曲线",
+        "en": "Weierstrass nowhere-differentiable curve",
+        "fr": "Courbe de Weierstrass nulle part dérivable"
+      },
+      "description": {
+        "zh": "绘制 W(x) = sum(n = 0, 10, 0.5^n * cos(7^n * Pi * x))，x 从 -1 到 1。这是连续但无处可微的经典例子。在 h = 7^(-k) 处，差商 (W(h) - W(0))/h 依次约为 -14.68、-51.43、-179.69、-626.57、-2176.58、-7503.12，相邻比值接近 7/2。",
+        "en": "Plot W(x) = sum(n = 0, 10, 0.5^n * cos(7^n * Pi * x)) for x from -1 to 1. This is the classic continuous nowhere-differentiable function. At h = 7^(-k), the difference quotients (W(h) - W(0))/h are about -14.68, -51.43, -179.69, -626.57, -2176.58, -7503.12, and successive ratios approach 7/2.",
+        "fr": "Tracer W(x) = sum(n = 0, 10, 0.5^n * cos(7^n * Pi * x)) pour x de -1 à 1. C'est l'exemple classique d'une fonction continue nulle part dérivable. Pour h = 7^(-k), les quotients (W(h) - W(0))/h valent environ -14.68, -51.43, -179.69, -626.57, -2176.58, -7503.12, et les rapports successifs tendent vers 7/2."
+      },
+      "code": "ploth(x = -1, 1, sum(n = 0, 10, 0.5^n * cos(7^n * Pi * x)))",
+      "expected_gp": "[-1.0000000000000000000,1.0000000000000000000,-1.9990234375000000000,1.8390913904319254879]",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "verified_with_gp": true,
+      "x_range": [
+        -1,
+        1
+      ],
+      "plot_flag": 0,
+      "expected_bbox": [
+        -1.0,
+        1.0,
+        -1.9990234375,
+        1.8390913904319255
+      ],
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 37.4
+      }
+    }
+  ]
+}

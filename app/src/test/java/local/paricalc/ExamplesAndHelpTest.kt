@@ -13,24 +13,26 @@ import org.junit.Test
 import java.io.File
 
 class ExamplesAndHelpTest {
-    private val pack by lazy {
-        val root = sequenceOf(
-            File("src/main/assets/examples"),
-            File("app/src/main/assets/examples"),
-            File("/agent/repos/calculer/app/src/main/assets/examples"),
-        ).first { it.isDirectory }
-        ExampleRepository(
-            AssetReader { path ->
-                val relative = path.removePrefix("examples/")
-                File(root, relative).readText()
-            },
-        ).load()
-    }
+    private val examplesRoot = sequenceOf(
+        File("src/main/assets/examples"),
+        File("app/src/main/assets/examples"),
+        File("/agent/repos/calculer/app/src/main/assets/examples"),
+    ).first { it.isDirectory }
+
+    private val repository = ExampleRepository(
+        AssetReader { path ->
+            val relative = path.removePrefix("examples/")
+            File(examplesRoot, relative).readText()
+        },
+    )
+
+    private val pack by lazy { repository.load() }
 
     @Test
-    fun loadsFiftyOneLocalizedExamples() {
-        assertEquals(51, pack.examples.size)
-        assertEquals(7, pack.categories.size)
+    fun loadsLocalizedExamples() {
+        assertEquals(56, pack.examples.size)
+        assertEquals(8, pack.categories.size)
+        assertEquals("1.1.0", pack.version)
         val factor = pack.examples.first { it.id == "nt-factor" }
         assertTrue(factor.title.zh.isNotBlank())
         assertTrue(factor.title.en.isNotBlank())
@@ -44,7 +46,24 @@ class ExamplesAndHelpTest {
         val hits = pack.search("factor", "all", "en")
         assertTrue(hits.any { it.function == "factor" })
         assertTrue(pack.findByFunction("matdet").isNotEmpty())
-        assertEquals(4, pack.scripts.size)
+        assertEquals(9, pack.scripts.size)
+        assertEquals(
+            listOf(
+                "scripts/01_fermat_and_mersenne.gp",
+                "scripts/02_matrix_workbench.gp",
+                "scripts/03_riemann_and_primes_plot.gp",
+                "scripts/04_elliptic_curve_tour.gp",
+                "scripts/05_hardy_z_zeros.gp",
+                "scripts/06_prime_race_li.gp",
+                "scripts/07_fermat_elliptic_orbit.gp",
+                "scripts/08_ramanujan_heegner_j.gp",
+                "scripts/09_weierstrass_fractal.gp",
+            ),
+            pack.scripts.map { it.file },
+        )
+        pack.scripts.forEach { script ->
+            assertTrue(repository.readScript(script).isNotBlank())
+        }
     }
 
     @Test

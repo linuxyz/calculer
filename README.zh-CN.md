@@ -4,7 +4,7 @@
 
 基于 [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.19.1 的 Android 计算器。
 
-Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 51 条已验证示例驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持 English / 简体中文 / Français。
+Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持 English / 简体中文 / Français。
 
 ## 功能
 
@@ -29,7 +29,7 @@ Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二�
 - `PariEngine` / `libcalculer_jni.so`：线程安全的 PARI/GP 2.19.1 运行时，内置无界面 SVG 绘图引擎（`pari_set_plot_engine` + `rect2svg`）
 - `SessionViewModel`：输入、求值、`%n` 纸带、绘图、帮助 / 设置 / 文档浮层与主题目录
 - `CalculerTheme` / `CompositionLocal` 令牌驱动竖屏、横屏键盘、放大浮层、帮助、文档与设置
-- `ExampleRepository`：解析 `manifest.json` 与七个分类 JSON（`zh` / `en` / `fr`）
+- `ExampleRepository`：解析 `manifest.json` 及其列出的分类 JSON（`zh` / `en` / `fr`）
 - Jetpack Compose 界面，按约 411 dp 手机宽度（Pixel 6，420 dpi）调整间距与按键高度
 
 示例资源包是帮助文本与模拟器精度测试（`expected_gp`）的唯一数据源。
