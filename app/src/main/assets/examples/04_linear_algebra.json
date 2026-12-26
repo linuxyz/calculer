@@ -1,0 +1,290 @@
+{
+  "category": "linear_algebra",
+  "label": {
+    "zh": "线性代数",
+    "en": "Linear algebra",
+    "fr": "Algèbre linéaire"
+  },
+  "examples": [
+    {
+      "id": "la-matrix",
+      "function": "matrix",
+      "signature": "[a, b; c, d]: matrix, entries separated by commas, rows by semicolons. v~: transpose of v.",
+      "level": "basic",
+      "tags": [
+        "matrix",
+        "display"
+      ],
+      "title": {
+        "zh": "矩阵与列向量乘法",
+        "en": "Matrix times a column vector",
+        "fr": "Produit d'une matrice par un vecteur colonne"
+      },
+      "description": {
+        "zh": "[1, 2; 3, 4] 乘以列向量 [5, 6]~，结果仍是列向量。适合检查二维矩阵显示。",
+        "en": "[1, 2; 3, 4] times the column vector [5, 6]~ is again a column vector. Useful for checking 2D matrix display.",
+        "fr": "[1, 2; 3, 4] multiplié par le vecteur colonne [5, 6]~ redonne un vecteur colonne. Utile pour vérifier l'affichage matriciel 2D."
+      },
+      "code": "[1, 2; 3, 4] * [5, 6]~",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[17,39]~",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.0
+      }
+    },
+    {
+      "id": "la-det",
+      "function": "matdet",
+      "signature": "matdet(x,{flag=0}): determinant of the matrix x.",
+      "level": "basic",
+      "tags": [
+        "determinant",
+        "matrix"
+      ],
+      "title": {
+        "zh": "行列式",
+        "en": "Determinant",
+        "fr": "Déterminant"
+      },
+      "description": {
+        "zh": "det [1, 2; 3, 4] = -2。",
+        "en": "det [1, 2; 3, 4] = -2.",
+        "fr": "det [1, 2; 3, 4] = -2."
+      },
+      "code": "matdet([1, 2; 3, 4])",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "-2",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.4
+      }
+    },
+    {
+      "id": "la-inverse",
+      "function": "^-1",
+      "signature": "M^-1: inverse of the invertible square matrix M.",
+      "level": "basic",
+      "tags": [
+        "inverse",
+        "matrix"
+      ],
+      "title": {
+        "zh": "逆矩阵",
+        "en": "Matrix inverse",
+        "fr": "Matrice inverse"
+      },
+      "description": {
+        "zh": "[1, 2; 3, 4] 的逆是 [-2, 1; 3/2, -1/2]。",
+        "en": "The inverse of [1, 2; 3, 4] is [-2, 1; 3/2, -1/2].",
+        "fr": "L'inverse de [1, 2; 3, 4] est [-2, 1; 3/2, -1/2]."
+      },
+      "code": "[1, 2; 3, 4]^-1",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[-2,1;3/2,-1/2]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.5
+      }
+    },
+    {
+      "id": "la-rank",
+      "function": "matrank",
+      "signature": "matrank(x): rank of the matrix x.",
+      "level": "basic",
+      "tags": [
+        "rank",
+        "matrix"
+      ],
+      "title": {
+        "zh": "矩阵的秩",
+        "en": "Matrix rank",
+        "fr": "Rang d'une matrice"
+      },
+      "description": {
+        "zh": "[1, 2; 2, 4] 的两行成比例，秩为 1。",
+        "en": "The rows of [1, 2; 2, 4] are proportional, so the rank is 1.",
+        "fr": "Les lignes de [1, 2; 2, 4] sont proportionnelles, donc le rang vaut 1."
+      },
+      "code": "matrank([1, 2; 2, 4])",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.8
+      }
+    },
+    {
+      "id": "la-ker",
+      "function": "matker",
+      "signature": "matker(x,{flag=0}): basis of the kernel of the matrix x.",
+      "level": "pro",
+      "tags": [
+        "kernel",
+        "matrix"
+      ],
+      "title": {
+        "zh": "核空间",
+        "en": "Kernel",
+        "fr": "Noyau"
+      },
+      "description": {
+        "zh": "matker 返回核的一组基，按列向量排列。",
+        "en": "matker returns a basis of the kernel, as columns.",
+        "fr": "matker renvoie une base du noyau, rangée en colonnes."
+      },
+      "code": "matker([1, 2; 2, 4])",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[-2;1]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.4
+      }
+    },
+    {
+      "id": "la-solve",
+      "function": "matsolve",
+      "signature": "matsolve(M,B): solution of MX=B (M matrix, B column vector or matrix).",
+      "level": "basic",
+      "tags": [
+        "linear-system",
+        "matrix"
+      ],
+      "title": {
+        "zh": "解线性方程组",
+        "en": "Solve a linear system",
+        "fr": "Résoudre un système linéaire"
+      },
+      "description": {
+        "zh": "解 [1, 2; 3, 4] X = [5, 6]~。",
+        "en": "Solve [1, 2; 3, 4] X = [5, 6]~.",
+        "fr": "Résoudre [1, 2; 3, 4] X = [5, 6]~."
+      },
+      "code": "matsolve([1, 2; 3, 4], [5, 6]~)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[-4,9/2]~",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.9
+      }
+    },
+    {
+      "id": "la-snf",
+      "function": "matsnf",
+      "signature": "matsnf(X,{flag=0}): Smith normal form of the matrix X, expressed as a vector d.",
+      "level": "pro",
+      "tags": [
+        "smith",
+        "matrix"
+      ],
+      "title": {
+        "zh": "史密斯标准形",
+        "en": "Smith normal form",
+        "fr": "Forme normale de Smith"
+      },
+      "description": {
+        "zh": "整数矩阵 [2, 4; 6, 8] 的初等因子是 [4, 2]。默认只返回对角向量。",
+        "en": "The elementary divisors of the integer matrix [2, 4; 6, 8] are [4, 2]. By default only the diagonal vector is returned.",
+        "fr": "Les diviseurs élémentaires de la matrice entière [2, 4; 6, 8] sont [4, 2]. Par défaut, seul le vecteur diagonal est renvoyé."
+      },
+      "code": "matsnf([2, 4; 6, 8])",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "[4,2]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.0
+      }
+    },
+    {
+      "id": "la-charpoly",
+      "function": "charpoly",
+      "signature": "charpoly(A,{v='x},{flag=5}): det(v*Id-A), characteristic polynomial of the matrix or polmod A.",
+      "level": "pro",
+      "tags": [
+        "characteristic-polynomial",
+        "matrix"
+      ],
+      "title": {
+        "zh": "特征多项式",
+        "en": "Characteristic polynomial",
+        "fr": "Polynôme caractéristique"
+      },
+      "description": {
+        "zh": "[1, 2; 3, 4] 的特征多项式是 x^2 - 5x - 2。",
+        "en": "The characteristic polynomial of [1, 2; 3, 4] is x^2 - 5x - 2.",
+        "fr": "Le polynôme caractéristique de [1, 2; 3, 4] est x^2 - 5x - 2."
+      },
+      "code": "charpoly([1, 2; 3, 4])",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "x^2-5*x-2",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.7
+      }
+    }
+  ]
+}

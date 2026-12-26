@@ -1,0 +1,199 @@
+{
+  "pack": "parigp-examples",
+  "version": "1.0.0",
+  "schema": "schema.json",
+  "pari_version_verified": "2.17.2",
+  "gp_command": "gp -q -f --default output=0",
+  "realprecision": 38,
+  "output_format": "raw",
+  "languages": [
+    "zh",
+    "en",
+    "fr"
+  ],
+  "android_assets_path": "app/src/main/assets/examples/",
+  "categories": [
+    {
+      "id": "basic_calculator",
+      "file": "01_basic_calculator.json",
+      "label": {
+        "zh": "基础计算",
+        "en": "Basic calculator",
+        "fr": "Calculatrice de base"
+      },
+      "count": 7,
+      "example_ids": [
+        "basic-fraction",
+        "basic-power",
+        "basic-factorial",
+        "basic-sqrt",
+        "basic-trig",
+        "basic-constants",
+        "basic-history"
+      ]
+    },
+    {
+      "id": "number_theory",
+      "file": "02_number_theory.json",
+      "label": {
+        "zh": "数论",
+        "en": "Number theory",
+        "fr": "Théorie des nombres"
+      },
+      "count": 10,
+      "example_ids": [
+        "nt-factor",
+        "nt-isprime",
+        "nt-nextprime",
+        "nt-gcd",
+        "nt-gcdext",
+        "nt-mod-lift",
+        "nt-chinese",
+        "nt-eulerphi",
+        "nt-znorder",
+        "nt-contfrac"
+      ]
+    },
+    {
+      "id": "polynomials_algebra",
+      "file": "03_polynomials_algebra.json",
+      "label": {
+        "zh": "多项式与代数",
+        "en": "Polynomials and algebra",
+        "fr": "Polynômes et algèbre"
+      },
+      "count": 7,
+      "example_ids": [
+        "poly-roots",
+        "poly-factor",
+        "poly-cyclo",
+        "poly-subst",
+        "poly-mod",
+        "poly-series",
+        "poly-solve"
+      ]
+    },
+    {
+      "id": "linear_algebra",
+      "file": "04_linear_algebra.json",
+      "label": {
+        "zh": "线性代数",
+        "en": "Linear algebra",
+        "fr": "Algèbre linéaire"
+      },
+      "count": 8,
+      "example_ids": [
+        "la-matrix",
+        "la-det",
+        "la-inverse",
+        "la-rank",
+        "la-ker",
+        "la-solve",
+        "la-snf",
+        "la-charpoly"
+      ]
+    },
+    {
+      "id": "calculus_special",
+      "file": "05_calculus_special.json",
+      "label": {
+        "zh": "微积分与特殊函数",
+        "en": "Calculus and special functions",
+        "fr": "Calcul et fonctions spéciales"
+      },
+      "count": 9,
+      "example_ids": [
+        "calc-deriv",
+        "calc-intnum",
+        "calc-sum",
+        "calc-prod",
+        "calc-sumnum",
+        "calc-zeta",
+        "calc-gamma",
+        "calc-lambertw",
+        "calc-polylog"
+      ]
+    },
+    {
+      "id": "plotting",
+      "file": "06_plotting.json",
+      "label": {
+        "zh": "绘图",
+        "en": "Plotting",
+        "fr": "Tracés"
+      },
+      "count": 4,
+      "example_ids": [
+        "plot-sinc",
+        "plot-circle",
+        "plot-multi",
+        "plot-points"
+      ]
+    },
+    {
+      "id": "elliptic_lfunctions",
+      "file": "07_elliptic_lfunctions.json",
+      "label": {
+        "zh": "椭圆曲线与 L 函数",
+        "en": "Elliptic curves and L-functions",
+        "fr": "Courbes elliptiques et fonctions L"
+      },
+      "count": 6,
+      "example_ids": [
+        "ell-init",
+        "ell-ap",
+        "ell-card",
+        "ell-tors",
+        "ell-nfinit",
+        "ell-lfun"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "file": "scripts/01_fermat_and_mersenne.gp",
+      "title": {
+        "zh": "费马数与梅森数",
+        "en": "Fermat and Mersenne numbers",
+        "fr": "Nombres de Fermat et de Mersenne"
+      },
+      "level": "basic"
+    },
+    {
+      "file": "scripts/02_matrix_workbench.gp",
+      "title": {
+        "zh": "矩阵工作台",
+        "en": "Matrix workbench",
+        "fr": "Atelier de matrices"
+      },
+      "level": "basic"
+    },
+    {
+      "file": "scripts/03_riemann_and_primes_plot.gp",
+      "title": {
+        "zh": "黎曼 zeta、素数与绘图",
+        "en": "Riemann zeta, primes and a plot",
+        "fr": "Zêta de Riemann, nombres premiers et tracé"
+      },
+      "level": "pro"
+    },
+    {
+      "file": "scripts/04_elliptic_curve_tour.gp",
+      "title": {
+        "zh": "椭圆曲线一览",
+        "en": "Elliptic curve tour",
+        "fr": "Tour des courbes elliptiques"
+      },
+      "level": "pro"
+    }
+  ],
+  "example_count": 51,
+  "script_count": 4,
+  "notes": [
+    "expected_gp is raw GP output (default output=0), not the pretty multiline matrix layout.",
+    "Each example was executed in a fresh gp process.",
+    "The history example must be run as three newline-separated inputs in a fresh session.",
+    "ellinit(\"11a1\") requires the elldata package.",
+    "ploth returns a bounding box. On a desktop without the X11 font 7x13, gp prints a font warning on stderr but still returns the box."
+  ]
+}

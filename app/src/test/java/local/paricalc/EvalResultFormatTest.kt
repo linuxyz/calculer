@@ -13,8 +13,9 @@ class EvalResultFormatTest {
             historyIndex = 1,
             output = "%1 = 4\n",
             error = null,
+            raw = "4",
         )
-        assertEquals("%1 = 4", result.displayText())
+        assertEquals("4", result.displayText())
     }
 
     @Test

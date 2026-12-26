@@ -1,0 +1,252 @@
+{
+  "category": "polynomials_algebra",
+  "label": {
+    "zh": "多项式与代数",
+    "en": "Polynomials and algebra",
+    "fr": "Polynômes et algèbre"
+  },
+  "examples": [
+    {
+      "id": "poly-roots",
+      "function": "polroots",
+      "signature": "polroots(T): complex roots of the polynomial T using Schonhage's method, as modified by Gourdon.",
+      "level": "basic",
+      "tags": [
+        "roots"
+      ],
+      "title": {
+        "zh": "多项式复根",
+        "en": "Complex roots of a polynomial",
+        "fr": "Racines complexes d'un polynôme"
+      },
+      "description": {
+        "zh": "x^3 - 2 的三个复根，以列向量返回。实根是 2 的立方根。",
+        "en": "The three complex roots of x^3 - 2, returned as a column vector. The real root is the cube root of 2.",
+        "fr": "Les trois racines complexes de x^3 - 2, renvoyées comme vecteur colonne. La racine réelle est la racine cubique de 2."
+      },
+      "code": "polroots(x^3 - 2)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "[1.2599210498948731647672106072782283506+0.E-38*I,-0.62996052494743658238360530363911417528-1.0911236359717214035600726141898088813*I,-0.62996052494743658238360530363911417528+1.0911236359717214035600726141898088813*I]~",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.2
+      }
+    },
+    {
+      "id": "poly-factor",
+      "function": "factor",
+      "signature": "factor(x,{D}): factorization of x over domain D.",
+      "level": "basic",
+      "tags": [
+        "factorization",
+        "polynomial"
+      ],
+      "title": {
+        "zh": "多项式分解",
+        "en": "Polynomial factorization",
+        "fr": "Factorisation d'un polynôme"
+      },
+      "description": {
+        "zh": "在 Q[x] 上分解 x^4 - 1 = (x - 1)(x + 1)(x^2 + 1)。",
+        "en": "Factor x^4 - 1 over Q[x] as (x - 1)(x + 1)(x^2 + 1).",
+        "fr": "Factoriser x^4 - 1 dans Q[x] : (x - 1)(x + 1)(x^2 + 1)."
+      },
+      "code": "factor(x^4 - 1)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[x-1,1;x+1,1;x^2+1,1]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 20.2
+      }
+    },
+    {
+      "id": "poly-cyclo",
+      "function": "polcyclo",
+      "signature": "polcyclo(n,{a = 'x}): n-th cyclotomic polynomial evaluated at a.",
+      "level": "pro",
+      "tags": [
+        "cyclotomic"
+      ],
+      "title": {
+        "zh": "分圆多项式",
+        "en": "Cyclotomic polynomial",
+        "fr": "Polynôme cyclotomique"
+      },
+      "description": {
+        "zh": "第 12 个分圆多项式是 x^4 - x^2 + 1。",
+        "en": "The 12th cyclotomic polynomial is x^4 - x^2 + 1.",
+        "fr": "Le 12e polynôme cyclotomique est x^4 - x^2 + 1."
+      },
+      "code": "polcyclo(12)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "x^4-x^2+1",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.9
+      }
+    },
+    {
+      "id": "poly-subst",
+      "function": "subst",
+      "signature": "subst(x,y,z): in expression x, replace the variable y by the expression z.",
+      "level": "basic",
+      "tags": [
+        "substitution"
+      ],
+      "title": {
+        "zh": "代入",
+        "en": "Substitution",
+        "fr": "Substitution"
+      },
+      "description": {
+        "zh": "在 (x + 1)^3 中把 x 换成 y - 1，得到 y^3。",
+        "en": "Replace x by y - 1 in (x + 1)^3, obtaining y^3.",
+        "fr": "Remplacer x par y - 1 dans (x + 1)^3 donne y^3."
+      },
+      "code": "subst((x + 1)^3, x, y - 1)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "y^3",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.3
+      }
+    },
+    {
+      "id": "poly-mod",
+      "function": "Mod",
+      "signature": "Mod(a,b): create 'a modulo b'.",
+      "level": "pro",
+      "tags": [
+        "quotient",
+        "polynomial"
+      ],
+      "title": {
+        "zh": "多项式商环",
+        "en": "Polynomial quotient ring",
+        "fr": "Anneau quotient de polynômes"
+      },
+      "description": {
+        "zh": "在 Q[x]/(x^2 + 1) 中，x^2 ≡ -1，所以 Mod(x, x^2 + 1)^2 = Mod(-1, x^2 + 1)。",
+        "en": "In Q[x]/(x^2 + 1), x^2 ≡ -1, so Mod(x, x^2 + 1)^2 = Mod(-1, x^2 + 1).",
+        "fr": "Dans Q[x]/(x^2 + 1), x^2 ≡ -1, donc Mod(x, x^2 + 1)^2 = Mod(-1, x^2 + 1)."
+      },
+      "code": "Mod(x, x^2 + 1)^2",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "Mod(-1,x^2+1)",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.0
+      }
+    },
+    {
+      "id": "poly-series",
+      "function": "O",
+      "signature": "O(x^k): power series remainder of valuation at least k.",
+      "level": "pro",
+      "tags": [
+        "power-series"
+      ],
+      "title": {
+        "zh": "幂级数截断",
+        "en": "Truncated power series",
+        "fr": "Série entière tronquée"
+      },
+      "description": {
+        "zh": "1/(1 + x) 展开到 O(x^5)，即 1 - x + x^2 - x^3 + x^4 + O(x^5)。",
+        "en": "Expand 1/(1 + x) through O(x^5): 1 - x + x^2 - x^3 + x^4 + O(x^5).",
+        "fr": "Développer 1/(1 + x) jusqu'à O(x^5) : 1 - x + x^2 - x^3 + x^4 + O(x^5)."
+      },
+      "code": "1/(1 + x + O(x^5))",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1-x+x^2-x^3+x^4+O(x^5)",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.6
+      }
+    },
+    {
+      "id": "poly-solve",
+      "function": "solve",
+      "signature": "solve(X=a,b,expr): real root of expression expr (X between a and b), where either a or b is infinite or expr(a)*expr(b)<=0.",
+      "level": "basic",
+      "tags": [
+        "root-finding"
+      ],
+      "title": {
+        "zh": "方程求实根",
+        "en": "Real root of an equation",
+        "fr": "Racine réelle d'une équation"
+      },
+      "description": {
+        "zh": "在 [0, 1] 上求 cos(x) - x = 0，即 Dottie 数。",
+        "en": "Solve cos(x) - x = 0 on [0, 1], the Dottie number.",
+        "fr": "Résoudre cos(x) - x = 0 sur [0, 1] : le nombre de Dottie."
+      },
+      "code": "solve(x = 0, 1, cos(x) - x)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "0.73908513321516064165531208767387340401",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.7
+      }
+    }
+  ]
+}

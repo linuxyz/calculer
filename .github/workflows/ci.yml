@@ -2,11 +2,12 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -72,7 +73,7 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
@@ -152,9 +153,9 @@ jobs:
           target: aosp_atd
           arch: x86_64
           force-avd-creation: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1080x1920
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: bash scripts/ci-emulator.sh
 
       - name: Upload instrumented test reports
         if: always()
@@ -165,3 +166,11 @@ jobs:
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-screenshots
+          path: emulator-screenshots/*.png
+          if-no-files-found: warn

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/linuxyz/calculer/examples/schema.json",
+  "title": "PARI/GP example category file",
+  "type": "object",
+  "required": [
+    "category",
+    "label",
+    "examples"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "type": "string"
+    },
+    "label": {
+      "$ref": "#/$defs/i18n"
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/example"
+      }
+    }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "required": [
+        "zh",
+        "en",
+        "fr"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "zh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fr": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "example": {
+      "type": "object",
+      "required": [
+        "id",
+        "function",
+        "signature",
+        "level",
+        "tags",
+        "title",
+        "description",
+        "code",
+        "expected_gp",
+        "validation",
+        "is_matrix",
+        "is_plot",
+        "verified_with_gp"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "function": {
+          "type": "string",
+          "description": "Primary GP function or operator, used to bind the ? help entry."
+        },
+        "signature": {
+          "type": "string",
+          "description": "Signature taken from PARI/GP 2.17 online help or the reference manual."
+        },
+        "level": {
+          "enum": [
+            "basic",
+            "pro"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_functions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "$ref": "#/$defs/i18n"
+        },
+        "description": {
+          "$ref": "#/$defs/i18n"
+        },
+        "code": {
+          "type": "string",
+          "description": "Runnable GP. Newlines are separate inputs. Do not rewrite the history example with semicolons."
+        },
+        "expected_gp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact stdout of gp -q -f --default output=0 at realprecision 38. Raw format, so matrices are one line such as [1,2;3,4]."
+        },
+        "validation": {
+          "type": "object",
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "exact",
+                "numeric_tol",
+                "bbox",
+                "non_empty"
+              ]
+            },
+            "tol": {
+              "type": "number",
+              "description": "Absolute tolerance used by numeric_tol and bbox."
+            }
+          }
+        },
+        "is_matrix": {
+          "type": "boolean"
+        },
+        "is_plot": {
+          "type": "boolean"
+        },
+        "verified_with_gp": {
+          "type": "boolean"
+        },
+        "x_range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "plot_flag": {
+          "type": "integer"
+        },
+        "expected_bbox": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[xmin, xmax, ymin, ymax] returned by ploth."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "verification": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

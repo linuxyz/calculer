@@ -2,11 +2,12 @@ package local.paricalc
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -18,15 +19,57 @@ class ComposeUiInstrumentedTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun evaluateExpressionFromComposeUi() {
+    fun portraitUiEvaluatesHighlightsZoomHelpAndSettings() {
+        composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").assertIsDisplayed()
-        composeRule.onNodeWithTag("gp_input").performTextInput("2 + 2")
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("gp_input").performClick()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
         composeRule.onNodeWithTag("evaluate_button").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
-            composeRule.onAllNodesWithText("%1 = 4", substring = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("%1 = 4", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("result_text", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_close").performClick()
+
+        composeRule.onNodeWithTag("help_button").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_search").performTextReplacement("1/3")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("help_run_basic-fraction").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("help_run_basic-fraction").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithText("1/2", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("settings_button").performClick()
+        composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_light").performClick()
+        composeRule.onNodeWithTag("lang_en").performClick()
+        composeRule.onNodeWithTag("settings_back").performClick()
+        composeRule.onNodeWithTag("top_bar").assertIsDisplayed()
+    }
+
+    @Test
+    fun keypadDigitsEvaluate() {
+        composeRule.onNodeWithTag("key_k32").performClick() // 2
+        composeRule.onNodeWithTag("key_k43").performClick() // +
+        composeRule.onNodeWithTag("key_k32").performClick() // 2
+        composeRule.onNodeWithTag("key_k44").performClick() // =
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
     }
 }

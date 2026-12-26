@@ -1,0 +1,131 @@
+package local.paricalc
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class EmulatorScreenshotTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun capturePhase1PortraitScreenshots() {
+        composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+
+        evaluate("factor(2^64 + 1)", expectedCards = 1)
+        evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
+        composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("01_portrait_calculator.png")
+
+        composeRule.onNodeWithTag("mode_toggle").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true)[0].assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("02_pro_mode.png")
+
+        val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
+        val last = expanders.fetchSemanticsNodes().lastIndex
+        expanders[last].performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("03_zoom_overlay.png")
+        composeRule.onNodeWithTag("zoom_close").performClick()
+
+        composeRule.onNodeWithTag("help_button").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("04_help_examples.png")
+        composeRule.onNodeWithTag("help_close").performClick()
+
+        composeRule.onNodeWithTag("settings_button").performClick()
+        composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("05_settings.png")
+    }
+
+    private fun evaluate(expression: String, expectedCards: Int) {
+        composeRule.onNodeWithTag("gp_input").performTextReplacement(expression)
+        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size >= expectedCards
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun capture(filename: String) {
+        composeRule.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        Thread.sleep(300)
+        val bitmap = captureActivityBitmap()
+        assertTrue("Screenshot $filename was blank", hasVisiblePixels(bitmap))
+        val activity = composeRule.activity
+        val dirs = listOfNotNull(
+            File("/sdcard/Download/calculer-screenshots"),
+            activity.getExternalFilesDir("screenshots"),
+            File(activity.filesDir, "screenshots"),
+        )
+        dirs.forEach { dir ->
+            dir.mkdirs()
+            FileOutputStream(File(dir, filename)).use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        }
+        bitmap.recycle()
+    }
+
+    private fun captureActivityBitmap(): Bitmap {
+        val activity = composeRule.activity
+        lateinit var bitmap: Bitmap
+        composeRule.runOnUiThread {
+            val view = activity.window.decorView
+            bitmap = Bitmap.createBitmap(
+                view.width.coerceAtLeast(1),
+                view.height.coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+            view.draw(Canvas(bitmap))
+        }
+        return bitmap
+    }
+
+    private fun hasVisiblePixels(bitmap: Bitmap): Boolean {
+        val stepX = (bitmap.width / 24).coerceAtLeast(1)
+        val stepY = (bitmap.height / 24).coerceAtLeast(1)
+        var visible = 0
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                if (bitmap.getPixel(x, y) and 0x00FFFFFF != 0) {
+                    visible += 1
+                    if (visible >= 8) return true
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        return false
+    }
+}

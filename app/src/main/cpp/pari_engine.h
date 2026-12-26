@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 struct PariEvalResult {
     bool ok = false;
@@ -8,6 +9,14 @@ struct PariEvalResult {
     long history_index = 0;
     std::string output;
     std::string error;
+    std::string type_name;
+    std::string raw;
+    std::string pretty;
+    std::string approx;
+    double elapsed_ms = 0.0;
+    int matrix_rows = 0;
+    int matrix_cols = 0;
+    std::vector<std::string> matrix_cells;
 };
 
 // Android-independent PARI/GP session. All PARI calls run on one worker thread.
@@ -25,6 +34,11 @@ public:
     void interrupt();
     void reset();
     std::string version() const;
+
+    void set_precision(long digits);
+    void set_parisize_max(long bytes);
+    void set_data_dir(const std::string& path);
+    long precision() const;
 
 private:
     struct Impl;
