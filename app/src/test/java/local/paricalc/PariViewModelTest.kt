@@ -124,6 +124,18 @@ class PariViewModelTest {
     }
 
     @Test
+    fun evaluateIgnoresDoubleSubmitWhileRunning() = runTest(dispatcher) {
+        val session = FakePariSession()
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
+        viewModel.onInputChange("2 + 2")
+        viewModel.evaluate()
+        viewModel.evaluate()
+        advanceUntilIdle()
+        assertEquals(1, session.evaluateCalls)
+        assertEquals(1, viewModel.state.value.history.size)
+    }
+
+    @Test
     fun documentManagerSavesAndInserts() {
         val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
         viewModel.newDocument()

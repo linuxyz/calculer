@@ -225,6 +225,13 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
             onClick = viewModel::toggleExact,
         )
         if (state.running) {
+            Text(
+                text = strings.evaluating,
+                color = palette.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("running_indicator"),
+            )
             Pill(text = strings.stopBtn, active = true, tag = "stop_button", danger = true, onClick = viewModel::stop)
         }
         Pill(text = state.strings.docsBtn, active = state.docsOpen, tag = "docs_button", onClick = viewModel::toggleDocs)
@@ -410,7 +417,7 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                     .heightIn(min = 28.dp, max = 88.dp)
                     .testTag("gp_input"),
             )
-            Pill(text = "=", active = true, tag = "evaluate_button", onClick = { viewModel.evaluate() })
+            Pill(text = "=", active = !state.running, tag = "evaluate_button", onClick = { if (!state.running) viewModel.evaluate() })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(state.strings.tapCardHint, color = palette.textTertiary, fontSize = 11.sp, fontFamily = tokens.inputFont)
@@ -418,7 +425,16 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 Pill(text = "? $fn", active = true, tag = "context_help_pill", onClick = { viewModel.openHelp(fn) })
             }
         }
-        if (state.status.isNotBlank()) {
+        if (state.running) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(state.strings.evaluating, color = palette.accent, modifier = Modifier.testTag("status_text"))
+                Pill(text = state.strings.stopBtn, active = true, tag = "stop_button_inline", danger = true, onClick = viewModel::stop)
+            }
+        } else if (state.status.isNotBlank()) {
             Text(state.status, color = tokens.errorColor, modifier = Modifier.testTag("status_text"))
         }
     }
@@ -742,6 +758,16 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 state.examples?.scripts?.forEach { script ->
                     Pill(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {
                         viewModel.updateSettings { it.copy(startupFile = script.file) }
+                    }
+                }
+                state.recentDocuments.forEach { recent ->
+                    Pill(recent.name, s.startupFile == recent.uri, "startup_recent_${recent.name}") {
+                        viewModel.updateSettings { it.copy(startupFile = recent.uri) }
+                    }
+                }
+                if (!state.currentDocUri.isNullOrBlank() || state.currentDocContent.isNotBlank()) {
+                    Pill(strings.docsUseAsStartup, s.startupFile == (state.currentDocUri ?: state.currentDocName), "startup_current_doc") {
+                        viewModel.useCurrentDocumentAsStartup()
                     }
                 }
             }

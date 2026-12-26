@@ -17,8 +17,12 @@ object PlotExport {
         val file = if (asPng) {
             val plot = SvgPlotParser.parse(svg) ?: return
             val bitmap = renderSvgPlotBitmap(plot, 1440, 960)
-            File(dir, "$basename.png").also { out ->
-                FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            try {
+                File(dir, "$basename.png").also { out ->
+                    FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            } finally {
+                bitmap.recycle()
             }
         } else {
             File(dir, "$basename.svg").also { it.writeText(svg) }
@@ -35,12 +39,14 @@ object PlotExport {
 }
 
 fun renderSvgPlotBitmap(plot: SvgPlot, widthPx: Int, heightPx: Int): Bitmap {
-    val bitmap = createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1))
+    val width = widthPx.coerceIn(1, 2048)
+    val height = heightPx.coerceIn(1, 2048)
+    val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
     canvas.drawColor(android.graphics.Color.WHITE)
-    val scale = minOf(widthPx / plot.width, heightPx / plot.height)
-    val dx = (widthPx - plot.width * scale) / 2f
-    val dy = (heightPx - plot.height * scale) / 2f
+    val scale = minOf(width / plot.width, height / plot.height)
+    val dx = (width - plot.width * scale) / 2f
+    val dy = (height - plot.height * scale) / 2f
     fun mapX(x: Float) = dx + x * scale
     fun mapY(y: Float) = dy + y * scale
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {

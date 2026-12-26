@@ -27,7 +27,7 @@ class FileGpDocumentStore(
         return directory.listFiles()
             ?.filter { it.isFile && it.name.endsWith(".gp") }
             ?.sortedBy { it.name.lowercase() }
-            ?.map { GpDocument(it.name, it.readText(), bundled = false) }
+            ?.map { GpDocument(it.name, content = "", bundled = false) }
             .orEmpty()
     }
 

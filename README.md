@@ -16,17 +16,17 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - Custom math keyboard (no Shift): 5-column pad, swipeable function pages, `abc` alpha pad
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
 - Landscape layout: full-height scrollable display plus a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
-- `.gp` Document Manager: New / Open / Save / Save As / Delete, bundled script browser, monospace editor with line numbers, Run in Session, and Insert into Input
+- `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
 - Contextual `? <fn>` pill when the cursor is on a known PARI function
 - Offline help browser loaded from `app/src/main/assets/examples/` with Insert & Run
 - Settings: appearance (Light / Dark / Follow System), language (`zh-CN` / `en` / `fr`), `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, and startup session (blank or a chosen `.gp` script)
-- UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Midnight Dark`, `High Contrast Dark`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview
+- UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Solarized Light`, `GitHub Light`, `Catppuccin Latte`, `Gruvbox Light`, `Midnight Dark`, `High Contrast Dark`, `Dracula`, `Nord`, `Solarized Dark`, `Tokyo Night`, `Gruvbox Dark`, `Monokai`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview
 - Theme sharing: copy JSON, share a `.calculer-theme.json` file, export/import through the Storage Access Framework, or paste JSON; missing fields fall back to the target mode defaults
 - Shared `SessionViewModel` / `PariSession` so `%n` history survives mode switches and configuration changes
 
 ## Architecture
 
-- `PariEngine` / `libcalculer_jni.so`: thread-safe PARI/GP 2.19.1 runtime with a headless SVG plot engine (`pari_set_plot_engine` + `rect2svg`)
+- `PariEngine` / `libcalculer_jni.so`: thread-safe PARI/GP 2.19.1 runtime on one background worker, with interruptible evaluation and a headless SVG plot engine (`pari_set_plot_engine` + `rect2svg`)
 - `SessionViewModel`: input, evaluation, `%n` tape, plots, help/settings/docs overlays, and theme catalog
 - `CalculerTheme` / `CompositionLocal` tokens drive portrait, landscape keyboard, zoom, Help, Docs, and Settings
 - `ExampleRepository`: parses `manifest.json` and the seven category JSON files (`zh` / `en` / `fr`)

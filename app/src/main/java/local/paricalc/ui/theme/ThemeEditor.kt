@@ -10,6 +10,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,7 +125,7 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
             ThemeLivePreview(preview)
 
             Text(strings.themePresets, color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipFlow(Modifier.testTag("theme_preset_chips")) {
                 catalog.filter { it.builtIn }.forEach { theme ->
                     ThemeChip(theme.name, state.themeSelectedId == theme.id && state.themeDraft == null, "theme_preset_${theme.id}") {
                         viewModel.selectTheme(theme.id)
@@ -133,7 +135,7 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
             val custom = catalog.filter { !it.builtIn }
             if (custom.isNotEmpty()) {
                 Text(strings.themeCustom, color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChipFlow(Modifier.testTag("theme_custom_chips")) {
                     custom.forEach { theme ->
                         ThemeChip(theme.name, state.themeSelectedId == theme.id, "theme_custom_${theme.id}") {
                             viewModel.selectTheme(theme.id)
@@ -142,7 +144,7 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 }
             }
 
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipFlow(Modifier.testTag("theme_action_chips")) {
                 ThemeChip(strings.themeApply, true, "theme_apply") { viewModel.applyTheme() }
                 ThemeChip(strings.themeNew, false, "theme_new") { viewModel.beginNewTheme() }
                 ThemeChip(strings.themeDuplicate, false, "theme_duplicate") { viewModel.duplicateTheme() }
@@ -150,7 +152,7 @@ fun ThemeEditorPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 ThemeChip(strings.themeDelete, false, "theme_delete") { viewModel.deleteTheme() }
                 ThemeChip(strings.themeReset, false, "theme_reset") { viewModel.resetThemesToDefault() }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipFlow(Modifier.testTag("theme_json_chips")) {
                 ThemeChip(strings.themeShare, false, "theme_share") { ThemeShare.share(context, selected) }
                 ThemeChip(strings.themeExport, false, "theme_export") { exportLauncher.launch(ThemeShare.fileName(selected)) }
                 ThemeChip(strings.themeCopyJson, false, "theme_copy_json") { ThemeShare.copyToClipboard(context, selected) }
@@ -505,6 +507,17 @@ private fun PasteJsonDialog(state: SessionUiState, viewModel: SessionViewModel) 
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = { content() },
+    )
 }
 
 @Composable

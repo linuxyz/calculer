@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +13,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import local.paricalc.docs.GpDocument
 import local.paricalc.docs.GpDocumentStore
+import local.paricalc.docs.GpRecentFile
+import local.paricalc.docs.GpRecentStore
 import local.paricalc.docs.InMemoryGpDocumentStore
+import local.paricalc.docs.InMemoryGpRecentStore
+import local.paricalc.pari.PariDispatchers
 import local.paricalc.examples.ExamplePack
 import local.paricalc.examples.ExampleScript
 import local.paricalc.examples.GpExample
@@ -73,6 +76,9 @@ data class SessionUiState(
     val currentDocName: String = "untitled.gp",
     val currentDocContent: String = "",
     val currentDocBundled: Boolean = false,
+    val currentDocUri: String? = null,
+    val recentDocuments: List<GpRecentFile> = emptyList(),
+    val docsExamplesOpen: Boolean = false,
     val keyboardCollapsed: Boolean = false,
     val keyboardDockRight: Boolean = true,
     val keyboardForcedVisible: Boolean = false,
@@ -98,23 +104,26 @@ class SessionViewModel(
     private val session: PariSession,
     private val settingsStore: SettingsStore = InMemorySettingsStore(),
     examples: ExamplePack? = null,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val ioDispatcher: CoroutineDispatcher = PariDispatchers.engine,
     private val persistHistory: ((List<HistoryCard>) -> Unit)? = null,
     restoredHistory: List<HistoryCard> = emptyList(),
     private val documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
     private val readAsset: (String) -> String = { "" },
     private val themeStore: ThemeStore = InMemoryThemeStore(),
+    private val recentStore: GpRecentStore = InMemoryGpRecentStore(),
+    private val readUri: (String) -> String = { "" },
 ) : ViewModel() {
     private val knownFunctions = examples?.knownFunctions().orEmpty()
     private val loadedSettings = settingsStore.load()
     private val _state = MutableStateFlow(
         SessionUiState(
-            version = session.version(),
-            history = restoredHistory,
+            version = "",
+            history = boundHistory(restoredHistory),
             settings = loadedSettings,
             precision = loadedSettings.precision,
             examples = examples,
             userDocuments = documentStore.listUserDocuments(),
+            recentDocuments = recentStore.list(),
             customThemes = themeStore.loadCustom(),
             themeSelectedId = loadedSettings.lightThemeId,
         ),
@@ -122,8 +131,12 @@ class SessionViewModel(
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 
     init {
-        applyEngineSettings(_state.value.settings)
-        maybeLoadStartup(_state.value.settings)
+        viewModelScope.launch(ioDispatcher) {
+            val version = runCatching { session.version() }.getOrDefault("")
+            applyEngineSettings(_state.value.settings)
+            _state.update { it.copy(version = version, precision = session.precision()) }
+            maybeLoadStartup(_state.value.settings)
+        }
     }
 
     fun onInputChange(value: String) {
@@ -162,27 +175,19 @@ class SessionViewModel(
         val prepared = prepareExpression(expr)
         _state.update { it.copy(running = true, status = it.strings.evaluating) }
         viewModelScope.launch(ioDispatcher) {
-            val lines = prepared.split('\n').map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("\\\\") }
-            var last: EvalResult? = null
-            val cards = mutableListOf<HistoryCard>()
-            for (line in lines.ifEmpty { listOf(prepared) }) {
-                val result = session.evaluate(line)
-                last = result
-                cards += HistoryCard(
-                    id = result.historyIndex.takeIf { it > 0 } ?: ((_state.value.history.size + cards.size + 1).toLong()),
-                    input = line,
-                    result = result,
-                )
-                if (!result.ok) break
-            }
-            val result = last
+            val result = session.evaluate(prepared)
+            val card = HistoryCard(
+                id = result.historyIndex.takeIf { it > 0 } ?: ((_state.value.history.size + 1).toLong()),
+                input = expr,
+                result = result,
+            )
             _state.update { current ->
-                val history = current.history + cards
+                val history = boundHistory(current.history + card)
                 persistHistory?.invoke(history)
                 current.copy(
                     running = false,
                     input = TextFieldValue(""),
-                    status = if (result?.ok == false) result.displayText() else "",
+                    status = if (!result.ok) result.displayText() else "",
                     history = history,
                     contextFunction = null,
                 )
@@ -530,8 +535,11 @@ class SessionViewModel(
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val next = transform(_state.value.settings)
         settingsStore.save(next)
-        applyEngineSettings(next)
         _state.update { it.copy(settings = next, precision = next.precision) }
+        viewModelScope.launch(ioDispatcher) {
+            applyEngineSettings(next)
+            _state.update { it.copy(precision = session.precision()) }
+        }
     }
 
     fun setTheme(theme: ThemeMode) = updateSettings { it.copy(theme = theme) }
@@ -544,25 +552,74 @@ class SessionViewModel(
                 settingsOpen = false,
                 expandedId = null,
                 userDocuments = documentStore.listUserDocuments(),
+                recentDocuments = recentStore.list(),
             )
         }
     }
 
     fun closeDocs() {
-        _state.update { it.copy(docsOpen = false) }
+        _state.update { it.copy(docsOpen = false, docsExamplesOpen = false) }
+    }
+
+    fun openDocsExamples() {
+        _state.update {
+            it.copy(
+                docsExamplesOpen = true,
+                userDocuments = documentStore.listUserDocuments(),
+                recentDocuments = recentStore.list(),
+            )
+        }
+    }
+
+    fun closeDocsExamples() {
+        _state.update { it.copy(docsExamplesOpen = false) }
     }
 
     fun newDocument() {
         _state.update {
-            it.copy(currentDocName = "untitled.gp", currentDocContent = "", currentDocBundled = false, docsOpen = true)
+            it.copy(
+                currentDocName = "untitled.gp",
+                currentDocContent = "",
+                currentDocBundled = false,
+                currentDocUri = null,
+                docsOpen = true,
+                docsExamplesOpen = false,
+            )
         }
     }
 
     fun openUserDocument(name: String) {
         val doc = documentStore.read(name) ?: return
         _state.update {
-            it.copy(currentDocName = doc.name, currentDocContent = doc.content, currentDocBundled = false, docsOpen = true)
+            it.copy(
+                currentDocName = doc.name,
+                currentDocContent = doc.content,
+                currentDocBundled = false,
+                currentDocUri = null,
+                docsOpen = true,
+                docsExamplesOpen = false,
+            )
         }
+    }
+
+    fun openExternalDocument(name: String, uri: String, content: String) {
+        recentStore.remember(GpRecentFile(name, uri))
+        _state.update {
+            it.copy(
+                currentDocName = name,
+                currentDocContent = content,
+                currentDocBundled = false,
+                currentDocUri = uri,
+                docsOpen = true,
+                docsExamplesOpen = false,
+                recentDocuments = recentStore.list(),
+            )
+        }
+    }
+
+    fun openRecentDocument(file: GpRecentFile) {
+        val content = runCatching { readUri(file.uri) }.getOrDefault("")
+        openExternalDocument(file.name, file.uri, content)
     }
 
     fun openBundledScript(script: ExampleScript) {
@@ -573,7 +630,9 @@ class SessionViewModel(
                 currentDocName = script.file.substringAfterLast('/'),
                 currentDocContent = content,
                 currentDocBundled = true,
+                currentDocUri = null,
                 docsOpen = true,
+                docsExamplesOpen = false,
             )
         }
     }
@@ -597,6 +656,21 @@ class SessionViewModel(
         }
     }
 
+    fun markDocumentSaved(name: String, uri: String?) {
+        if (!uri.isNullOrBlank()) {
+            recentStore.remember(GpRecentFile(name, uri))
+        }
+        _state.update {
+            it.copy(
+                currentDocName = name,
+                currentDocBundled = false,
+                currentDocUri = uri ?: it.currentDocUri,
+                recentDocuments = recentStore.list(),
+                userDocuments = documentStore.listUserDocuments(),
+            )
+        }
+    }
+
     fun deleteDocument(name: String = _state.value.currentDocName) {
         documentStore.delete(name)
         _state.update {
@@ -605,8 +679,22 @@ class SessionViewModel(
                 currentDocName = "untitled.gp",
                 currentDocContent = "",
                 currentDocBundled = false,
+                currentDocUri = null,
             )
         }
+    }
+
+    fun useCurrentDocumentAsStartup() {
+        val uri = _state.value.currentDocUri
+        val bundled = _state.value.examples?.scripts?.firstOrNull {
+            it.file.substringAfterLast('/') == _state.value.currentDocName
+        }
+        val startup = when {
+            !uri.isNullOrBlank() -> uri
+            bundled != null -> bundled.file
+            else -> _state.value.currentDocName
+        }
+        updateSettings { it.copy(startupFile = startup) }
     }
 
     fun runDocumentInSession() {
@@ -678,37 +766,45 @@ class SessionViewModel(
     }
 
     private fun maybeLoadStartup(settings: AppSettings) {
-        viewModelScope.launch(ioDispatcher) {
-            if (settings.loadInitGp && settings.initGp.isNotBlank()) {
-                session.evaluate(settings.initGp)
-            }
-            if (settings.startupFile.isNotBlank()) {
-                val path = if (settings.startupFile.startsWith("examples/")) {
-                    settings.startupFile
-                } else {
-                    "examples/${settings.startupFile}"
-                }
-                val script = runCatching { readAsset(path) }.getOrDefault("")
-                if (script.isNotBlank()) {
-                    val lines = script.split('\n').map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("\\\\") }
-                    val cards = mutableListOf<HistoryCard>()
-                    for (line in lines) {
-                        val result = session.evaluate(line)
-                        cards += HistoryCard(
-                            id = result.historyIndex.takeIf { it > 0 } ?: (cards.size + 1).toLong(),
-                            input = line,
-                            result = result,
-                        )
-                        if (!result.ok) break
-                    }
-                    if (cards.isNotEmpty()) {
-                        _state.update { current ->
-                            current.copy(history = current.history + cards)
-                        }
-                    }
-                }
-            }
+        if (settings.loadInitGp && settings.initGp.isNotBlank()) {
+            session.evaluate(settings.initGp)
         }
+        if (settings.startupFile.isBlank()) {
+            return
+        }
+        val script = readStartupScript(settings.startupFile)
+        if (script.isBlank()) {
+            return
+        }
+        val result = session.evaluate(script)
+        val card = HistoryCard(
+            id = result.historyIndex.takeIf { it > 0 } ?: 1L,
+            input = settings.startupFile.substringAfterLast('/'),
+            result = result,
+        )
+        _state.update { current ->
+            current.copy(history = boundHistory(current.history + card))
+        }
+    }
+
+    private fun readStartupScript(startupFile: String): String {
+        if (startupFile.startsWith("content:") || startupFile.startsWith("file:")) {
+            return runCatching { readUri(startupFile) }.getOrDefault("")
+        }
+        val path = if (startupFile.startsWith("examples/")) {
+            startupFile
+        } else {
+            "examples/${startupFile}"
+        }
+        val asset = runCatching { readAsset(path) }.getOrDefault("")
+        if (asset.isNotBlank()) {
+            return asset
+        }
+        return documentStore.read(startupFile)?.content.orEmpty()
+    }
+
+    private fun boundHistory(history: List<HistoryCard>): List<HistoryCard> {
+        return if (history.size <= MAX_HISTORY) history else history.takeLast(MAX_HISTORY)
     }
 
     private fun prepareExpression(expr: String): String {
@@ -798,6 +894,7 @@ class SessionViewModel(
     companion object {
         private val DEGREE_FUNCS = listOf("sin", "cos", "tan")
         private val INVERSE_DEGREE = listOf("asin", "acos", "atan")
+        private const val MAX_HISTORY = 64
 
         fun factory(
             session: PariSession = PariEngine(),
@@ -808,6 +905,8 @@ class SessionViewModel(
             documentStore: GpDocumentStore = InMemoryGpDocumentStore(),
             readAsset: (String) -> String = { "" },
             themeStore: ThemeStore = InMemoryThemeStore(),
+            recentStore: GpRecentStore = InMemoryGpRecentStore(),
+            readUri: (String) -> String = { "" },
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -821,6 +920,8 @@ class SessionViewModel(
                         documentStore = documentStore,
                         readAsset = readAsset,
                         themeStore = themeStore,
+                        recentStore = recentStore,
+                        readUri = readUri,
                     ) as T
                 }
             }
