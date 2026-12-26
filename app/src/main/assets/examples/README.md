@@ -14,7 +14,7 @@ Verified with PARI/GP **2.17.2**, `gp -q -f --default output=0`, default real pr
 |---|---|
 | `manifest.json` | Catalog: categories, trilingual labels, files, scripts, version |
 | `schema.json` | JSON Schema for a category file |
-| `01_basic_calculator.json` … `07_elliptic_lfunctions.json` | Runnable examples and `?` help snippets |
+| `01_basic_calculator.json` … `08_cool_showcases.json` | Runnable examples and `?` help snippets |
 | `scripts/*.gp` | Multi-step documents for New / Open / Save |
 
 `build_verify.py` and `emit_pack.py` are generation helpers. They do not need to ship inside the APK.
@@ -65,4 +65,4 @@ Expected printed lines: `5`, `50`, `55`. Run them in order in a fresh session. D
 - On this desktop, `ploth` tries the X11 driver and may print `cannot open 7x13 font` on stderr. The bounding box is still printed on stdout, and the process exits 0. In one session, a later result can be printed twice after `ploth`. Verify plot examples in a fresh process. Android drawing will not use X11.
 - `sin(x)` where `x` is a polynomial variable becomes a power series. The derivative example therefore uses a polynomial.
 - `intnum(x=0, +oo, exp(-x^2))` overflows; the bounded integral `intnum(x=0, 1, 4/(1+x^2))` is the one included.
-- There are 51 examples, a little above the 35–42 sketch, so each requested function keeps its own help entry.
+- There are 56 examples across 8 categories.

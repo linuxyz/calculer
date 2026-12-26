@@ -1,6 +1,6 @@
 {
   "pack": "parigp-examples",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "schema": "schema.json",
   "pari_version_verified": "2.17.2",
   "gp_command": "gp -q -f --default output=0",
@@ -147,6 +147,23 @@
         "ell-nfinit",
         "ell-lfun"
       ]
+    },
+    {
+      "id": "cool_showcases",
+      "file": "08_cool_showcases.json",
+      "label": {
+        "zh": "炫酷示例",
+        "en": "Cool showcases",
+        "fr": "Démonstrations remarquables"
+      },
+      "count": 5,
+      "example_ids": [
+        "hardy_z_riemann_zeros",
+        "prime_race_li_vs_pi",
+        "fermat_elliptic_orbit",
+        "ramanujan_heegner_j",
+        "weierstrass_fractal_curve"
+      ]
     }
   ],
   "scripts": [
@@ -185,10 +202,55 @@
         "fr": "Tour des courbes elliptiques"
       },
       "level": "pro"
+    },
+    {
+      "file": "scripts/05_hardy_z_zeros.gp",
+      "title": {
+        "zh": "Hardy Z 函数与黎曼零点",
+        "en": "Hardy Z function and Riemann zeros",
+        "fr": "Fonction Z de Hardy et zéros de Riemann"
+      },
+      "level": "pro"
+    },
+    {
+      "file": "scripts/06_prime_race_li.gp",
+      "title": {
+        "zh": "素数计数竞赛",
+        "en": "Prime counting race",
+        "fr": "Course du comptage des premiers"
+      },
+      "level": "pro"
+    },
+    {
+      "file": "scripts/07_fermat_elliptic_orbit.gp",
+      "title": {
+        "zh": "费马曲线的有理点轨道",
+        "en": "Rational-point orbit on Fermat's curve",
+        "fr": "Orbite des points rationnels de la courbe de Fermat"
+      },
+      "level": "pro"
+    },
+    {
+      "file": "scripts/08_ramanujan_heegner_j.gp",
+      "title": {
+        "zh": "Ramanujan 几乎整数与 j 不变量",
+        "en": "Ramanujan almost-integer and the j-invariant",
+        "fr": "Presque-entier de Ramanujan et invariant j"
+      },
+      "level": "pro"
+    },
+    {
+      "file": "scripts/09_weierstrass_fractal.gp",
+      "title": {
+        "zh": "Weierstrass 分形曲线",
+        "en": "Weierstrass fractal curve",
+        "fr": "Courbe fractale de Weierstrass"
+      },
+      "level": "pro"
     }
   ],
-  "example_count": 51,
-  "script_count": 4,
+  "example_count": 56,
+  "script_count": 9,
   "notes": [
     "expected_gp is raw GP output (default output=0), not the pretty multiline matrix layout.",
     "Each example was executed in a fresh gp process.",

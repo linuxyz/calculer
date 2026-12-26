@@ -4,7 +4,7 @@
 
 Android calculator powered by [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.19.1.
 
-Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 51-example pack, real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover English / 简体中文 / Français.
+Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover English / 简体中文 / Français.
 
 ## Features
 
@@ -29,7 +29,7 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - `PariEngine` / `libcalculer_jni.so`: thread-safe PARI/GP 2.19.1 runtime on one background worker, with interruptible evaluation and a headless SVG plot engine (`pari_set_plot_engine` + `rect2svg`)
 - `SessionViewModel`: input, evaluation, `%n` tape, plots, help/settings/docs overlays, and theme catalog
 - `CalculerTheme` / `CompositionLocal` tokens drive portrait, landscape keyboard, zoom, Help, Docs, and Settings
-- `ExampleRepository`: parses `manifest.json` and the seven category JSON files (`zh` / `en` / `fr`)
+- `ExampleRepository`: parses `manifest.json` and the category JSON files it lists (`zh` / `en` / `fr`)
 - Jetpack Compose UI tuned for a ~411 dp phone width (Pixel 6, 420 dpi)
 
 The examples pack is the single source of truth for help text and emulator accuracy tests (`expected_gp`).
