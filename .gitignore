@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+app/src/main/cpp/third_party/pari/
+build/pari-android/
+build/pari-host/

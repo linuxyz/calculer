@@ -1,25 +1,47 @@
-# CMakeLists.txt for Android calculator app with native library support
 cmake_minimum_required(VERSION 3.22.1)
-project("libpari")
+project(calculer LANGUAGES C CXX)
 
-# Specifies the minimum version of CMake necessary to build your native library.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Creates a path reference to your NDK's platform-specific headers.
-include_directories(${ANDROID_NDK}/sources/cxx-stl/llvm-libc++/include)
+if(NOT ANDROID_ABI)
+    message(FATAL_ERROR "ANDROID_ABI is required; this CMake project is built by the Android Gradle plugin.")
+endif()
 
-# Define the native library name
-add_library(${CMAKE_PROJECT_NAME} SHARED
-    # Provides a relative path to your source file(s).
-    src/main/cpp/native-lib.cpp
+set(PARI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/third_party/pari/${ANDROID_ABI}")
+set(PARI_INCLUDE_DIR "${PARI_ROOT}/include")
+set(PARI_STATIC_LIB "${PARI_ROOT}/lib/libpari.a")
+
+if(NOT EXISTS "${PARI_STATIC_LIB}")
+    message(FATAL_ERROR "Missing ${PARI_STATIC_LIB}. Run scripts/build-pari.sh before assembling the app.")
+endif()
+
+add_library(pari STATIC IMPORTED)
+set_target_properties(pari PROPERTIES
+    IMPORTED_LOCATION "${PARI_STATIC_LIB}"
+    INTERFACE_INCLUDE_DIRECTORIES "${PARI_INCLUDE_DIR}"
 )
 
-# Adds the prebuilt log library to the build for logging support
+add_library(calculer_jni SHARED
+    src/main/cpp/pari_engine.cpp
+    src/main/cpp/calculer_jni.cpp
+)
+
+target_include_directories(calculer_jni PRIVATE
+    src/main/cpp
+    "${PARI_INCLUDE_DIR}"
+)
+
 find_library(log-lib log)
 
-# Specifies libraries CMake should link to your target library.
-target_link_libraries(${CMAKE_PROJECT_NAME}
+target_link_libraries(calculer_jni
+    pari
     android
     ${log-lib}
+)
+
+# NDK r28+ already defaults to 16 KB ELF alignment; keep the flags explicit.
+target_link_options(calculer_jni PRIVATE
+    "-Wl,-z,max-page-size=16384"
+    "-Wl,-z,common-page-size=16384"
 )

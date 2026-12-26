@@ -1,23 +1,34 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
+def pariRoot = file('src/main/cpp/third_party/pari')
+
 android {
-    namespace='local.paricalc'
-    compileSdk=36
+    namespace = 'local.paricalc'
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId="local.paricalc"
-        minSdk=25
-        targetSdk=36
-        versionCode=1
-        versionName="1.0"
+        applicationId = 'local.paricalc'
+        minSdk = 25
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0'
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
         externalNativeBuild {
             cmake {
                 cppFlags '-std=c++17 -frtti -fexceptions'
+                arguments '-DANDROID_STL=c++_static'
             }
         }
     }
@@ -29,29 +40,71 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '11'
+    buildFeatures {
+        compose = true
     }
-    buildToolsVersion '36.0.0'
-    ndkVersion='27.0.12077973'
     externalNativeBuild {
         cmake {
-            path=file('CMakeLists.txt')
-            version='3.22.1'
+            path = file('CMakeLists.txt')
+            version = libs.versions.cmake.get()
         }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+tasks.register('buildPari', Exec) {
+    group = 'build'
+    description = 'Download and cross-compile PARI/GP 2.19.1 for Android ABIs'
+    workingDir = rootProject.projectDir
+    commandLine 'bash', "${rootProject.projectDir}/scripts/build-pari.sh"
+    environment 'PARI_OUT_DIR', pariRoot.absolutePath
+    inputs.file("${rootProject.projectDir}/scripts/build-pari.sh")
+    outputs.dir(pariRoot)
+}
+
+tasks.configureEach { task ->
+    if (task.name.startsWith('configureCMake') || task.name.startsWith('buildCMake') || task.name == 'preBuild') {
+        task.dependsOn('buildPari')
     }
 }
 
 dependencies {
     implementation libs.androidx.core.ktx
-    implementation libs.androidx.appcompat
-    implementation libs.material
-    implementation libs.androidx.activity
-    implementation libs.androidx.constraintlayout
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.kotlinx.coroutines.android
+
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.graphics
+    implementation libs.androidx.compose.ui.tooling.preview
+    implementation libs.androidx.compose.material3
+    debugImplementation libs.androidx.compose.ui.tooling
+    debugImplementation libs.androidx.compose.ui.test.manifest
+
     testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+
     androidTestImplementation libs.androidx.junit
     androidTestImplementation libs.androidx.espresso.core
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation platform(libs.androidx.compose.bom)
+    androidTestImplementation libs.androidx.compose.ui.test.junit4
 }
