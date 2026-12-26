@@ -62,7 +62,9 @@ Headers, libraries, and PARI data packages (`elldata`, …) are installed under 
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-GitHub Actions runs two jobs: a build job (native tests, JVM unit tests, lint, APK) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots.
+Latest successful `main` CI build (debug APK, installable from a phone browser): [ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest).
+
+GitHub Actions runs a build job (native tests, JVM unit tests, lint, APK) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. After both succeed on `main`, a publish job updates the `ci-latest` prerelease with `calculer-debug.apk` and `SHA256SUMS.txt`.
 
 ## License
 

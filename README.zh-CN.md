@@ -62,7 +62,9 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 
 Debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 
-GitHub Actions 包含两个任务：构建任务（原生测试、JVM 单元测试、lint、APK），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。
+最新一次成功的 `main` CI 构建（Debug APK，可在手机浏览器直接下载安装）：[ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest)。
+
+GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、APK），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。两者在 `main` 上均成功后，发布任务会用 `calculer-debug.apk` 和 `SHA256SUMS.txt` 更新 `ci-latest` 预发布。
 
 ## 许可
 

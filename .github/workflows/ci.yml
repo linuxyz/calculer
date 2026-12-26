@@ -175,3 +175,52 @@ jobs:
           name: emulator-screenshots
           path: emulator-screenshots/*.png
           if-no-files-found: warn
+
+  publish:
+    name: Publish APK to GitHub Releases
+    needs: [build, emulator]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v7
+        with:
+          name: app-debug-apk
+          path: release-assets
+
+      - name: Prepare release assets
+        run: |
+          cp release-assets/app-debug.apk release-assets/calculer-debug.apk
+          (cd release-assets && sha256sum calculer-debug.apk > SHA256SUMS.txt)
+
+      - name: Publish ci-latest prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          SHA256="$(cut -d' ' -f1 release-assets/SHA256SUMS.txt)"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          {
+            printf '%s\n' "Rolling prerelease of the latest successful \`main\` CI build."
+            printf '\n'
+            printf '%s\n' "- Commit: \`${GITHUB_SHA}\` — ${COMMIT_MSG}"
+            printf '%s\n' "- Workflow run: ${RUN_URL}"
+            printf '%s\n' "- SHA-256 (\`calculer-debug.apk\`): \`${SHA256}\`"
+          } > release-notes.md
+          git tag -f ci-latest "${GITHUB_SHA}"
+          git push origin refs/tags/ci-latest --force
+          if gh release view ci-latest >/dev/null 2>&1; then
+            gh release edit ci-latest --title "Calculer CI Latest (${SHORT_SHA})" --notes-file release-notes.md --prerelease
+            gh release upload ci-latest release-assets/calculer-debug.apk release-assets/SHA256SUMS.txt --clobber
+          else
+            gh release create ci-latest release-assets/calculer-debug.apk release-assets/SHA256SUMS.txt --title "Calculer CI Latest (${SHORT_SHA})" --notes-file release-notes.md --prerelease
+          fi
