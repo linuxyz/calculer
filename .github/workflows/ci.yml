@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -179,7 +180,7 @@ jobs:
   publish:
     name: Publish APK to GitHub Releases
     needs: [build, emulator]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -199,6 +200,53 @@ jobs:
         run: |
           cp release-assets/app-debug.apk release-assets/calculer-debug.apk
           (cd release-assets && sha256sum calculer-debug.apk > SHA256SUMS.txt)
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            cp release-assets/app-debug.apk "release-assets/calculer-${GITHUB_REF_NAME}-debug.apk"
+            (cd release-assets && sha256sum "calculer-${GITHUB_REF_NAME}-debug.apk" > SHA256SUMS-tag.txt)
+          fi
+
+      - name: Publish versioned GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          APK="calculer-${TAG}-debug.apk"
+          SHA256="$(cut -d' ' -f1 release-assets/SHA256SUMS-tag.txt)"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          mkdir -p tag-assets
+          cp "release-assets/${APK}" "tag-assets/${APK}"
+          cp release-assets/SHA256SUMS-tag.txt tag-assets/SHA256SUMS.txt
+          {
+            printf '%s\n' "Calculer ${TAG}"
+            printf '\n'
+            printf '%s\n' "Early alpha APK for direct Android testing. It is **debug-signed** (no release keystore yet); switching to a release signature later requires uninstalling this build first."
+            printf '\n'
+            printf '%s\n' "- Commit: \`${GITHUB_SHA}\`"
+            printf '%s\n' "- CI run: ${RUN_URL}"
+            printf '%s\n' "- SHA-256 (\`${APK}\`): \`${SHA256}\`"
+            printf '\n'
+            printf '%s\n' "### Highlights"
+            printf '\n'
+            printf '%s\n' "- PARI/GP 2.19.1 native runtime for arm64-v8a and x86_64"
+            printf '%s\n' "- Portrait calculator with 2D matrix display and a long-press math keypad"
+            printf '%s\n' "- Native \`ploth\` SVG plotting with zoom, pan, and PNG/SVG export"
+            printf '%s\n' "- Landscape floating math keyboard"
+            printf '%s\n' "- Phone-first \`.gp\` Document Manager using the Android system file picker (SAF)"
+            printf '%s\n' "- 14 Light/Dark UI themes with JSON theme sharing"
+            printf '%s\n' "- 56 verified trilingual examples and 9 \`.gp\` scripts"
+          } > release-notes.md
+          PRE=()
+          if [[ "${TAG}" == v0.* ]]; then
+            PRE=(--prerelease)
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --title "Calculer ${TAG}" --notes-file release-notes.md "${PRE[@]}"
+            gh release upload "${TAG}" "tag-assets/${APK}" tag-assets/SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG}" "tag-assets/${APK}" tag-assets/SHA256SUMS.txt --title "Calculer ${TAG}" --notes-file release-notes.md --verify-tag "${PRE[@]}"
+          fi
 
       - name: Publish ci-latest prerelease
         env:
