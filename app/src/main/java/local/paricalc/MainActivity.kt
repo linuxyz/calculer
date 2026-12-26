@@ -1,12 +1,15 @@
 package local.paricalc
 
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +24,7 @@ import local.paricalc.pari.PariEngine
 import local.paricalc.settings.DataStoreSettingsStore
 import local.paricalc.theme.PrefsThemeStore
 import local.paricalc.theme.ThemeCatalog
+import local.paricalc.theme.ThemePolarity
 import local.paricalc.ui.CalculerScreen
 import local.paricalc.ui.theme.PariCalcTheme
 import java.io.File
@@ -51,7 +55,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        applySystemBarStyle(darkIcons = false)
         CoroutineScope(PariDispatchers.engine).launch {
             installPariData()
         }
@@ -65,10 +69,28 @@ class MainActivity : ComponentActivity() {
                 darkThemeId = state.settings.darkThemeId,
                 custom = state.customThemes,
             )
+            val darkTheme = resolved.mode == ThemePolarity.DARK
+            SideEffect {
+                applySystemBarStyle(darkIcons = !darkTheme)
+            }
             PariCalcTheme(themeMode = state.settings.theme, uiTheme = resolved) {
                 CalculerScreen(viewModel)
             }
         }
+    }
+
+    private fun applySystemBarStyle(darkIcons: Boolean) {
+        val status = if (darkIcons) {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        }
+        val navigation = if (darkIcons) {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = navigation)
     }
 
     private fun installPariData() {

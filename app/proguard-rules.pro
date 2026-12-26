@@ -1,21 +1,36 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Calculer release keep rules.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+-keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# JNI entry points and PARI engine types constructed from native code.
+-keep class local.paricalc.pari.PariEngine { *; }
+-keep class local.paricalc.pari.PariEngine$Companion { *; }
+-keep class local.paricalc.pari.EvalResult { *; }
+-keep class local.paricalc.pari.** { *; }
+-keep class local.paricalc.engine.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
+-keepclassmembers class local.paricalc.pari.PariEngine {
+    native <methods>;
+}
+
+# Theme / settings / example models used by JSON and persistence.
+-keep class local.paricalc.theme.** { *; }
+-keep class local.paricalc.settings.** { *; }
+-keep class local.paricalc.examples.** { *; }
+-keep class local.paricalc.docs.** { *; }
+-keep class local.paricalc.json.** { *; }
+-keep class local.paricalc.i18n.** { *; }
+
+# FileProvider and launcher activity.
+-keep class androidx.core.content.FileProvider { *; }
+-keep class local.paricalc.MainActivity { *; }
+
+# Kotlin metadata used by coroutines and Compose.
+-keep class kotlin.Metadata { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**

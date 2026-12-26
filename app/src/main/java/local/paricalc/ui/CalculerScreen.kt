@@ -19,14 +19,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,11 +43,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -52,6 +61,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import local.paricalc.HistoryCard
 import local.paricalc.KeypadTab
@@ -85,16 +97,20 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     }
     var kbOffsetX by remember { mutableFloatStateOf(0f) }
     var kbOffsetY by remember { mutableFloatStateOf(0f) }
+    val pagerScope = rememberCoroutineScope()
+    val keypadPageHeight = 290.dp
 
+    SnapPagerToSettledPage(pagerState)
     LaunchedEffect(pagerState.currentPage) {
         viewModel.setKeypadTab(tabs[pagerState.currentPage])
     }
     LaunchedEffect(state.keypadTab) {
         val index = tabs.indexOf(state.keypadTab)
-        if (index >= 0 && pagerState.currentPage != index) {
+        if (index >= 0 && pagerState.settledPage != index) {
             pagerState.animateScrollToPage(index)
         }
     }
+    SyncCalculatorIme(allowSystemIme = state.alphaKeyboard && !state.settingsOpen && !state.themeEditorOpen && !state.docsOpen && !state.helpOpen)
 
     Box(
         modifier = Modifier
@@ -102,7 +118,11 @@ fun CalculerScreen(viewModel: SessionViewModel) {
             .background(palette.bg)
             .testTag("calculer_root"),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
             TopBar(state, viewModel)
             if (state.themeEditorOpen) {
                 ThemeEditorPanel(state, viewModel)
@@ -149,18 +169,24 @@ fun CalculerScreen(viewModel: SessionViewModel) {
             } else {
                 HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 96.dp))
                 InputBar(state, viewModel)
-                FunctionTabs(state, viewModel, tabs) { tab ->
+                FunctionTabs(state, tabs) { tab ->
                     viewModel.setKeypadTab(tab)
+                    val index = tabs.indexOf(tab)
+                    if (index >= 0) {
+                        pagerScope.launch { pagerState.animateScrollToPage(index) }
+                    }
                 }
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(328.dp),
+                        .height(keypadPageHeight)
+                        .testTag("keypad_pager"),
                     verticalAlignment = Alignment.Top,
-                ) {
+                    beyondViewportPageCount = 1,
+                ) { page ->
                     MathKeyboard(
-                        tab = tabId(tabs[it]),
+                        tab = tabId(tabs[page]),
                         latestRef = state.latest?.ref ?: "%",
                         strings = state.strings,
                         language = state.settings.languageCode,
@@ -170,6 +196,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                         onInsert = viewModel::insertToken,
                         onOpenHelp = viewModel::openHelp,
                         keyHeight = 40.dp,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -190,6 +217,19 @@ fun CalculerScreen(viewModel: SessionViewModel) {
 }
 
 @Composable
+private fun SnapPagerToSettledPage(pagerState: PagerState) {
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPageOffsetFraction }
+            .distinctUntilChanged()
+            .collect { (scrolling, offset) ->
+                if (!scrolling && abs(offset) > 0.001f) {
+                    pagerState.animateScrollToPage(pagerState.currentPage)
+                }
+            }
+    }
+}
+
+@Composable
 private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val strings = state.strings
@@ -203,6 +243,12 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        Pill(
+            text = strings.appBrand,
+            active = true,
+            tag = "app_brand",
+            onClick = {},
+        )
         Pill(
             text = if (state.userMode == UserMode.BASIC) strings.modeCalc else strings.modePro,
             active = true,
@@ -407,15 +453,13 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${state.nextRef} =", color = palette.textTertiary, fontFamily = tokens.inputFont, fontSize = 12.sp)
             Spacer(Modifier.width(8.dp))
-            BasicTextField(
+            CalculatorInputField(
                 value = state.input,
                 onValueChange = viewModel::onInputValueChange,
                 textStyle = TextStyle(color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold),
                 cursorBrush = SolidColor(palette.accent),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 28.dp, max = 88.dp)
-                    .testTag("gp_input"),
+                allowSystemIme = state.alphaKeyboard,
+                modifier = Modifier.weight(1f),
             )
             Pill(text = "=", active = !state.running, tag = "evaluate_button", onClick = { if (!state.running) viewModel.evaluate() })
         }
@@ -441,7 +485,7 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
 }
 
 @Composable
-private fun FunctionTabs(state: SessionUiState, viewModel: SessionViewModel, tabs: List<KeypadTab>, onTab: (KeypadTab) -> Unit) {
+private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (KeypadTab) -> Unit) {
     val palette = LocalCalculerPalette.current
     val labels = mapOf(
         KeypadTab.BASIC to state.strings.tabBasic,
@@ -453,11 +497,26 @@ private fun FunctionTabs(state: SessionUiState, viewModel: SessionViewModel, tab
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surface)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag("keypad_tabs"),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        tabs.forEach { tab ->
-            Pill(text = labels.getValue(tab), active = state.keypadTab == tab, tag = "tab_${tab.name.lowercase()}", onClick = { onTab(tab) })
+        for (tab in tabs) {
+            val active = state.keypadTab == tab
+            Text(
+                text = labels.getValue(tab),
+                color = if (active) palette.onAccent else palette.textSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .weight(1f)
+                    .background(if (active) palette.accent else palette.surface, RoundedCornerShape(999.dp))
+                    .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(999.dp))
+                    .clickable { onTab(tab) }
+                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .testTag("tab_${tab.name.lowercase()}"),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }
@@ -467,11 +526,13 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val context = LocalContext.current
+    val zoomScrim = if (palette.bg.luminance() < 0.5f) Color(0xF205080E) else Color(0xF20F172A)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.scrim)
+            .background(zoomScrim)
             .clickable { viewModel.closeExpand() }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("zoom_scrim"),
         contentAlignment = Alignment.Center,
     ) {
@@ -479,7 +540,8 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
             modifier = Modifier
                 .fillMaxWidth(0.86f)
                 .fillMaxHeight(0.80f)
-                .background(palette.elevated, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.surface.copy(alpha = 1f), RoundedCornerShape(18.dp))
                 .border(1.5.dp, palette.borderStrong, RoundedCornerShape(18.dp))
                 .clickable(enabled = false) {}
                 .testTag("zoom_overlay"),
@@ -600,6 +662,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             .fillMaxSize()
             .background(palette.scrim)
             .clickable { viewModel.closeHelp() }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("help_scrim"),
         contentAlignment = Alignment.Center,
     ) {
@@ -772,7 +835,13 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 }
             }
             Pill(strings.resetSession, false, "reset_button", onClick = viewModel::reset)
-            Text("PARI/GP · \\p=${s.precision} · stack=${s.parisizeMaxMb}MB", color = palette.textTertiary, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            Text(
+                "${strings.appBrand} · ${strings.pariAttribution} · \\p=${s.precision} · stack=${s.parisizeMaxMb}MB",
+                color = palette.textTertiary,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                modifier = Modifier.testTag("settings_about"),
+            )
         }
     }
 }

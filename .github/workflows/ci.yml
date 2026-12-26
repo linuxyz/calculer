@@ -76,6 +76,49 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
 
+      - name: Decode release keystore
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_KEYSTORE_BASE64}" ]]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/calculer-release.jks"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+            echo "keystore_file=${KEYSTORE_FILE}" >> "${GITHUB_OUTPUT}"
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Assemble release APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_file }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify release signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "${APK}"
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --verbose "${APK}"
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Delete release keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/calculer-release.jks"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
@@ -196,13 +239,40 @@ jobs:
           name: app-debug-apk
           path: release-assets
 
+      - name: Download signed release APK
+        id: release_apk
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: app-release-apk
+          path: release-assets
+
       - name: Prepare release assets
         run: |
+          set -euo pipefail
           cp release-assets/app-debug.apk release-assets/calculer-debug.apk
-          (cd release-assets && sha256sum calculer-debug.apk > SHA256SUMS.txt)
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            cp release-assets/app-debug.apk "release-assets/calculer-${GITHUB_REF_NAME}-debug.apk"
-            (cd release-assets && sha256sum "calculer-${GITHUB_REF_NAME}-debug.apk" > SHA256SUMS-tag.txt)
+          SIGNED=false
+          if [[ -f release-assets/app-release.apk ]]; then
+            SIGNED=true
+            cp release-assets/app-release.apk release-assets/calculer-release.apk
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              cp release-assets/app-release.apk "release-assets/calculer-${GITHUB_REF_NAME}-release.apk"
+            fi
+          fi
+          echo "SIGNED=${SIGNED}" >> "${GITHUB_ENV}"
+          if [[ "${SIGNED}" == true ]]; then
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              (cd release-assets && sha256sum "calculer-${GITHUB_REF_NAME}-release.apk" calculer-debug.apk > SHA256SUMS.txt)
+              cp release-assets/SHA256SUMS.txt release-assets/SHA256SUMS-tag.txt
+            else
+              (cd release-assets && sha256sum calculer-release.apk calculer-debug.apk > SHA256SUMS.txt)
+            fi
+          else
+            (cd release-assets && sha256sum calculer-debug.apk > SHA256SUMS.txt)
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              cp release-assets/app-debug.apk "release-assets/calculer-${GITHUB_REF_NAME}-debug.apk"
+              (cd release-assets && sha256sum "calculer-${GITHUB_REF_NAME}-debug.apk" > SHA256SUMS-tag.txt)
+            fi
           fi
 
       - name: Publish versioned GitHub Release
@@ -212,16 +282,22 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
-          APK="calculer-${TAG}-debug.apk"
-          SHA256="$(cut -d' ' -f1 release-assets/SHA256SUMS-tag.txt)"
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           mkdir -p tag-assets
+          if [[ "${SIGNED}" == true ]]; then
+            APK="calculer-${TAG}-release.apk"
+            SIGN_NOTE="This APK is **release-signed**."
+          else
+            APK="calculer-${TAG}-debug.apk"
+            SIGN_NOTE="This APK is **debug-signed** because no release keystore secret is configured; switching to a release signature later requires uninstalling this build first."
+          fi
+          SHA256="$(sha256sum "release-assets/${APK}" | cut -d' ' -f1)"
           cp "release-assets/${APK}" "tag-assets/${APK}"
           cp release-assets/SHA256SUMS-tag.txt tag-assets/SHA256SUMS.txt
           {
             printf '%s\n' "Calculer ${TAG}"
             printf '\n'
-            printf '%s\n' "Early alpha APK for direct Android testing. It is **debug-signed** (no release keystore yet); switching to a release signature later requires uninstalling this build first."
+            printf '%s\n' "Android calculator APK for direct device testing. ${SIGN_NOTE}"
             printf '\n'
             printf '%s\n' "- Commit: \`${GITHUB_SHA}\`"
             printf '%s\n' "- CI run: ${RUN_URL}"
@@ -229,7 +305,7 @@ jobs:
             printf '\n'
             printf '%s\n' "### Highlights"
             printf '\n'
-            printf '%s\n' "- PARI/GP 2.19.1 native runtime for arm64-v8a and x86_64"
+            printf '%s\n' "- PARI 2.19.1 native runtime for arm64-v8a and x86_64"
             printf '%s\n' "- Portrait calculator with 2D matrix display and a long-press math keypad"
             printf '%s\n' "- Native \`ploth\` SVG plotting with zoom, pan, and PNG/SVG export"
             printf '%s\n' "- Landscape floating math keyboard"
@@ -255,20 +331,32 @@ jobs:
           set -euo pipefail
           SHORT_SHA="${GITHUB_SHA::7}"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
-          SHA256="$(cut -d' ' -f1 release-assets/SHA256SUMS.txt)"
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          ASSETS=(release-assets/SHA256SUMS.txt)
+          if [[ "${SIGNED}" == true ]]; then
+            APK="calculer-release.apk"
+            SIGN_NOTE="The primary APK is **release-signed**."
+            ASSETS+=(release-assets/calculer-release.apk release-assets/calculer-debug.apk)
+          else
+            APK="calculer-debug.apk"
+            SIGN_NOTE="The APK is **debug-signed** because no release keystore secret is configured."
+            ASSETS+=(release-assets/calculer-debug.apk)
+          fi
+          SHA256="$(sha256sum "release-assets/${APK}" | cut -d' ' -f1)"
           {
             printf '%s\n' "Rolling prerelease of the latest successful \`main\` CI build."
             printf '\n'
+            printf '%s\n' "${SIGN_NOTE}"
+            printf '\n'
             printf '%s\n' "- Commit: \`${GITHUB_SHA}\` — ${COMMIT_MSG}"
             printf '%s\n' "- Workflow run: ${RUN_URL}"
-            printf '%s\n' "- SHA-256 (\`calculer-debug.apk\`): \`${SHA256}\`"
+            printf '%s\n' "- SHA-256 (\`${APK}\`): \`${SHA256}\`"
           } > release-notes.md
           git tag -f ci-latest "${GITHUB_SHA}"
           git push origin refs/tags/ci-latest --force
           if gh release view ci-latest >/dev/null 2>&1; then
             gh release edit ci-latest --title "Calculer CI Latest (${SHORT_SHA})" --notes-file release-notes.md --prerelease
-            gh release upload ci-latest release-assets/calculer-debug.apk release-assets/SHA256SUMS.txt --clobber
+            gh release upload ci-latest "${ASSETS[@]}" --clobber
           else
-            gh release create ci-latest release-assets/calculer-debug.apk release-assets/SHA256SUMS.txt --title "Calculer CI Latest (${SHORT_SHA})" --notes-file release-notes.md --prerelease
+            gh release create ci-latest "${ASSETS[@]}" --title "Calculer CI Latest (${SHORT_SHA})" --notes-file release-notes.md --prerelease
           fi

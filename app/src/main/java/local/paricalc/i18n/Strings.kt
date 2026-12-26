@@ -138,6 +138,8 @@ data class UiStrings(
     val themePickModeFirst: String,
     val themeBuiltinLocked: String,
     val themeCancel: String,
+    val appBrand: String,
+    val pariAttribution: String,
 )
 
 object Strings {
@@ -170,7 +172,7 @@ object Strings {
         settingsTitle = "设置 / Settings",
         backBtn = "← 返回",
         secAppearance = "外观与语言",
-        secEngine = "PARI/GP 内核与精度",
+        secEngine = "PARI 内核与精度",
         secKeyboard = "输入与长按气泡键盘",
         secSession = "会话、文档与脚本",
         lblTheme = "界面主题",
@@ -285,6 +287,8 @@ object Strings {
         themePickModeFirst = "请先选择浅色或深色模式",
         themeBuiltinLocked = "内置主题不可删除，请先复制再编辑",
         themeCancel = "取消",
+        appBrand = "Calculer",
+        pariAttribution = "基于 GPL-3.0 PARI 库",
     )
 
     private val EN = UiStrings(
@@ -310,7 +314,7 @@ object Strings {
         settingsTitle = "Settings",
         backBtn = "← Back",
         secAppearance = "Appearance & Language",
-        secEngine = "PARI/GP Engine & Precision",
+        secEngine = "PARI Engine & Precision",
         secKeyboard = "Touch Keypad & Long-Press",
         secSession = "Session, Docs & Scripts",
         lblTheme = "Theme",
@@ -425,6 +429,8 @@ object Strings {
         themePickModeFirst = "Select Light or Dark first",
         themeBuiltinLocked = "Built-in themes cannot be deleted; duplicate to edit",
         themeCancel = "Cancel",
+        appBrand = "Calculer",
+        pariAttribution = "Powered by the GPL-3.0 PARI library",
     )
 
     private val FR = UiStrings(
@@ -450,7 +456,7 @@ object Strings {
         settingsTitle = "Réglages / Settings",
         backBtn = "← Retour",
         secAppearance = "Apparence & Langue",
-        secEngine = "Moteur PARI/GP & Précision",
+        secEngine = "Moteur PARI & Précision",
         secKeyboard = "Clavier tactile & Appui long",
         secSession = "Session, Docs & Scripts",
         lblTheme = "Thème",
@@ -565,5 +571,7 @@ object Strings {
         themePickModeFirst = "Choisissez d'abord Clair ou Sombre",
         themeBuiltinLocked = "Les thèmes fournis ne peuvent pas être supprimés ; dupliquez pour modifier",
         themeCancel = "Annuler",
+        appBrand = "Calculer",
+        pariAttribution = "Propulsé par la bibliothèque PARI sous GPL-3.0",
     )
 }

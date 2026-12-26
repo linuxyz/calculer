@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -75,10 +76,11 @@ fun MathKeyboard(
     var selectedAlt by remember { mutableIntStateOf(0) }
     var keyOrigin by remember { mutableStateOf(Offset.Zero) }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth().fillMaxHeight()) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .fillMaxHeight()
             .background(palette.bg)
             .padding(if (compact) 6.dp else 10.dp)
             .testTag("math_keyboard"),

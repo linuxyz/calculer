@@ -2,18 +2,19 @@
 
 [简体中文](README.zh-CN.md)
 
-Android calculator powered by [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.19.1.
+Android calculator powered by the GPL-3.0 [PARI](https://pari.math.u-bordeaux.fr/) 2.19.1 library.
 
-Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover English / 简体中文 / Français.
+Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover English / 简体中文 / Français. The app is an independent GPL-3.0 project and is not an official PARI/GP product.
 
 ## Features
 
 - Portrait calculator UI with Standard / Pro GP modes, `\p` precision, `EXACT` / `≈`, Stop, `?`, Docs, and Settings
+- Edge-to-edge layout that keeps the top bar below the status bar and the keypad flush above the navigation bar
 - History tape of `%n` result cards; latest `%n` is highlighted; Pro mode shows PARI type and elapsed time
-- 2D matrix rendering and a non-fullscreen zoom overlay (~86% × 80%) with insert/copy
+- 2D matrix rendering and an opaque non-fullscreen zoom overlay (~86% × 80%) with insert/copy
 - High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards
 - Plot zoom overlay with Zoom +, Zoom −, Fit, two-way pan, and PNG/SVG export through the Android share sheet
-- Custom math keyboard (no Shift): 5-column pad, swipeable function pages, `abc` alpha pad
+- Custom math keyboard (no Shift): 5-column pad, snapping function pages, `abc` alpha pad; the system IME stays hidden until `abc` is on
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
 - Landscape layout: full-height scrollable display plus a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
@@ -56,16 +57,16 @@ Headers, libraries, and PARI data packages (`elldata`, …) are installed under 
 
 ```bash
 ./scripts/run-native-tests.sh
-./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
 ./gradlew connectedDebugAndroidTest
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Release builds enable R8/ProGuard. To produce a signed release APK, set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` (or the matching Gradle properties) and run `./gradlew assembleRelease`. The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Keystores stay out of git.
 
-Latest successful `main` CI build (debug APK, installable from a phone browser): [ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest).
+Latest successful `main` CI build: [ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest).
 
-GitHub Actions runs a build job (native tests, JVM unit tests, lint, APK) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. After both succeed on `main`, a publish job updates the `ci-latest` prerelease with `calculer-debug.apk` and `SHA256SUMS.txt`.
+GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, and `assembleRelease`) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. When `ANDROID_KEYSTORE_BASE64` is configured, CI signs the release APK, verifies it with `apksigner`, and publishes `calculer-release.apk` (or `calculer-<tag>-release.apk`) plus `SHA256SUMS.txt`. If the keystore secret is absent, CI still builds an unsigned release APK for R8 verification and publishes the debug-signed fallback.
 
 ## License
 
-This project is licensed under GPL-3.0. PARI/GP is licensed under GPL-2.0-or-later.
+This project is licensed under GPL-3.0. The PARI library is licensed under GPL-2.0-or-later.

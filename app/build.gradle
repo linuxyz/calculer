@@ -5,6 +5,21 @@ plugins {
 
 def pariRoot = file('src/main/cpp/third_party/pari')
 
+def envOrProp = { String name ->
+    def env = System.getenv(name)
+    if (env != null && !env.trim().isEmpty()) {
+        return env.trim()
+    }
+    def prop = findProperty(name)
+    return prop != null ? prop.toString().trim() : null
+}
+
+def releaseStoreFile = envOrProp('ANDROID_KEYSTORE_FILE')
+def releaseStorePassword = envOrProp('ANDROID_KEYSTORE_PASSWORD')
+def releaseKeyAlias = envOrProp('ANDROID_KEY_ALIAS')
+def releaseKeyPassword = envOrProp('ANDROID_KEY_PASSWORD')
+def canSignRelease = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFile).exists()
+
 android {
     namespace = 'local.paricalc'
     compileSdk {
@@ -33,10 +48,24 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (canSignRelease) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (canSignRelease) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

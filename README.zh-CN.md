@@ -2,18 +2,19 @@
 
 [English](README.md)
 
-基于 [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.19.1 的 Android 计算器。
+基于 GPL-3.0 [PARI](https://pari.math.u-bordeaux.fr/) 2.19.1 库的 Android 计算器。
 
-Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持 English / 简体中文 / Français。
+Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持 English / 简体中文 / Français。本应用是独立的 GPL-3.0 项目，并非 PARI/GP 官方产品。
 
 ## 功能
 
 - 竖屏计算器界面：标准 / GP 专业模式、`\p` 精度、`EXACT` / `≈`、停止、`?`、文档与设置
+- 边到边布局：顶栏位于状态栏下方，键盘紧贴导航栏上方
 - `%n` 结果卡片历史纸带；高亮最新 `%n`；专业模式显示 PARI 类型与耗时
-- 二维矩阵渲染，以及非全屏放大浮层（约 86% × 80%），支持插入 `%n` 与复制
+- 二维矩阵渲染，以及不透明的非全屏放大浮层（约 86% × 80%），支持插入 `%n` 与复制
 - 高分辨率 PARI 绘图（`ploth`、`plotrecth`、`plotdraw` 等）导出为 SVG，并在 `%n` 卡片内显示
 - 绘图放大浮层提供放大、缩小、适应、双向平移，以及通过系统分享导出 PNG/SVG
-- 自定义数学键盘（无 Shift）：五列主键盘、可滑动函数页、`abc` 字母键盘
+- 自定义数学键盘（无 Shift）：五列主键盘、对齐停靠的函数页、`abc` 字母键盘；系统输入法仅在打开 `abc` 后出现
 - Gboard 风格长按气泡：按住、滑动、松手选择；左右边缘防裁切；函数键显示签名、帮助与 `?` 示例入口
 - 横屏布局：全高可滚动显示区，加上可拖动、可贴边、半透明的浮动键盘；可折叠为胶囊按钮，并在检测到实体键盘时自动隐藏。标题栏空白处可直接拖动，无需拖动手柄图标；停靠按钮合并为单个切换，显示对侧方向
 - `.gp` 文档管理：手机全宽编辑器，提供新建 / 打开（系统文件浏览） / 保存 / 另存为 / 示例、带行号的等宽编辑器、在会话中运行、填入输入栏
@@ -56,16 +57,16 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 
 ```bash
 ./scripts/run-native-tests.sh
-./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
 ./gradlew connectedDebugAndroidTest
 ```
 
-Debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
+Debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。Release 构建启用 R8/ProGuard。若要生成已签名的 Release APK，请设置 `ANDROID_KEYSTORE_FILE`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 与 `ANDROID_KEY_PASSWORD`（或对应的 Gradle 属性）后运行 `./gradlew assembleRelease`。签名 APK 输出到 `app/build/outputs/apk/release/app-release.apk`。密钥库不会进入 git。
 
-最新一次成功的 `main` CI 构建（Debug APK，可在手机浏览器直接下载安装）：[ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest)。
+最新一次成功的 `main` CI 构建：[ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest)。
 
-GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、APK），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。两者在 `main` 上均成功后，发布任务会用 `calculer-debug.apk` 和 `SHA256SUMS.txt` 更新 `ci-latest` 预发布。
+GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、Debug APK 与 `assembleRelease`），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。若配置了 `ANDROID_KEYSTORE_BASE64`，CI 会签署 Release APK、用 `apksigner` 校验，并发布 `calculer-release.apk`（或 `calculer-<tag>-release.apk`）与 `SHA256SUMS.txt`。若未配置密钥库，CI 仍会构建未签名 Release APK 以验证 R8，并发布 debug 签名的回退包。
 
 ## 许可
 
-本项目采用 GPL-3.0。PARI/GP 采用 GPL-2.0-or-later。
+本项目采用 GPL-3.0。PARI 库采用 GPL-2.0-or-later。

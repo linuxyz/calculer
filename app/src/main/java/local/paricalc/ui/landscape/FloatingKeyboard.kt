@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -90,8 +91,12 @@ fun FloatingKeyboardPanel(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            tabs.forEach { tab ->
-                MiniChip(tab.name.lowercase(), "land_tab_${tab.name.lowercase()}") {
+            for (tab in tabs) {
+                MiniChip(
+                    text = tab.name.lowercase(),
+                    tag = "land_tab_${tab.name.lowercase()}",
+                    modifier = Modifier.weight(1f),
+                ) {
                     viewModel.setKeypadTab(tab)
                 }
             }
@@ -100,7 +105,7 @@ fun FloatingKeyboardPanel(
             state = pagerState,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(292.dp),
+                .height(248.dp),
             verticalAlignment = Alignment.Top,
         ) {
             MathKeyboard(
@@ -144,17 +149,18 @@ fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
 }
 
 @Composable
-private fun MiniChip(text: String, tag: String, onClick: () -> Unit) {
+private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val palette = LocalCalculerPalette.current
     Text(
         text = text,
         color = palette.textSecondary,
         fontSize = 10.sp,
-        modifier = Modifier
+        modifier = modifier
             .background(palette.surface, RoundedCornerShape(999.dp))
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 3.dp)
             .testTag(tag),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
 }
