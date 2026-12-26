@@ -91,9 +91,43 @@ ndk_host_tag() {
   die "unable to find NDK prebuilt toolchain under $prebuilt"
 }
 
+PLOT_ENGINE_STAMP="svg-capture-v1"
+
+lib_has_plot_symbols() {
+  local lib="$1"
+  local nm_bin="nm"
+  if command -v llvm-nm >/dev/null 2>&1; then
+    nm_bin="llvm-nm"
+  fi
+  local symbols
+  symbols="$("$nm_bin" -g "$lib" 2>/dev/null || true)"
+  if [[ -z "$symbols" ]]; then
+    symbols="$(nm -g "$lib" 2>/dev/null || true)"
+  fi
+  grep -F "rect2svg" <<< "$symbols" >/dev/null || return 1
+  grep -F "plotexport" <<< "$symbols" >/dev/null || return 1
+  grep -F "pari_set_plot_engine" <<< "$symbols" >/dev/null || return 1
+}
+
 already_built() {
   local prefix="$1"
-  [[ -f "$prefix/lib/libpari.a" && -f "$prefix/include/pari/pari.h" && -f "$prefix/include/pari/paricfg.h" ]]
+  [[ -f "$prefix/lib/libpari.a" && -f "$prefix/include/pari/pari.h" && -f "$prefix/include/pari/paricfg.h" ]] || return 1
+  if [[ -f "$prefix/calculer-plot-engine.txt" && "$(cat "$prefix/calculer-plot-engine.txt")" == "$PLOT_ENGINE_STAMP" ]]; then
+    return 0
+  fi
+  if lib_has_plot_symbols "$prefix/lib/libpari.a"; then
+    printf '%s\n' "$PLOT_ENGINE_STAMP" > "$prefix/calculer-plot-engine.txt"
+    return 0
+  fi
+  return 1
+}
+
+verify_plot_symbols() {
+  local prefix="$1"
+  local lib="$prefix/lib/libpari.a"
+  lib_has_plot_symbols "$lib" || die "libpari is missing SVG plot symbols (rect2svg/plotexport/pari_set_plot_engine)"
+  printf '%s\n' "$PLOT_ENGINE_STAMP" > "$prefix/calculer-plot-engine.txt"
+  log "verified SVG plot symbols in $lib"
 }
 
 install_elldata() {
@@ -172,7 +206,7 @@ build_one() {
     ./Configure \
       --host="$host" \
       --kernel="$kernel" \
-      --graphic=none \
+      --graphic=svg \
       --without-readline \
       --without-gmp \
       --prefix="$prefix"
@@ -190,6 +224,7 @@ build_one() {
   )
 
   install_elldata "$prefix"
+  verify_plot_symbols "$prefix"
   already_built "$prefix" || die "PARI install for $abi did not produce libpari.a and headers"
   if [[ -f "$prefix/lib/libpari.so" ]]; then
     log "$abi shared library: $prefix/lib/libpari.so"
@@ -216,7 +251,7 @@ build_host() {
     cd "$build_dir"
     export CFLAGS="-fPIC -O2"
     ./Configure \
-      --graphic=none \
+      --graphic=svg \
       --without-readline \
       --without-gmp \
       --prefix="$prefix"
@@ -228,6 +263,7 @@ build_host() {
     make install-data
   )
   install_elldata "$prefix"
+  verify_plot_symbols "$prefix"
   already_built "$prefix" || die "host PARI install failed"
 }
 

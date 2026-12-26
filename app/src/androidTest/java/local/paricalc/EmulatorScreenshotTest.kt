@@ -1,5 +1,6 @@
 package local.paricalc
 
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,7 +25,7 @@ class EmulatorScreenshotTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun capturePhase1PortraitScreenshots() {
+    fun capturePhase2PhoneScreenshots() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
 
@@ -37,32 +38,56 @@ class EmulatorScreenshotTest {
         composeRule.waitForIdle()
         capture("01_portrait_calculator.png")
 
-        composeRule.onNodeWithTag("mode_toggle").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        evaluate("ploth(x=-3,3,sin(x)/x)", expectedCards = 3)
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onAllNodesWithTag("pro_meta", useUnmergedTree = true)[0].assertIsDisplayed()
+        composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).performScrollTo()
+        composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("02_pro_mode.png")
+        capture("02_plot_inline.png")
 
         val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
-        val last = expanders.fetchSemanticsNodes().lastIndex
-        expanders[last].performClick()
+        expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_in").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_out").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_fit").assertIsDisplayed()
+        composeRule.onNodeWithTag("export_svg").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("03_zoom_overlay.png")
+        capture("03_plot_zoom_overlay.png")
         composeRule.onNodeWithTag("zoom_close").performClick()
+
+        composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("landscape_display").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        capture("04_landscape_floating_keyboard.png")
+
+        composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("docs_button").performClick()
+        composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_bundled_01_fermat_and_mersenne.gp").performClick()
+        composeRule.waitForIdle()
+        capture("05_document_manager.png")
+        composeRule.onNodeWithTag("docs_close").performClick()
 
         composeRule.onNodeWithTag("help_button").performClick()
         composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("04_help_examples.png")
+        capture("06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
 
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("05_settings.png")
+        capture("07_settings.png")
     }
 
     private fun evaluate(expression: String, expectedCards: Int) {

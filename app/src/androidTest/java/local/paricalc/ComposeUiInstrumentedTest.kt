@@ -57,6 +57,16 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("lang_en").performClick()
         composeRule.onNodeWithTag("settings_back").performClick()
         composeRule.onNodeWithTag("top_bar").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)/x)")
+        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_button").performClick()
+        composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_close").performClick()
     }
 
     @Test

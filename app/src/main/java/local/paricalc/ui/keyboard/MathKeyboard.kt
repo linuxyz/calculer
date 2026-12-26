@@ -63,6 +63,7 @@ fun MathKeyboard(
     onInsert: (String) -> Unit,
     onOpenHelp: (String) -> Unit,
     modifier: Modifier = Modifier,
+    keyHeight: androidx.compose.ui.unit.Dp = 40.dp,
 ) {
     val palette = LocalCalculerPalette.current
     var popupKey by remember { mutableStateOf<KeyDef?>(null) }
@@ -88,6 +89,7 @@ fun MathKeyboard(
                 keys = page,
                 latestRef = latestRef,
                 popupKey = popupKey,
+                keyHeight = keyHeight,
                 onKeyDown = { key, col, cols, origin ->
                     popupKey = key
                     popupCol = col
@@ -112,6 +114,7 @@ fun MathKeyboard(
                     keys = row,
                     latestRef = latestRef,
                     popupKey = popupKey,
+                    keyHeight = keyHeight,
                     onKeyDown = { key, col, cols, origin ->
                         popupKey = key
                         popupCol = col
@@ -164,6 +167,7 @@ private fun KeyRow(
     keys: List<KeyDef>,
     latestRef: String,
     popupKey: KeyDef?,
+    keyHeight: androidx.compose.ui.unit.Dp,
     onKeyDown: (KeyDef, Int, Int, Offset) -> Unit,
     onKeyTap: (KeyDef) -> Unit,
     onAltHover: (Int) -> Unit,
@@ -180,6 +184,7 @@ private fun KeyRow(
                 latestRef = latestRef,
                 active = popupKey?.id == key.id,
                 modifier = Modifier.weight(1f),
+                keyHeight = keyHeight,
                 onTap = { onKeyTap(key) },
                 onLongPress = { origin -> onKeyDown(key, index, keys.size, origin) },
                 onSlide = { dx ->
@@ -202,6 +207,7 @@ private fun KeyCap(
     latestRef: String,
     active: Boolean,
     modifier: Modifier,
+    keyHeight: androidx.compose.ui.unit.Dp,
     onTap: () -> Unit,
     onLongPress: (Offset) -> Unit,
     onSlide: (Float) -> Unit,
@@ -226,7 +232,7 @@ private fun KeyCap(
 
     Box(
         modifier = modifier
-            .height(38.dp)
+            .height(keyHeight)
             .background(bg, RoundedCornerShape(10.dp))
             .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(10.dp))
             .onGloballyPositioned { origin = it.positionInRoot() }

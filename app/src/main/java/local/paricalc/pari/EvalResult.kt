@@ -14,6 +14,7 @@ data class EvalResult(
     val matrixRows: Int = 0,
     val matrixCols: Int = 0,
     val matrixCells: List<String> = emptyList(),
+    val plotSvgs: List<String> = emptyList(),
 ) {
     @Suppress("unused")
     constructor(
@@ -30,6 +31,7 @@ data class EvalResult(
         matrixRows: Int,
         matrixCols: Int,
         matrixCells: Array<String>,
+        plotSvgs: Array<String>,
     ) : this(
         ok,
         interrupted,
@@ -44,6 +46,7 @@ data class EvalResult(
         matrixRows,
         matrixCols,
         matrixCells.toList(),
+        plotSvgs.toList(),
     )
 
     fun displayText(): String {
@@ -79,4 +82,6 @@ data class EvalResult(
             typeName.ifBlank { "t_GEN" }
         }
     }
+
+    fun hasPlot(): Boolean = plotSvgs.any { it.contains("<svg") }
 }

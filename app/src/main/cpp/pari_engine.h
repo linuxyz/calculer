@@ -17,6 +17,7 @@ struct PariEvalResult {
     int matrix_rows = 0;
     int matrix_cols = 0;
     std::vector<std::string> matrix_cells;
+    std::vector<std::string> plot_svgs;
 };
 
 // Android-independent PARI/GP session. All PARI calls run on one worker thread.
