@@ -8,20 +8,22 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 
 ## Features
 
-- Portrait calculator UI with Standard / Pro GP modes, `\p` precision, `EXACT` / `≈`, Stop, `?`, Docs, and Settings
+- Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Calculator / GP Pro lives in Settings
 - Edge-to-edge layout that keeps the top bar below the status bar and the keypad flush above the navigation bar
-- History tape of `%n` result cards; latest `%n` is highlighted; Pro mode shows PARI type and elapsed time
+- History tape of `%n` result cards; latest `%n` is highlighted; Pro mode shows PARI type and elapsed time. Result glyphs use the bundled STIX Two Math font
 - 2D matrix rendering and an opaque non-fullscreen zoom overlay (~86% × 80%) with insert/copy
 - High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards
 - Plot zoom overlay with Zoom +, Zoom −, Fit, two-way pan, and PNG/SVG export through the Android share sheet
-- Custom math keyboard (no Shift): 5-column pad, snapping function pages, `abc` alpha pad; the system IME stays hidden until `abc` is on
+- Custom math keyboard (no Shift): 5-column pad, snapping function pages (`Basic`, `NumTh`, `Algebra`, `Matrix`, `Plot`), `abc` alpha pad; the system IME stays hidden until `abc` is on
+- Settings can switch keypad labels between math symbols and GP function names; keys still insert PARI/GP syntax
+- When the cursor is inside a function call, a single-line parameter hint highlights the active argument; the input bar stays empty otherwise
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
 - Landscape layout: full-height scrollable display plus a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
-- Contextual `? <fn>` pill when the cursor is on a known PARI function
+- Contextual `? <fn>` action when the cursor is on a known PARI function
 - Offline help browser loaded from `app/src/main/assets/examples/` with Insert & Run
-- Settings: appearance (Light / Dark / Follow System), language (`zh-CN` / `en` / `fr`), `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, and startup session (blank or a chosen `.gp` script)
-- UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Solarized Light`, `GitHub Light`, `Catppuccin Latte`, `Gruvbox Light`, `Midnight Dark`, `High Contrast Dark`, `Dracula`, `Nord`, `Solarized Dark`, `Tokyo Night`, `Gruvbox Dark`, `Monokai`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview
+- Settings: appearance (Light / Dark / Follow System), language (`zh-CN` / `en` / `fr`), Calculator / GP Pro, keypad labels, `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, startup session, and an Open Source Licenses button that opens a scrollable Material 3 dialog
+- UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Solarized Light`, `GitHub Light`, `Catppuccin Latte`, `Gruvbox Light`, `Midnight Dark`, `High Contrast Dark`, `Dracula`, `Nord`, `Solarized Dark`, `Tokyo Night`, `Gruvbox Dark`, `Monokai`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview. Font choices include Sans, Monospace, Serif, and Math
 - Theme sharing: copy JSON, share a `.calculer-theme.json` file, export/import through the Storage Access Framework, or paste JSON; missing fields fall back to the target mode defaults
 - Shared `SessionViewModel` / `PariSession` so `%n` history survives mode switches and configuration changes
 
@@ -69,4 +71,4 @@ GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, 
 
 ## License
 
-This project is licensed under GPL-3.0. The PARI library is licensed under GPL-2.0-or-later.
+This project is licensed under GPL-3.0. The PARI library is licensed under GPL-2.0-or-later. STIX Two Math is licensed under the SIL Open Font License 1.1 (`licenses/OFL.txt`). AndroidX, Jetpack Compose, and Kotlin are Apache-2.0. Settings → Open Source Licenses lists every runtime library and bundled asset.

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -58,7 +59,14 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_light").performClick()
         composeRule.onNodeWithTag("lang_en").performClick()
-        composeRule.onNodeWithTag("settings_back").performClick()
+        composeRule.onNodeWithTag("licenses_open").performScrollTo()
+        composeRule.onNodeWithTag("licenses_open").performClick()
+        composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_stix").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_close").performClick()
+        Espresso.pressBack()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("top_bar").assertIsDisplayed()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)/x)")

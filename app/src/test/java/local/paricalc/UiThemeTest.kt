@@ -116,6 +116,8 @@ class UiThemeTest {
         assertEquals("Gruvbox Dark", ThemePresets.gruvboxDark.name)
         assertEquals("Monokai", ThemePresets.monokai.name)
         assertEquals(ThemeFontFamily.SERIF, ThemePresets.paperSerifLight.display.resultFont)
+        assertEquals(ThemeFontFamily.MATH, ThemeFontFamily.fromJson("math"))
+        assertEquals("math", ThemeFontFamily.MATH.jsonName)
     }
 
     @Test

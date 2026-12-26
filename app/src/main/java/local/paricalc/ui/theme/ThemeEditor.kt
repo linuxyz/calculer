@@ -404,6 +404,7 @@ private fun FontEditor(
             ThemeChip(strings.themeFontSans, family == ThemeFontFamily.SANS, "${tag}_sans") { onChange(ThemeFontFamily.SANS, null) }
             ThemeChip(strings.themeFontMono, family == ThemeFontFamily.MONO, "${tag}_mono") { onChange(ThemeFontFamily.MONO, null) }
             ThemeChip(strings.themeFontSerif, family == ThemeFontFamily.SERIF, "${tag}_serif") { onChange(ThemeFontFamily.SERIF, null) }
+            ThemeChip(strings.themeFontMath, family == ThemeFontFamily.MATH, "${tag}_math") { onChange(ThemeFontFamily.MATH, null) }
         }
         SizeSlider(strings.themeFontSize, size, min, max, "${tag}_size", suffix = " sp") { onChange(null, it) }
     }
@@ -535,10 +536,11 @@ private fun ThemeChip(text: String, active: Boolean, tag: String, onClick: () ->
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .background(if (active) palette.accent else palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(999.dp))
+            .background(if (active) palette.accent else palette.surface, RoundedCornerShape(8.dp))
+            .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .heightIn(min = 40.dp)
             .testTag(tag),
     )
 }

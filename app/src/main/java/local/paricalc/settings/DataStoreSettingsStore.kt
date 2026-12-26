@@ -25,6 +25,12 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             startupFile = prefs.getString(KEY_STARTUP, "") ?: "",
             lightThemeId = prefs.getString(KEY_LIGHT_THEME, "classic-light") ?: "classic-light",
             darkThemeId = prefs.getString(KEY_DARK_THEME, "midnight-dark") ?: "midnight-dark",
+            keypadLabels = runCatching {
+                KeypadLabelMode.valueOf(prefs.getString(KEY_KEYPAD_LABELS, KeypadLabelMode.SYMBOLS.name)!!)
+            }.getOrDefault(KeypadLabelMode.SYMBOLS),
+            userMode = runCatching {
+                StoredUserMode.valueOf(prefs.getString(KEY_USER_MODE, StoredUserMode.BASIC.name)!!)
+            }.getOrDefault(StoredUserMode.BASIC),
         )
     }
 
@@ -44,6 +50,8 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             .putString(KEY_STARTUP, settings.startupFile)
             .putString(KEY_LIGHT_THEME, settings.lightThemeId)
             .putString(KEY_DARK_THEME, settings.darkThemeId)
+            .putString(KEY_KEYPAD_LABELS, settings.keypadLabels.name)
+            .putString(KEY_USER_MODE, settings.userMode.name)
             .apply()
     }
 
@@ -63,5 +71,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         private const val KEY_STARTUP = "startup_file"
         private const val KEY_LIGHT_THEME = "light_theme_id"
         private const val KEY_DARK_THEME = "dark_theme_id"
+        private const val KEY_KEYPAD_LABELS = "keypad_labels"
+        private const val KEY_USER_MODE = "user_mode"
     }
 }

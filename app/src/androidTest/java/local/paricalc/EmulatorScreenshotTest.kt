@@ -52,6 +52,14 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_plot").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_p1").performClick()
+        composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").performClick()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
@@ -132,8 +140,15 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about").performScrollTo()
         composeRule.onNodeWithTag("settings_about").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_open").performScrollTo()
+        composeRule.onNodeWithTag("licenses_open").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("07_settings.png")
+        composeRule.onNodeWithTag("licenses_open").performClick()
+        composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
+        composeRule.onNodeWithTag("license_stix").assertIsDisplayed()
+        composeRule.onNodeWithTag("licenses_close").performClick()
 
         composeRule.onNodeWithTag("theme_editor_open").performScrollTo()
         composeRule.onNodeWithTag("theme_editor_open").performClick()

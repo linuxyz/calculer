@@ -4,6 +4,10 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class AngleUnit { RAD, DEG }
 
+enum class KeypadLabelMode { SYMBOLS, FUNCTIONS }
+
+enum class StoredUserMode { BASIC, PRO }
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val language: String = "zh-CN",
@@ -19,6 +23,8 @@ data class AppSettings(
     val startupFile: String = "",
     val lightThemeId: String = "classic-light",
     val darkThemeId: String = "midnight-dark",
+    val keypadLabels: KeypadLabelMode = KeypadLabelMode.SYMBOLS,
+    val userMode: StoredUserMode = StoredUserMode.BASIC,
 ) {
     val languageCode: String
         get() = when {

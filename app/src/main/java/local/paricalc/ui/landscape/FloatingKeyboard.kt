@@ -92,7 +92,13 @@ fun FloatingKeyboardPanel(
         ) {
             for (tab in tabs) {
                 MiniChip(
-                    text = tab.name.lowercase(),
+                    text = when (tab) {
+                        KeypadTab.BASIC -> strings.tabBasic
+                        KeypadTab.NT -> strings.tabNt
+                        KeypadTab.ALGEBRA -> strings.tabAlgebra
+                        KeypadTab.MATRIX -> strings.tabMatrix
+                        KeypadTab.PLOT -> strings.tabPlot
+                    },
                     tag = "land_tab_${tab.name.lowercase()}",
                     modifier = Modifier.weight(1f),
                 ) {
@@ -119,6 +125,7 @@ fun FloatingKeyboardPanel(
                 onOpenHelp = viewModel::openHelp,
                 keyHeight = 36.dp,
                 compact = true,
+                labelMode = state.settings.keypadLabels,
             )
         }
     }
@@ -139,7 +146,7 @@ fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             modifier = Modifier
-                .background(palette.accent, RoundedCornerShape(999.dp))
+                .background(palette.accent, RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("keyboard_toggle_pill"),
@@ -155,10 +162,10 @@ private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, o
         color = palette.textSecondary,
         fontSize = 10.sp,
         modifier = modifier
-            .background(palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(999.dp))
+            .background(palette.surface, RoundedCornerShape(8.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 3.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag(tag),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
