@@ -179,7 +179,9 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_section_display").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_font").performScrollTo()
         composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_size").performScrollTo()
         composeRule.onNodeWithTag("theme_input_size").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_input_color").performScrollTo()
         composeRule.onNodeWithTag("theme_input_color").assertIsDisplayed()
 
         composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
