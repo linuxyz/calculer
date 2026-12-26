@@ -154,7 +154,17 @@ jobs:
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            set +e
+            ./gradlew connectedDebugAndroidTest --stacktrace
+            status=$?
+            mkdir -p emulator-screenshots
+            adb shell 'ls -la /sdcard/Android/data/local.paricalc/files/screenshots /storage/emulated/0/Android/data/local.paricalc/files/screenshots /sdcard/Download/calculer-screenshots 2>/dev/null || true'
+            adb pull /sdcard/Android/data/local.paricalc/files/screenshots/. emulator-screenshots/ || true
+            adb pull /storage/emulated/0/Android/data/local.paricalc/files/screenshots/. emulator-screenshots/ || true
+            adb pull /sdcard/Download/calculer-screenshots/. emulator-screenshots/ || true
+            ls -la emulator-screenshots || true
+            exit $status
 
       - name: Upload instrumented test reports
         if: always()
@@ -165,3 +175,11 @@ jobs:
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-screenshots
+          path: emulator-screenshots/*.png
+          if-no-files-found: warn
