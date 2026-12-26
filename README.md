@@ -1,42 +1,43 @@
-# Gradle Build Guide
+# PARI Calculer
 
-This document explains how to use Gradle to build your Android application.
+Android calculator powered by [PARI/GP](https://pari.math.u-bordeaux.fr/) 2.19.1.
 
-## Basic Gradle Commands
+This bootstrap milestone provides:
 
-1. **Check Gradle Version**
-   ```bash
-   gradlew --version
-   ```
+- A reproducible Android NDK build of PARI/GP for `arm64-v8a` and `x86_64`
+- A thread-safe `PariEngine` JNI runtime (`libcalculer_jni.so`)
+- A minimal Jetpack Compose screen for evaluating GP expressions
+- Native, JVM, and emulator instrumented tests
+- GitHub Actions CI that builds the APK and runs emulator tests
 
-2. **Clean the Project**
-   ```bash
-   gradlew clean
-   ```
+## Prerequisites
 
-3. **Build the Debug Version**
-   ```bash
-   gradlew assembleDebug
-   ```
+- JDK 17 or newer (CI uses JDK 21)
+- Android SDK with platform 37, NDK `30.0.16248370`, and CMake `4.4.5`
+- `perl`, `make`, and a C compiler for the PARI host/native tests
 
-4. **Build the Release Version**
-   ```bash
-   gradlew assembleRelease
-   ```
+## Build PARI/GP
 
-5. **Install the Debug Version on a Device/Emulator**
-   ```bash
-   gradlew installDebug
-   ```
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+./scripts/build-pari.sh
+```
 
-6. **Uninstall the App**
-   ```bash
-   gradlew uninstallDebug
-   ```
+The script downloads `pari-2.19.1.tar.gz`, verifies SHA-256
+`419553b11ff8c3ecb8e9031b7d91d7cee003a5d721e685fcb499565c96fe2943`,
+and falls back to the Debian source mirror if the official Bordeaux server is unavailable.
+Headers and libraries are installed under `app/src/main/cpp/third_party/pari/<abi>/`.
 
-## Common Tasks
-- The build files will be generated in: `app/build/outputs/apk/`
-- To modify build configurations, edit: `build.gradle` files
-- To change Gradle settings, edit: `gradle.properties`
+## Build and test
 
-For more information, see the official documentation: https://developer.android.com/studio/build
+```bash
+./scripts/run-native-tests.sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew connectedDebugAndroidTest
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+## License
+
+This project is licensed under GPL-3.0. PARI/GP is licensed under GPL-2.0-or-later.
