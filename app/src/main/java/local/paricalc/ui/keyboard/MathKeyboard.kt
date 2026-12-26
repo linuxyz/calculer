@@ -226,7 +226,7 @@ private fun KeyCap(
 
     Box(
         modifier = modifier
-            .height(44.dp)
+            .height(38.dp)
             .background(bg, RoundedCornerShape(10.dp))
             .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(10.dp))
             .onGloballyPositioned { origin = it.positionInRoot() }

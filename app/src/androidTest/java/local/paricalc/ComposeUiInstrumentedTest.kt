@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -31,6 +32,7 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref").performScrollTo()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
         composeRule.onNodeWithTag("result_text").assertIsDisplayed()
 
@@ -67,6 +69,7 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref").performScrollTo()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,7 +29,8 @@ class EmulatorScreenshotTest {
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
-        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref").performScrollTo()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()

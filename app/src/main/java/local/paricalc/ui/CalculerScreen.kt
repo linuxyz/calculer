@@ -93,7 +93,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(392.dp),
+                        .height(336.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     MathKeyboard(
@@ -208,7 +208,8 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             .testTag("history_card"),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            ResultBadge(card.ref, latest, state.strings.currentPrefix)
+            Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (state.userMode == UserMode.PRO) {
                 Text(
                     "${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
@@ -229,7 +230,6 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ResultBadge(card.ref, latest, state.strings.currentPrefix)
             if (grid != null && state.exactMode) {
                 MatrixView(grid, large = false)
             } else {
