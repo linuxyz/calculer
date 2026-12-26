@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +44,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import local.paricalc.examples.ExamplePack
 import local.paricalc.i18n.UiStrings
 import local.paricalc.ui.theme.LocalCalculerPalette
+import local.paricalc.ui.theme.LocalCalculerTheme
 import kotlin.math.roundToInt
 
 data class PopupHelp(
@@ -64,6 +66,7 @@ fun MathKeyboard(
     onOpenHelp: (String) -> Unit,
     modifier: Modifier = Modifier,
     keyHeight: androidx.compose.ui.unit.Dp = 40.dp,
+    compact: Boolean = false,
 ) {
     val palette = LocalCalculerPalette.current
     var popupKey by remember { mutableStateOf<KeyDef?>(null) }
@@ -77,9 +80,9 @@ fun MathKeyboard(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.bg)
-            .padding(10.dp)
+            .padding(if (compact) 6.dp else 10.dp)
             .testTag("math_keyboard"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         if (alpha) {
             AlphaPad(strings = strings, onInsert = onInsert)
@@ -90,6 +93,7 @@ fun MathKeyboard(
                 latestRef = latestRef,
                 popupKey = popupKey,
                 keyHeight = keyHeight,
+                compact = compact,
                 onKeyDown = { key, col, cols, origin ->
                     popupKey = key
                     popupCol = col
@@ -115,6 +119,7 @@ fun MathKeyboard(
                     latestRef = latestRef,
                     popupKey = popupKey,
                     keyHeight = keyHeight,
+                    compact = compact,
                     onKeyDown = { key, col, cols, origin ->
                         popupKey = key
                         popupCol = col
@@ -168,6 +173,7 @@ private fun KeyRow(
     latestRef: String,
     popupKey: KeyDef?,
     keyHeight: androidx.compose.ui.unit.Dp,
+    compact: Boolean,
     onKeyDown: (KeyDef, Int, Int, Offset) -> Unit,
     onKeyTap: (KeyDef) -> Unit,
     onAltHover: (Int) -> Unit,
@@ -176,7 +182,7 @@ private fun KeyRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         keys.forEachIndexed { index, key ->
             KeyCap(
@@ -185,6 +191,7 @@ private fun KeyRow(
                 active = popupKey?.id == key.id,
                 modifier = Modifier.weight(1f),
                 keyHeight = keyHeight,
+                compact = compact,
                 onTap = { onKeyTap(key) },
                 onLongPress = { origin -> onKeyDown(key, index, keys.size, origin) },
                 onSlide = { dx ->
@@ -208,23 +215,25 @@ private fun KeyCap(
     active: Boolean,
     modifier: Modifier,
     keyHeight: androidx.compose.ui.unit.Dp,
+    compact: Boolean,
     onTap: () -> Unit,
     onLongPress: (Offset) -> Unit,
     onSlide: (Float) -> Unit,
     onReleaseAfterLongPress: (Int) -> Unit,
 ) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val bg = when (key.kind) {
-        KeyKind.EQ -> palette.accent
-        KeyKind.OP -> palette.accentBg
-        KeyKind.NUM -> palette.elevated
-        else -> palette.surface
+        KeyKind.EQ -> tokens.actionBg
+        KeyKind.OP -> tokens.operatorBg
+        KeyKind.NUM -> tokens.digitBg
+        else -> tokens.functionBg
     }
     val fg = when (key.kind) {
-        KeyKind.EQ -> palette.onAccent
-        KeyKind.OP -> palette.accent
-        KeyKind.NUM -> palette.textPrimary
-        else -> palette.textSecondary
+        KeyKind.EQ -> tokens.actionText
+        KeyKind.OP -> tokens.operatorText
+        KeyKind.NUM -> tokens.digitText
+        else -> tokens.functionText
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var hoverIndex by remember { mutableIntStateOf(0) }
@@ -275,20 +284,28 @@ private fun KeyCap(
         if (key.cornerHint != null) {
             Text(
                 text = key.cornerHint,
-                color = if (key.kind == KeyKind.EQ) palette.onAccent else palette.textTertiary,
+                color = if (key.kind == KeyKind.EQ) tokens.actionText else palette.textTertiary,
                 fontSize = 8.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 4.dp),
+                    .padding(top = 1.dp, end = if (compact) 3.dp else 4.dp),
             )
         }
+        val baseSize = if (key.kind == KeyKind.FN) tokens.functionKeySize else tokens.keyboardSize
+        val fitted = if (compact && label.length >= 6) (baseSize.value - 1.5f).coerceAtLeast(9f).sp else baseSize
         Text(
             text = label,
             color = fg,
-            fontSize = if (key.kind == KeyKind.FN) 12.sp else 16.sp,
+            fontSize = fitted,
             fontWeight = if (key.kind == KeyKind.NUM || key.kind == KeyKind.EQ) FontWeight.SemiBold else FontWeight.Medium,
-            fontFamily = if (key.kind == KeyKind.FN) FontFamily.Monospace else FontFamily.SansSerif,
+            fontFamily = tokens.keyboardFont,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.padding(
+                start = if (compact) 2.dp else 4.dp,
+                end = if (key.cornerHint != null) 11.dp else if (compact) 2.dp else 4.dp,
+            ),
         )
     }
 }

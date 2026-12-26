@@ -23,6 +23,8 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             initGp = prefs.getString(KEY_INIT_GP, "") ?: "",
             persistSession = prefs.getBoolean(KEY_PERSIST, true),
             startupFile = prefs.getString(KEY_STARTUP, "") ?: "",
+            lightThemeId = prefs.getString(KEY_LIGHT_THEME, "classic-light") ?: "classic-light",
+            darkThemeId = prefs.getString(KEY_DARK_THEME, "midnight-dark") ?: "midnight-dark",
         )
     }
 
@@ -40,6 +42,8 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             .putString(KEY_INIT_GP, settings.initGp)
             .putBoolean(KEY_PERSIST, settings.persistSession)
             .putString(KEY_STARTUP, settings.startupFile)
+            .putString(KEY_LIGHT_THEME, settings.lightThemeId)
+            .putString(KEY_DARK_THEME, settings.darkThemeId)
             .apply()
     }
 
@@ -57,5 +61,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         private const val KEY_INIT_GP = "init_gp"
         private const val KEY_PERSIST = "persist_session"
         private const val KEY_STARTUP = "startup_file"
+        private const val KEY_LIGHT_THEME = "light_theme_id"
+        private const val KEY_DARK_THEME = "dark_theme_id"
     }
 }

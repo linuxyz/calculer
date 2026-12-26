@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -32,6 +33,7 @@ import local.paricalc.SessionUiState
 import local.paricalc.SessionViewModel
 import local.paricalc.ui.keyboard.MathKeyboard
 import local.paricalc.ui.theme.LocalCalculerPalette
+import local.paricalc.ui.theme.LocalCalculerTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -46,20 +48,22 @@ fun FloatingKeyboardPanel(
     tabId: (KeypadTab) -> String,
 ) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val strings = state.strings
+    val opacity = tokens.landscapeOpacity
     Column(
         modifier = Modifier
             .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
             .width(332.dp)
             .shadow(12.dp, RoundedCornerShape(16.dp))
-            .background(palette.surface.copy(alpha = 0.90f), RoundedCornerShape(16.dp))
+            .background(palette.surface.copy(alpha = opacity), RoundedCornerShape(16.dp))
             .border(1.dp, palette.borderStrong, RoundedCornerShape(16.dp))
             .testTag("floating_keyboard"),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(palette.elevated.copy(alpha = 0.92f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(palette.elevated.copy(alpha = (opacity + 0.04f).coerceAtMost(1f)), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
                         change.consume()
@@ -68,15 +72,17 @@ fun FloatingKeyboardPanel(
                 }
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .testTag("keyboard_drag_handle"),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("════", color = palette.textTertiary, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniChip(strings.dockLeft, "dock_left") { viewModel.setKeyboardDockRight(false) }
-                MiniChip(strings.dockRight, "dock_right") { viewModel.setKeyboardDockRight(true) }
-                MiniChip(strings.collapseKeyboard, "keyboard_collapse") { viewModel.setKeyboardCollapsed(true) }
+            Spacer(Modifier.weight(1f))
+            MiniChip(
+                text = if (state.keyboardDockRight) strings.dockLeft else strings.dockRight,
+                tag = "dock_toggle",
+            ) {
+                viewModel.setKeyboardDockRight(!state.keyboardDockRight)
             }
+            MiniChip(strings.collapseKeyboard, "keyboard_collapse") { viewModel.setKeyboardCollapsed(true) }
         }
         Row(
             modifier = Modifier
@@ -108,6 +114,7 @@ fun FloatingKeyboardPanel(
                 onInsert = viewModel::insertToken,
                 onOpenHelp = viewModel::openHelp,
                 keyHeight = 36.dp,
+                compact = true,
             )
         }
     }

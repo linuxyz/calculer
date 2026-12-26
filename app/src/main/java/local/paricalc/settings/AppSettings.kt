@@ -17,6 +17,8 @@ data class AppSettings(
     val initGp: String = "",
     val persistSession: Boolean = true,
     val startupFile: String = "",
+    val lightThemeId: String = "classic-light",
+    val darkThemeId: String = "midnight-dark",
 ) {
     val languageCode: String
         get() = when {
