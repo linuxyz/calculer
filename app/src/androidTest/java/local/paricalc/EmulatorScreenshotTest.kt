@@ -4,8 +4,9 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,7 +16,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -166,17 +166,39 @@ class EmulatorScreenshotTest {
     }
 
     private fun assertTopBarClearsStatusBar() {
-        val root = composeRule.onNodeWithTag("calculer_root").getBoundsInRoot()
-        val topBar = composeRule.onNodeWithTag("top_bar").getBoundsInRoot()
-        assertTrue("Top bar should sit below the status bar inset", topBar.top > root.top)
+        composeRule.waitForIdle()
+        val activity = composeRule.activity
+        val decor = activity.window.decorView
+        val insets = ViewCompat.getRootWindowInsets(decor)
+        val statusTop = insets?.getInsets(
+            WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
+        )?.top ?: 0
+        val topBarTop = composeRule.onNodeWithTag("top_bar").fetchSemanticsNode().boundsInWindow.top
+        assertTrue(
+            "Top bar should sit below the status bar/cutout: topBarTop=$topBarTop statusTop=$statusTop",
+            topBarTop + 1f >= statusTop,
+        )
     }
 
     private fun assertKeypadSitsAboveNavBar() {
-        val root = composeRule.onNodeWithTag("calculer_root").getBoundsInRoot()
-        val keyboard = composeRule.onNodeWithTag("math_keyboard").getBoundsInRoot()
-        val gap = root.bottom - keyboard.bottom
-        assertTrue("Keypad should remain above the navigation bar, gap=$gap", gap >= 0.dp)
-        assertTrue("Keypad should sit flush above the nav inset without an extra blank row, gap=$gap", gap < 72.dp)
+        composeRule.waitForIdle()
+        val activity = composeRule.activity
+        val decor = activity.window.decorView
+        val insets = ViewCompat.getRootWindowInsets(decor)
+        val navBottom = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        val keyboardBottom = composeRule.onNodeWithTag("math_keyboard").fetchSemanticsNode().boundsInWindow.bottom
+        val windowBottom = decor.height.toFloat()
+        val contentBottom = (windowBottom - navBottom).coerceAtLeast(0f)
+        assertTrue(
+            "Keypad should remain above the navigation bar: keyboardBottom=$keyboardBottom contentBottom=$contentBottom navBottom=$navBottom",
+            keyboardBottom <= contentBottom + 2f,
+        )
+        val extra = contentBottom - keyboardBottom
+        val maxExtra = 72f * activity.resources.displayMetrics.density
+        assertTrue(
+            "Keypad should sit flush above the nav inset without an extra blank row: extra=$extra maxExtra=$maxExtra",
+            extra <= maxExtra,
+        )
     }
 
     private fun evaluate(expression: String, expectedCards: Int) {
