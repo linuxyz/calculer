@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -25,11 +24,13 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("gp_input").performTextInput("2 + 2")
+        composeRule.onNodeWithTag("gp_input").performClick()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
         composeRule.onNodeWithTag("evaluate_button").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
-            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
         composeRule.onNodeWithTag("result_text").assertIsDisplayed()
 
@@ -63,8 +64,9 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("key_k32").performClick() // 2
         composeRule.onNodeWithTag("key_k44").performClick() // =
         composeRule.waitUntil(timeoutMillis = 15_000) {
-            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
     }
 }

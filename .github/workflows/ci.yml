@@ -152,10 +152,11 @@ jobs:
           target: aosp_atd
           arch: x86_64
           force-avd-creation: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1080x1920
           disable-animations: true
           script: |
             set +e
+            adb shell wm size || true
             ./gradlew connectedDebugAndroidTest --stacktrace
             status=$?
             mkdir -p emulator-screenshots

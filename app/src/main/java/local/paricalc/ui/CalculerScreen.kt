@@ -91,7 +91,9 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                 }
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(392.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     MathKeyboard(
@@ -170,7 +172,7 @@ private fun HistoryTape(state: SessionUiState, viewModel: SessionViewModel, modi
     val palette = LocalCalculerPalette.current
     val listState = rememberLazyListState()
     LaunchedEffect(state.history.size) {
-        if (state.history.isNotEmpty()) listState.animateScrollToItem(state.history.lastIndex)
+        if (state.history.isNotEmpty()) listState.scrollToItem(state.history.lastIndex)
     }
     LazyColumn(
         state = listState,

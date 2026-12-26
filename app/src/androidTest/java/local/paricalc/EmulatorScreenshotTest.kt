@@ -28,6 +28,7 @@ class EmulatorScreenshotTest {
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
