@@ -67,19 +67,22 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     modifier = Modifier.clickable { viewModel.closeDocs() }.testTag("docs_close"),
                 )
             }
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                DocPill(strings.docsNew, "docs_new") { viewModel.newDocument() }
-                DocPill(strings.docsSave, "docs_save") { viewModel.saveDocument() }
-                DocPill(strings.docsSaveAs, "docs_save_as") { viewModel.saveDocument(state.currentDocName) }
-                DocPill(strings.docsDelete, "docs_delete") { viewModel.deleteDocument() }
-                DocPill(strings.docsRun, "docs_run", active = true) { viewModel.runDocumentInSession() }
-                DocPill(strings.docsInsert, "docs_insert") { viewModel.insertDocumentIntoInput() }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DocPill(strings.docsNew, "docs_new") { viewModel.newDocument() }
+                    DocPill(strings.docsSave, "docs_save") { viewModel.saveDocument() }
+                    DocPill(strings.docsSaveAs, "docs_save_as") { viewModel.saveDocument(state.currentDocName) }
+                    DocPill(strings.docsDelete, "docs_delete") { viewModel.deleteDocument() }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DocPill(strings.docsRun, "docs_run", active = true) { viewModel.runDocumentInSession() }
+                    DocPill(strings.docsInsert, "docs_insert") { viewModel.insertDocumentIntoInput() }
+                }
             }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(

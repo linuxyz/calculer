@@ -60,9 +60,15 @@ class EmulatorScreenshotTest {
 
         composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("landscape_display").fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("landscape_display").fetchSemanticsNodes().isNotEmpty()
         }
+        if (composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isEmpty()) {
+            composeRule.onNodeWithTag("keyboard_toggle_pill").performClick()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("04_landscape_floating_keyboard.png")
 
@@ -74,6 +80,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("docs_button").performClick()
         composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("docs_bundled_01_fermat_and_mersenne.gp").performClick()
+        composeRule.onNodeWithTag("docs_insert").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("05_document_manager.png")
         composeRule.onNodeWithTag("docs_close").performClick()

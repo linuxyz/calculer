@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
+import android.view.InputDevice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,8 +78,9 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(state.keypadTab).coerceAtLeast(0), pageCount = { tabs.size })
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val hardwareKeyboard = configuration.keyboard != Configuration.KEYBOARD_NOKEYS &&
-        configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+    val hardwareKeyboard = remember(configuration.keyboard, configuration.hardKeyboardHidden) {
+        hasPhysicalAlphabeticKeyboard()
+    }
     var kbOffsetX by remember { mutableFloatStateOf(0f) }
     var kbOffsetY by remember { mutableFloatStateOf(0f) }
 
@@ -791,6 +793,15 @@ private fun Pill(text: String, active: Boolean, tag: String, danger: Boolean = f
             .padding(horizontal = 9.dp, vertical = 4.dp)
             .testTag(tag),
     )
+}
+
+private fun hasPhysicalAlphabeticKeyboard(): Boolean {
+    return InputDevice.getDeviceIds().any { id ->
+        val device = InputDevice.getDevice(id) ?: return@any false
+        !device.isVirtual &&
+            device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
+            device.supportsSource(InputDevice.SOURCE_KEYBOARD)
+    }
 }
 
 private fun tabId(tab: KeypadTab): String = when (tab) {
