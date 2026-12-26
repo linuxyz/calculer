@@ -19,3 +19,7 @@ app/src/main/assets/pari/*
 !app/src/main/assets/pari/elldata/**
 build/pari-android/
 build/pari-host/
+*.jks
+*.p12
+*.keystore
+keystore.properties

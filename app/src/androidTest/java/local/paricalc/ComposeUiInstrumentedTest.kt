@@ -21,9 +21,12 @@ class ComposeUiInstrumentedTest {
     @Test
     fun portraitUiEvaluatesHighlightsZoomHelpAndSettings() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
+        composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
+        composeRule.onNodeWithTag("gp_input").performClick()
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
 
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")

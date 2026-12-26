@@ -5,9 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -29,6 +32,26 @@ class EmulatorScreenshotTest {
     fun capturePhase2PhoneScreenshots() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
+        composeRule.onNodeWithText("Calculer").assertIsDisplayed()
+        assertTopBarClearsStatusBar()
+        assertKeypadSitsAboveNavBar()
+
+        composeRule.onNodeWithTag("tab_matrix").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_m1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_m1").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_nt").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
@@ -51,6 +74,7 @@ class EmulatorScreenshotTest {
         val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_scrim").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_in").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_out").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_fit").assertIsDisplayed()
@@ -106,6 +130,8 @@ class EmulatorScreenshotTest {
 
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_about").performScrollTo()
+        composeRule.onNodeWithTag("settings_about").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("07_settings.png")
 
@@ -143,6 +169,42 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("09_dark_theme_applied.png")
+    }
+
+    private fun assertTopBarClearsStatusBar() {
+        composeRule.waitForIdle()
+        val activity = composeRule.activity
+        val decor = activity.window.decorView
+        val insets = ViewCompat.getRootWindowInsets(decor)
+        val statusTop = insets?.getInsets(
+            WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
+        )?.top ?: 0
+        val topBarTop = composeRule.onNodeWithTag("top_bar").fetchSemanticsNode().boundsInWindow.top
+        assertTrue(
+            "Top bar should sit below the status bar/cutout: topBarTop=$topBarTop statusTop=$statusTop",
+            topBarTop + 1f >= statusTop,
+        )
+    }
+
+    private fun assertKeypadSitsAboveNavBar() {
+        composeRule.waitForIdle()
+        val activity = composeRule.activity
+        val decor = activity.window.decorView
+        val insets = ViewCompat.getRootWindowInsets(decor)
+        val navBottom = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        val keyboardBottom = composeRule.onNodeWithTag("math_keyboard").fetchSemanticsNode().boundsInWindow.bottom
+        val windowBottom = decor.height.toFloat()
+        val contentBottom = (windowBottom - navBottom).coerceAtLeast(0f)
+        assertTrue(
+            "Keypad should remain above the navigation bar: keyboardBottom=$keyboardBottom contentBottom=$contentBottom navBottom=$navBottom",
+            keyboardBottom <= contentBottom + 2f,
+        )
+        val extra = contentBottom - keyboardBottom
+        val maxExtra = 72f * activity.resources.displayMetrics.density
+        assertTrue(
+            "Keypad should sit flush above the nav inset without an extra blank row: extra=$extra maxExtra=$maxExtra",
+            extra <= maxExtra,
+        )
     }
 
     private fun evaluate(expression: String, expectedCards: Int) {

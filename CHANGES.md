@@ -1,5 +1,16 @@
 # Changes
 
+## Android 17 phone polish and signed release
+
+- Edge-to-edge layout now pads the calculator, Settings, Theme Editor, Help, zoom, and `.gp` Document Manager with safe drawing insets, and status/navigation bar icons follow the active Light or Dark theme.
+- The calculator input field keeps cursor placement, selection, and math-keypad insertion while the system IME stays hidden until `abc` text mode is on.
+- The four keypad categories snap to a fully aligned page, with equal-width tabs and matching page height.
+- Result zoom overlays use an opaque card and a high-opacity backdrop.
+- The launcher uses a Calculer adaptive icon with a monochrome Material You layer and density fallbacks.
+- Release builds run R8/ProGuard, and CI can sign `assembleRelease` from environment secrets without committing a keystore.
+- The launcher name and in-app brand are `Calculer`. Settings keep a factual GPL-3.0 PARI library attribution.
+- The hint line under the calculator input bar is removed in portrait and landscape so the result tape has more vertical space.
+
 ## Phone-first audit
 
 - PARI evaluation, initialization, precision/stack changes, and `.gp` scripts stay on a dedicated background engine thread; Stop sets `PARI_SIGINT_pending` and interrupts the worker so a long `for` loop returns `Interrupted` and later `2+2` still works.
