@@ -9,6 +9,7 @@
 - The launcher uses a Calculer adaptive icon with a monochrome Material You layer and density fallbacks.
 - Release builds run R8/ProGuard, and CI can sign `assembleRelease` from environment secrets without committing a keystore.
 - The launcher name and in-app brand are `Calculer`. Settings keep a factual GPL-3.0 PARI library attribution.
+- The hint line under the calculator input bar is removed in portrait and landscape so the result tape has more vertical space.
 
 ## Phone-first audit
 

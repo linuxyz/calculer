@@ -463,9 +463,12 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
             )
             Pill(text = "=", active = !state.running, tag = "evaluate_button", onClick = { if (!state.running) viewModel.evaluate() })
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(state.strings.tapCardHint, color = palette.textTertiary, fontSize = 11.sp, fontFamily = tokens.inputFont)
-            state.contextFunction?.let { fn ->
+        state.contextFunction?.let { fn ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Pill(text = "? $fn", active = true, tag = "context_help_pill", onClick = { viewModel.openHelp(fn) })
             }
         }
