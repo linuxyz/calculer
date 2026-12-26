@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -83,12 +84,16 @@ fun CalculerScreen(viewModel: SessionViewModel) {
             if (state.settingsOpen) {
                 SettingsPanel(state, viewModel)
             } else {
-                HistoryTape(state, viewModel, Modifier.weight(1f))
+                HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 96.dp))
                 InputBar(state, viewModel)
                 FunctionTabs(state, viewModel, tabs) { tab ->
                     viewModel.setKeypadTab(tab)
                 }
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                    verticalAlignment = Alignment.Top,
+                ) {
                     MathKeyboard(
                         tab = tabId(tabs[it]),
                         latestRef = state.latest?.ref ?: "%",

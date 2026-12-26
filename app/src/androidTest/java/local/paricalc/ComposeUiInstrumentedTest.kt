@@ -28,7 +28,7 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("gp_input").performTextInput("2 + 2")
         composeRule.onNodeWithTag("evaluate_button").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
-            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("latest_ref").assertIsDisplayed()
         composeRule.onNodeWithTag("result_text").assertIsDisplayed()
