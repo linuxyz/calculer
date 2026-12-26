@@ -1,0 +1,688 @@
+package local.paricalc.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import local.paricalc.HistoryCard
+import local.paricalc.KeypadTab
+import local.paricalc.SessionUiState
+import local.paricalc.SessionViewModel
+import local.paricalc.UserMode
+import local.paricalc.examples.GpExample
+import local.paricalc.settings.AngleUnit
+import local.paricalc.settings.ThemeMode
+import local.paricalc.ui.keyboard.MathKeyboard
+import local.paricalc.ui.theme.LocalCalculerPalette
+
+@Composable
+fun CalculerScreen(viewModel: SessionViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val palette = LocalCalculerPalette.current
+    val tabs = listOf(KeypadTab.BASIC, KeypadTab.NT, KeypadTab.ALGEBRA, KeypadTab.MATRIX)
+    val pagerState = rememberPagerState(initialPage = tabs.indexOf(state.keypadTab).coerceAtLeast(0), pageCount = { tabs.size })
+
+    LaunchedEffect(pagerState.currentPage) {
+        viewModel.setKeypadTab(tabs[pagerState.currentPage])
+    }
+    LaunchedEffect(state.keypadTab) {
+        val index = tabs.indexOf(state.keypadTab)
+        if (index >= 0 && pagerState.currentPage != index) {
+            pagerState.animateScrollToPage(index)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.bg)
+            .testTag("calculer_root"),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(state, viewModel)
+            if (state.settingsOpen) {
+                SettingsPanel(state, viewModel)
+            } else {
+                HistoryTape(state, viewModel, Modifier.weight(1f))
+                InputBar(state, viewModel)
+                FunctionTabs(state, viewModel, tabs) { tab ->
+                    viewModel.setKeypadTab(tab)
+                }
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) {
+                    MathKeyboard(
+                        tab = tabId(tabs[it]),
+                        latestRef = state.latest?.ref ?: "%",
+                        strings = state.strings,
+                        language = state.settings.languageCode,
+                        examples = state.examples,
+                        alpha = state.alphaKeyboard,
+                        haptic = state.settings.haptic,
+                        onInsert = viewModel::insertToken,
+                        onOpenHelp = viewModel::openHelp,
+                    )
+                }
+            }
+        }
+
+        state.expandedId?.let { id ->
+            state.history.find { it.id == id }?.let { card ->
+                ZoomOverlay(card, state, viewModel)
+            }
+        }
+        if (state.helpOpen) {
+            HelpOverlay(state, viewModel)
+        }
+        if (state.docsPlaceholderOpen) {
+            PlaceholderOverlay(state.strings.phase2Docs, "docs_placeholder") { viewModel.toggleDocsPlaceholder() }
+        }
+    }
+}
+
+@Composable
+private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val strings = state.strings
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("top_bar"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Pill(
+            text = if (state.userMode == UserMode.BASIC) strings.modeCalc else strings.modePro,
+            active = true,
+            tag = "mode_toggle",
+            onClick = viewModel::toggleMode,
+        )
+        Text(
+            text = "\\p ${state.precision}",
+            color = palette.accent,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            modifier = Modifier.testTag("precision_indicator"),
+        )
+        Spacer(Modifier.weight(1f))
+        Pill(
+            text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
+            active = state.exactMode,
+            tag = "exact_toggle",
+            onClick = viewModel::toggleExact,
+        )
+        if (state.running) {
+            Pill(text = strings.stopBtn, active = true, tag = "stop_button", danger = true, onClick = viewModel::stop)
+        }
+        Pill(text = "?", active = state.helpOpen, tag = "help_button", onClick = { viewModel.openHelp() })
+        Pill(text = "⚙", active = state.settingsOpen, tag = "settings_button", onClick = viewModel::openSettings)
+    }
+}
+
+@Composable
+private fun HistoryTape(state: SessionUiState, viewModel: SessionViewModel, modifier: Modifier) {
+    val palette = LocalCalculerPalette.current
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.history.size) {
+        if (state.history.isNotEmpty()) listState.animateScrollToItem(state.history.lastIndex)
+    }
+    LazyColumn(
+        state = listState,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("history_list"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (state.history.isEmpty()) {
+            item {
+                Text(state.strings.emptyTape, color = palette.textSecondary, modifier = Modifier.testTag("empty_tape"))
+            }
+        }
+        items(state.history, key = { "${it.id}-${it.input}" }) { card ->
+            ResultCard(card, state, viewModel)
+        }
+    }
+}
+
+@Composable
+private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val latest = state.latest?.id == card.id
+    val grid = card.result.matrixGrid()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(12.dp))
+            .clickable { viewModel.insertHistoryRef(card) }
+            .padding(10.dp)
+            .testTag("history_card"),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (state.userMode == UserMode.PRO) {
+                Text(
+                    "${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
+                    color = palette.textTertiary,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.testTag("pro_meta"),
+                )
+            }
+            Text(
+                text = state.strings.expandBtn,
+                color = palette.accent,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clickable { viewModel.expand(card) }
+                    .testTag("expand_card"),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ResultBadge(card.ref, latest, state.strings.currentPrefix)
+            if (grid != null && state.exactMode) {
+                MatrixView(grid, large = false)
+            } else {
+                val text = when {
+                    !card.result.ok -> card.result.displayText()
+                    !state.exactMode -> card.result.approx.ifBlank { card.result.displayText() }
+                    state.userMode == UserMode.PRO -> card.result.raw.ifBlank { card.result.displayText() }
+                    else -> card.result.pretty.ifBlank { card.result.displayText() }
+                }
+                Text(
+                    text = text,
+                    color = if (card.result.ok) palette.textPrimary else palette.danger,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState())
+                        .testTag("result_text"),
+                )
+            }
+        }
+        if (card.input.startsWith("ploth") || card.result.raw.startsWith("[") && card.input.contains("ploth")) {
+            Text(state.strings.phase2Plot, color = palette.textTertiary, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ResultBadge(ref: String, latest: Boolean, currentPrefix: String) {
+    val palette = LocalCalculerPalette.current
+    Text(
+        text = if (latest) "$currentPrefix $ref" else ref,
+        color = if (latest) palette.accent else palette.textSecondary,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        modifier = Modifier
+            .background(if (latest) palette.accentBg else palette.elevated, RoundedCornerShape(6.dp))
+            .border(1.dp, if (latest) palette.accent else palette.borderDefault, RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .testTag(if (latest) "latest_ref" else "history_ref"),
+    )
+}
+
+@Composable
+fun MatrixView(grid: List<List<String>>, large: Boolean) {
+    val palette = LocalCalculerPalette.current
+    Row(
+        modifier = Modifier
+            .horizontalScroll(rememberScrollState())
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .testTag("matrix_view"),
+    ) {
+        Text("[", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = if (large) 16.sp else 12.sp)
+        Column {
+            grid.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(if (large) 16.dp else 10.dp)) {
+                    row.forEach { cell ->
+                        Text(
+                            cell,
+                            color = palette.textPrimary,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (large) 16.sp else 12.sp,
+                            modifier = Modifier.widthIn(min = if (large) 56.dp else 32.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Text("]", color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = if (large) 16.sp else 12.sp)
+    }
+}
+
+@Composable
+private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.elevated)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${state.nextRef} =", color = palette.textTertiary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+            Spacer(Modifier.width(8.dp))
+            BasicTextField(
+                value = state.input,
+                onValueChange = viewModel::onInputValueChange,
+                textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                cursorBrush = SolidColor(palette.accent),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 28.dp, max = 88.dp)
+                    .testTag("gp_input"),
+            )
+            Pill(text = "=", active = true, tag = "evaluate_button", onClick = { viewModel.evaluate() })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(state.strings.tapCardHint, color = palette.textTertiary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            state.contextFunction?.let { fn ->
+                Pill(text = "? $fn", active = true, tag = "context_help_pill", onClick = { viewModel.openHelp(fn) })
+            }
+        }
+        if (state.status.isNotBlank()) {
+            Text(state.status, color = palette.danger, modifier = Modifier.testTag("status_text"))
+        }
+    }
+}
+
+@Composable
+private fun FunctionTabs(state: SessionUiState, viewModel: SessionViewModel, tabs: List<KeypadTab>, onTab: (KeypadTab) -> Unit) {
+    val palette = LocalCalculerPalette.current
+    val labels = mapOf(
+        KeypadTab.BASIC to state.strings.tabBasic,
+        KeypadTab.NT to state.strings.tabNt,
+        KeypadTab.ALGEBRA to state.strings.tabAlgebra,
+        KeypadTab.MATRIX to state.strings.tabMatrix,
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        tabs.forEach { tab ->
+            Pill(text = labels.getValue(tab), active = state.keypadTab == tab, tag = "tab_${tab.name.lowercase()}", onClick = { onTab(tab) })
+        }
+    }
+}
+
+@Composable
+private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.scrim)
+            .clickable { viewModel.closeExpand() }
+            .testTag("zoom_scrim"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .fillMaxHeight(0.80f)
+                .background(palette.elevated, RoundedCornerShape(18.dp))
+                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(18.dp))
+                .clickable(enabled = false) {}
+                .testTag("zoom_overlay"),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface)
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ResultBadge(card.ref, state.latest?.id == card.id, state.strings.currentPrefix)
+                Text(card.input, color = palette.textSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                Pill(text = state.strings.closeBtn, active = false, tag = "zoom_close", onClick = viewModel::closeExpand)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(palette.bg)
+                    .verticalScroll(rememberScrollState())
+                    .horizontalScroll(rememberScrollState())
+                    .padding(14.dp),
+            ) {
+                val grid = card.result.matrixGrid()
+                if (grid != null) {
+                    MatrixView(grid, large = true)
+                } else {
+                    Text(
+                        text = card.result.pretty.ifBlank { card.result.displayText() },
+                        color = palette.textPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "GP: ${card.result.raw} · ${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
+                    color = palette.textTertiary,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                )
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface)
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Pill(text = state.strings.copyBtn, active = false, tag = "zoom_copy", onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(card.ref, card.result.displayText()))
+                })
+                Spacer(Modifier.width(8.dp))
+                Pill(text = "${state.strings.insertRef} ${card.ref}", active = true, tag = "zoom_insert", onClick = {
+                    viewModel.insertHistoryRef(card)
+                    viewModel.closeExpand()
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val pack = state.examples
+    val language = state.settings.languageCode
+    val results = pack?.search(state.helpQuery, state.helpCategory, language).orEmpty()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.scrim)
+            .clickable { viewModel.closeHelp() }
+            .testTag("help_scrim"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .fillMaxHeight(0.80f)
+                .background(palette.elevated, RoundedCornerShape(18.dp))
+                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(18.dp))
+                .clickable(enabled = false) {}
+                .testTag("help_overlay"),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(palette.surface).padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(state.strings.helpTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold)
+                Pill(state.strings.closeBtn, false, "help_close", onClick = viewModel::closeHelp)
+            }
+            Column(Modifier.background(palette.bg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicTextField(
+                    value = state.helpQuery,
+                    onValueChange = viewModel::setHelpQuery,
+                    textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface, RoundedCornerShape(8.dp))
+                        .padding(8.dp)
+                        .testTag("help_search"),
+                    decorationBox = { inner ->
+                        if (state.helpQuery.isEmpty()) {
+                            Text(state.strings.helpSearchPh, color = palette.textTertiary, fontSize = 12.sp)
+                        }
+                        inner()
+                    },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    Pill(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
+                    pack?.categories?.forEach { category ->
+                        Pill(
+                            category.label.forLanguage(language),
+                            state.helpCategory == category.id,
+                            "help_cat_${category.id}",
+                        ) { viewModel.setHelpCategory(category.id) }
+                    }
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).background(palette.bg).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(results, key = { it.id }) { example ->
+                    HelpExampleCard(example, language, state.strings.tryBtn, state.strings.insertAndRun) {
+                        viewModel.insertAndRun(example)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String, runBtn: String, onRun: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(10.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+            .padding(10.dp)
+            .testTag("help_example_${example.id}"),
+    ) {
+        Text(example.signature, color = palette.accent, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(example.title.forLanguage(language), color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(example.description.forLanguage(language), color = palette.textSecondary, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(example.code.replace('\n', ' '), color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Pill(runBtn.ifBlank { tryBtn }, true, "help_run_${example.id}", onClick = onRun)
+        }
+    }
+}
+
+@Composable
+private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val s = state.settings
+    val strings = state.strings
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.bg)
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+            .testTag("settings_panel"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(strings.settingsTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Pill(strings.backBtn, true, "settings_back", onClick = viewModel::closeSettings)
+        }
+        SettingsGroup(strings.secAppearance) {
+            SettingRow(strings.lblTheme) {
+                Pill("System", s.theme == ThemeMode.SYSTEM, "theme_system") { viewModel.setTheme(ThemeMode.SYSTEM) }
+                Pill("Dark", s.theme == ThemeMode.DARK, "theme_dark") { viewModel.setTheme(ThemeMode.DARK) }
+                Pill("Light", s.theme == ThemeMode.LIGHT, "theme_light") { viewModel.setTheme(ThemeMode.LIGHT) }
+            }
+            SettingRow(strings.lblLang) {
+                Pill("简中", s.language.startsWith("zh"), "lang_zh") { viewModel.updateSettings { it.copy(language = "zh-CN") } }
+                Pill("EN", s.language == "en", "lang_en") { viewModel.updateSettings { it.copy(language = "en") } }
+                Pill("FR", s.language == "fr", "lang_fr") { viewModel.updateSettings { it.copy(language = "fr") } }
+            }
+        }
+        SettingsGroup(strings.secEngine) {
+            SettingRow(strings.lblPrecision) {
+                listOf(19, 38, 100, 500).forEach { digits ->
+                    Pill("$digits", s.precision == digits, "precision_$digits") { viewModel.updateSettings { it.copy(precision = digits) } }
+                }
+            }
+            SettingRow(strings.lblStack) {
+                listOf(64, 256, 512).forEach { mb ->
+                    Pill("${mb}M", s.parisizeMaxMb == mb, "stack_$mb") { viewModel.updateSettings { it.copy(parisizeMaxMb = mb) } }
+                }
+            }
+            SettingRow(strings.lblAngle) {
+                Pill("RAD", s.angleUnit == AngleUnit.RAD, "angle_rad") { viewModel.updateSettings { it.copy(angleUnit = AngleUnit.RAD) } }
+                Pill("DEG", s.angleUnit == AngleUnit.DEG, "angle_deg") { viewModel.updateSettings { it.copy(angleUnit = AngleUnit.DEG) } }
+            }
+        }
+        SettingsGroup(strings.secKeyboard) {
+            ToggleRow(strings.lblHaptic, s.haptic, "toggle_haptic") { viewModel.updateSettings { it.copy(haptic = !it.haptic) } }
+            ToggleRow(strings.lblAutoPair, s.autoPair, "toggle_autopair") { viewModel.updateSettings { it.copy(autoPair = !it.autoPair) } }
+            ToggleRow(strings.lblBtHide, s.bluetoothAutoHide, "toggle_bt") { viewModel.updateSettings { it.copy(bluetoothAutoHide = !it.bluetoothAutoHide) } }
+        }
+        SettingsGroup(strings.secSession) {
+            ToggleRow(strings.lblInitGp, s.loadInitGp, "toggle_initgp") { viewModel.updateSettings { it.copy(loadInitGp = !it.loadInitGp) } }
+            BasicTextField(
+                value = s.initGp,
+                onValueChange = { text -> viewModel.updateSettings { it.copy(initGp = text) } },
+                textStyle = TextStyle(color = palette.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .background(palette.elevated, RoundedCornerShape(8.dp))
+                    .padding(8.dp)
+                    .testTag("init_gp_editor"),
+            )
+            ToggleRow(strings.lblPersist, s.persistSession, "toggle_persist") { viewModel.updateSettings { it.copy(persistSession = !it.persistSession) } }
+            SettingRow(strings.lblStartupDoc) {
+                Pill(strings.startupBlank, s.startupFile.isBlank(), "startup_blank") { viewModel.updateSettings { it.copy(startupFile = "") } }
+                state.examples?.scripts?.take(2)?.forEach { script ->
+                    Pill(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {
+                        viewModel.updateSettings { it.copy(startupFile = script.file) }
+                    }
+                }
+            }
+            Pill(strings.resetSession, false, "reset_button", onClick = viewModel::reset)
+            Text("PARI/GP · \\p=${s.precision} · stack=${s.parisizeMaxMb}MB", color = palette.textTertiary, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            Text(strings.phase2Landscape, color = palette.textTertiary, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        content()
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, content: @Composable () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = palette.textPrimary, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) { content() }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = palette.textPrimary, fontSize = 12.sp)
+        Pill(if (on) "On" else "Off", on, tag, onClick = onClick)
+    }
+}
+
+@Composable
+private fun PlaceholderOverlay(text: String, tag: String, onClose: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    Box(Modifier.fillMaxSize().background(palette.scrim).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        Text(text, color = palette.textPrimary, modifier = Modifier.background(palette.elevated, RoundedCornerShape(12.dp)).padding(16.dp).testTag(tag))
+    }
+}
+
+@Composable
+private fun Pill(text: String, active: Boolean, tag: String, danger: Boolean = false, onClick: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    val bg = when {
+        danger -> palette.danger
+        active -> palette.accent
+        else -> palette.surface
+    }
+    val fg = when {
+        danger -> palette.onAccent
+        active -> palette.onAccent
+        else -> palette.textSecondary
+    }
+    Text(
+        text = text,
+        color = fg,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .background(bg, RoundedCornerShape(999.dp))
+            .border(1.dp, if (active || danger) bg else palette.borderSubtle, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+            .testTag(tag),
+    )
+}
+
+private fun tabId(tab: KeypadTab): String = when (tab) {
+    KeypadTab.BASIC -> "basic"
+    KeypadTab.NT -> "nt"
+    KeypadTab.ALGEBRA -> "algebra"
+    KeypadTab.MATRIX -> "matrix"
+}

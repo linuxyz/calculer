@@ -3,6 +3,7 @@
 #include <pari/pari.h>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <csignal>
 #include <cstring>
@@ -14,13 +15,147 @@
 
 namespace {
 
-constexpr size_t kParisize = 32 * 1024 * 1024;
+constexpr size_t kDefaultParisize = 64 * 1024 * 1024;
 constexpr ulong kMaxprime = 500000;
+constexpr long kDefaultPrecision = 38;
 
 void append_text(std::string& dest, const char* text) {
     if (text != nullptr) {
         dest.append(text);
     }
+}
+
+std::string gen_to_string(GEN z) {
+    if (z == nullptr) {
+        return "";
+    }
+    char* s = GENtostr(z);
+    if (s == nullptr) {
+        return "";
+    }
+    std::string out(s);
+    pari_free(s);
+    return out;
+}
+
+const char* pari_type_name(long t) {
+    switch (t) {
+        case t_INT: return "t_INT";
+        case t_REAL: return "t_REAL";
+        case t_INTMOD: return "t_INTMOD";
+        case t_FRAC: return "t_FRAC";
+        case t_FFELT: return "t_FFELT";
+        case t_COMPLEX: return "t_COMPLEX";
+        case t_PADIC: return "t_PADIC";
+        case t_QUAD: return "t_QUAD";
+        case t_POLMOD: return "t_POLMOD";
+        case t_POL: return "t_POL";
+        case t_SER: return "t_SER";
+        case t_RFRAC: return "t_RFRAC";
+        case t_QFB: return "t_QFB";
+        case t_VEC: return "t_VEC";
+        case t_COL: return "t_COL";
+        case t_MAT: return "t_MAT";
+        case t_LIST: return "t_LIST";
+        case t_STR: return "t_STR";
+        case t_VECSMALL: return "t_VECSMALL";
+        case t_CLOSURE: return "t_CLOSURE";
+        case t_ERROR: return "t_ERROR";
+        case t_INFINITY: return "t_INFINITY";
+        default: return "t_GEN";
+    }
+}
+
+std::vector<std::string> split_statements(const std::string& expr) {
+    std::vector<std::string> parts;
+    std::string current;
+    int depth = 0;
+    bool in_string = false;
+    for (size_t i = 0; i < expr.size(); ++i) {
+        char c = expr[i];
+        if (c == '"' && (i == 0 || expr[i - 1] != '\\')) {
+            in_string = !in_string;
+            current.push_back(c);
+            continue;
+        }
+        if (!in_string) {
+            if (c == '\\' && i + 1 < expr.size() && expr[i + 1] == '\\') {
+                while (i < expr.size() && expr[i] != '\n') {
+                    ++i;
+                }
+                if (i < expr.size()) {
+                    current.push_back('\n');
+                }
+                continue;
+            }
+            if (c == '(' || c == '[' || c == '{') {
+                depth += 1;
+            } else if (c == ')' || c == ']' || c == '}') {
+                depth -= 1;
+            } else if ((c == ';' || c == '\n') && depth == 0) {
+                if (!current.empty()) {
+                    parts.push_back(current);
+                    current.clear();
+                }
+                continue;
+            }
+        }
+        current.push_back(c);
+    }
+    if (!current.empty()) {
+        parts.push_back(current);
+    }
+    std::vector<std::string> cleaned;
+    for (auto& part : parts) {
+        size_t begin = 0;
+        while (begin < part.size() && (part[begin] == ' ' || part[begin] == '\t' || part[begin] == '\r')) {
+            ++begin;
+        }
+        size_t end = part.size();
+        while (end > begin && (part[end - 1] == ' ' || part[end - 1] == '\t' || part[end - 1] == '\r')) {
+            --end;
+        }
+        if (end > begin) {
+            cleaned.push_back(part.substr(begin, end - begin));
+        }
+    }
+    return cleaned;
+}
+
+void fill_matrix(GEN z, PariEvalResult& result) {
+    long t = typ(z);
+    if (t == t_MAT) {
+        long cols = lg(z) - 1;
+        long rows = cols > 0 ? nbrows(z) : 0;
+        result.matrix_rows = static_cast<int>(rows);
+        result.matrix_cols = static_cast<int>(cols);
+        result.matrix_cells.reserve(static_cast<size_t>(rows * cols));
+        for (long i = 1; i <= rows; ++i) {
+            for (long j = 1; j <= cols; ++j) {
+                result.matrix_cells.push_back(gen_to_string(gcoeff(z, i, j)));
+            }
+        }
+        return;
+    }
+    if (t == t_COL) {
+        long rows = lg(z) - 1;
+        result.matrix_rows = static_cast<int>(rows);
+        result.matrix_cols = 1;
+        for (long i = 1; i <= rows; ++i) {
+            result.matrix_cells.push_back(gen_to_string(gel(z, i)));
+        }
+    }
+}
+
+std::string approx_string(GEN z) {
+    pari_CATCH(CATCH_ALL) {
+        return gen_to_string(z);
+    } pari_TRY {
+        GEN copy = gcopy(z);
+        GEN converted = gmul(copy, real_1(ndec2prec(getrealprecision())));
+        return gen_to_string(converted);
+    } pari_ENDCATCH;
+    return gen_to_string(z);
 }
 
 }  // namespace
@@ -35,13 +170,18 @@ struct PariEngine::Impl {
     std::atomic<bool> interrupt_requested{false};
     std::atomic<bool> evaluating{false};
 
-    enum class Job { None, Eval, Reset, Quit };
+    enum class Job { None, Eval, Reset, Configure, Quit };
     Job job = Job::None;
     std::string pending_expr;
     PariEvalResult pending_result;
     bool job_done = false;
     bool initialized = false;
     std::string version_text = "PARI/GP";
+
+    long requested_precision = kDefaultPrecision;
+    size_t requested_parisize = kDefaultParisize;
+    std::string requested_datadir;
+    long current_precision = kDefaultPrecision;
 
     std::string captured;
 
@@ -88,9 +228,20 @@ struct PariEngine::Impl {
         os_signal(SIGINT, &Impl::on_signal);
     }
 
+    void apply_defaults() {
+        std::string prec = std::to_string(requested_precision);
+        sd_realprecision(prec.c_str(), d_SILENT);
+        current_precision = requested_precision;
+        sd_output("0", d_SILENT);  // raw format, matches expected_gp
+        if (!requested_datadir.empty()) {
+            sd_datadir(requested_datadir.c_str(), d_SILENT);
+        }
+    }
+
     void init_pari() {
-        pari_init_opts(kParisize, kMaxprime, INIT_DFTm);
+        pari_init_opts(requested_parisize, kMaxprime, INIT_DFTm);
         install_callbacks();
+        apply_defaults();
         initialized = true;
         GEN v = pari_version();
         if (typ(v) == t_VEC && lg(v) >= 4) {
@@ -98,11 +249,7 @@ struct PariEngine::Impl {
                            std::to_string(itos(gel(v, 2))) + "." +
                            std::to_string(itos(gel(v, 3)));
         } else {
-            char* s = GENtostr(v);
-            if (s != nullptr) {
-                version_text = std::string("PARI/GP ") + s;
-                pari_free(s);
-            }
+            version_text = "PARI/GP " + gen_to_string(v);
         }
     }
 
@@ -120,10 +267,18 @@ struct PariEngine::Impl {
         interrupt_requested.store(false);
         PARI_SIGINT_pending = 0;
         evaluating.store(true);
+        auto started = std::chrono::steady_clock::now();
+
+        auto finish_timing = [&]() {
+            auto ended = std::chrono::steady_clock::now();
+            result.elapsed_ms = std::chrono::duration<double, std::milli>(ended - started).count();
+        };
 
         if (expr.empty()) {
             result.ok = true;
             result.history_index = static_cast<long>(pari_nb_hist());
+            finish_timing();
+            evaluating.store(false);
             return result;
         }
 
@@ -141,27 +296,40 @@ struct PariEngine::Impl {
             result.history_index = static_cast<long>(pari_nb_hist());
             set_avma(pari_mainstack->top);
         } pari_TRY {
-            GEN z = gp_read_str(expr.c_str());
+            std::vector<std::string> statements = split_statements(expr);
+            GEN z = gnil;
+            if (statements.empty()) {
+                z = gp_read_str(expr.c_str());
+            } else {
+                for (const auto& statement : statements) {
+                    z = gp_read_str(statement.c_str());
+                }
+            }
             pari_add_hist(z, 0, 0);
             result.history_index = static_cast<long>(pari_nb_hist());
             if (z != gnil) {
-                char* s = GENtostr(z);
-                if (s != nullptr) {
-                    if (!captured.empty() && captured.back() != '\n') {
-                        captured.push_back('\n');
-                    }
-                    captured.append("%");
-                    captured.append(std::to_string(result.history_index));
-                    captured.append(" = ");
-                    captured.append(s);
-                    pari_free(s);
+                sd_output("0", d_SILENT);
+                result.raw = gen_to_string(z);
+                result.type_name = pari_type_name(typ(z));
+                fill_matrix(z, result);
+                result.approx = approx_string(z);
+                sd_output("1", d_SILENT);
+                result.pretty = gen_to_string(z);
+                sd_output("0", d_SILENT);
+                if (!captured.empty() && captured.back() != '\n') {
+                    captured.push_back('\n');
                 }
+                captured.append("%");
+                captured.append(std::to_string(result.history_index));
+                captured.append(" = ");
+                captured.append(result.raw);
             }
             result.ok = true;
             result.output = captured;
             set_avma(pari_mainstack->top);
         } pari_ENDCATCH;
 
+        finish_timing();
         evaluating.store(false);
         return result;
     }
@@ -197,6 +365,11 @@ struct PariEngine::Impl {
                 init_pari();
                 result.ok = true;
                 result.output = "PARI/GP session reset";
+            } else if (current == Job::Configure) {
+                if (initialized) {
+                    apply_defaults();
+                }
+                result.ok = true;
             }
 
             lock.lock();
@@ -278,4 +451,40 @@ void PariEngine::reset() {
 
 std::string PariEngine::version() const {
     return impl_->version_text;
+}
+
+void PariEngine::set_precision(long digits) {
+    start();
+    {
+        std::lock_guard<std::mutex> lock(impl_->mu);
+        impl_->requested_precision = digits < 16 ? 16 : digits;
+    }
+    impl_->submit(Impl::Job::Configure, "");
+}
+
+void PariEngine::set_parisize_max(long bytes) {
+    start();
+    bool needs_reset = false;
+    {
+        std::lock_guard<std::mutex> lock(impl_->mu);
+        size_t next = bytes > 0 ? static_cast<size_t>(bytes) : kDefaultParisize;
+        needs_reset = next != impl_->requested_parisize;
+        impl_->requested_parisize = next;
+    }
+    if (needs_reset) {
+        reset();
+    }
+}
+
+void PariEngine::set_data_dir(const std::string& path) {
+    start();
+    {
+        std::lock_guard<std::mutex> lock(impl_->mu);
+        impl_->requested_datadir = path;
+    }
+    impl_->submit(Impl::Job::Configure, "");
+}
+
+long PariEngine::precision() const {
+    return impl_->current_precision;
 }

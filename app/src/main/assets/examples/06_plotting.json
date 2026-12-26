@@ -1,0 +1,198 @@
+{
+  "category": "plotting",
+  "label": {
+    "zh": "绘图",
+    "en": "Plotting",
+    "fr": "Tracés"
+  },
+  "examples": [
+    {
+      "id": "plot-sinc",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr, X goes from a to b in high resolution. Returns a vector for the bounding box.",
+      "level": "basic",
+      "tags": [
+        "plot",
+        "curve"
+      ],
+      "title": {
+        "zh": "曲线 sin(x)/x",
+        "en": "Curve sin(x)/x",
+        "fr": "Courbe sin(x)/x"
+      },
+      "description": {
+        "zh": "在 [-20, 20] 上绘制 sinc。ploth 的返回值是包围盒 [xmin, xmax, ymin, ymax]，不是图像本身。x = 0 处 PARI 能处理可去奇点。",
+        "en": "Plot sinc on [-20, 20]. ploth returns the bounding box [xmin, xmax, ymin, ymax], not the picture itself. PARI handles the removable singularity at x = 0.",
+        "fr": "Tracer sinc sur [-20, 20]. ploth renvoie la boîte englobante [xmin, xmax, ymin, ymax], pas l'image elle-même. PARI traite la singularité éliminable en x = 0."
+      },
+      "code": "ploth(x = -20, 20, sin(x)/x)",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "x_range": [
+        -20,
+        20
+      ],
+      "plot_flag": 0,
+      "expected_gp": "[-20.000000000000000000,20.000000000000000000,-0.21722027956753578448,0.9999332011384002294]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 22.2
+      },
+      "expected_bbox": [
+        -20.0,
+        20.0,
+        -0.21722027956753578,
+        0.9999332011384002
+      ]
+    },
+    {
+      "id": "plot-circle",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr. Binary digits of flag mean: 1=Parametric.",
+      "level": "basic",
+      "tags": [
+        "plot",
+        "parametric"
+      ],
+      "title": {
+        "zh": "参数圆",
+        "en": "Parametric circle",
+        "fr": "Cercle paramétrique"
+      },
+      "description": {
+        "zh": "flag = 1 表示参数曲线。表达式是 [cos(t), sin(t)]，t 从 0 到 2*Pi。",
+        "en": "flag = 1 means a parametric curve. The expression is [cos(t), sin(t)], with t from 0 to 2*Pi.",
+        "fr": "flag = 1 signifie une courbe paramétrique. L'expression est [cos(t), sin(t)], t allant de 0 à 2*Pi."
+      },
+      "code": "ploth(t = 0, 2*Pi, [cos(t), sin(t)], 1)",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "x_range": [
+        0,
+        6.283185307179586
+      ],
+      "plot_flag": 1,
+      "expected_gp": "[-0.9999978038281271964,1.0000000000000000000,-0.9999994509568810308,0.9999994509568810308]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 23.8
+      },
+      "expected_bbox": [
+        -0.9999978038281272,
+        1.0,
+        -0.999999450956881,
+        0.999999450956881
+      ]
+    },
+    {
+      "id": "plot-multi",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): plot of expression expr. A vector expression draws several curves.",
+      "level": "basic",
+      "tags": [
+        "plot",
+        "multi-curve"
+      ],
+      "title": {
+        "zh": "同时绘制多条曲线",
+        "en": "Several curves at once",
+        "fr": "Plusieurs courbes à la fois"
+      },
+      "description": {
+        "zh": "表达式 [sin(x), cos(x)] 在同一坐标系中绘制正弦和余弦。",
+        "en": "The expression [sin(x), cos(x)] draws sine and cosine on the same axes.",
+        "fr": "L'expression [sin(x), cos(x)] trace le sinus et le cosinus sur les mêmes axes."
+      },
+      "code": "ploth(x = -2*Pi, 2*Pi, [sin(x), cos(x)])",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "x_range": [
+        -6.283185307179586,
+        6.283185307179586
+      ],
+      "plot_flag": 0,
+      "expected_gp": "[-6.283185307179586232,6.283185307179586232,-0.9999987638285974256,1.0000000000000000000]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 23.3
+      },
+      "expected_bbox": [
+        -6.283185307179586,
+        6.283185307179586,
+        -0.9999987638285974,
+        1.0
+      ]
+    },
+    {
+      "id": "plot-points",
+      "function": "ploth",
+      "signature": "ploth(X=a,b,expr,{flag=0},{n=0}): Binary digits of flag mean 64=no_Lines, 128=Points_too.",
+      "level": "pro",
+      "tags": [
+        "plot",
+        "flags"
+      ],
+      "title": {
+        "zh": "点与折线标志",
+        "en": "Point and line flags",
+        "fr": "Options points et lignes"
+      },
+      "description": {
+        "zh": "flag = 64 + 128 同时要求不连线并画出点。返回值仍是包围盒。",
+        "en": "flag = 64 + 128 asks for no joining lines and for points to be drawn. The return value is still the bounding box.",
+        "fr": "flag = 64 + 128 demande de ne pas relier les points et de les dessiner. La valeur renvoyée reste la boîte englobante."
+      },
+      "code": "ploth(x = -2*Pi, 2*Pi, sin(x), 64+128)",
+      "validation": {
+        "mode": "bbox",
+        "tol": 1e-06
+      },
+      "is_matrix": false,
+      "is_plot": true,
+      "x_range": [
+        -6.283185307179586,
+        6.283185307179586
+      ],
+      "plot_flag": 192,
+      "expected_gp": "[-6.283185307179586232,6.283185307179586232,-0.9999987638285974256,0.9999987638285974256]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 21.1
+      },
+      "expected_bbox": [
+        -6.283185307179586,
+        6.283185307179586,
+        -0.9999987638285974,
+        0.9999987638285974
+      ]
+    }
+  ]
+}

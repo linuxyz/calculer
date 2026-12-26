@@ -9,6 +9,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import local.paricalc.pari.EvalResult
 import local.paricalc.pari.PariSession
+import local.paricalc.settings.AppSettings
+import local.paricalc.settings.InMemorySettingsStore
+import local.paricalc.settings.ThemeMode
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,23 +36,24 @@ class PariViewModelTest {
     @Test
     fun evaluateAppendsHistoryAndClearsInput() = runTest(dispatcher) {
         val session = FakePariSession()
-        val viewModel = PariViewModel(session, dispatcher)
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
         viewModel.onInputChange("2 + 2")
         viewModel.evaluate()
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals("", state.input)
+        assertEquals("", state.input.text)
         assertFalse(state.running)
         assertEquals(1, state.history.size)
         assertEquals("2 + 2", state.history[0].input)
-        assertEquals("%1 = 4", state.history[0].result.displayText())
+        assertEquals("%1", state.history[0].ref)
+        assertEquals("4", state.history[0].result.displayText())
     }
 
     @Test
     fun evaluateRecordsErrorsWithoutCrashing() = runTest(dispatcher) {
         val session = FakePariSession()
-        val viewModel = PariViewModel(session, dispatcher)
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
         viewModel.onInputChange("1/0")
         viewModel.evaluate()
         advanceUntilIdle()
@@ -63,7 +67,7 @@ class PariViewModelTest {
     @Test
     fun resetClearsHistory() = runTest(dispatcher) {
         val session = FakePariSession()
-        val viewModel = PariViewModel(session, dispatcher)
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
         viewModel.onInputChange("3*7")
         viewModel.evaluate()
         advanceUntilIdle()
@@ -78,19 +82,53 @@ class PariViewModelTest {
     @Test
     fun emptyInputIsIgnored() = runTest(dispatcher) {
         val session = FakePariSession()
-        val viewModel = PariViewModel(session, dispatcher)
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
         viewModel.onInputChange("   ")
         viewModel.evaluate()
         advanceUntilIdle()
         assertTrue(viewModel.state.value.history.isEmpty())
         assertEquals(0, session.evaluateCalls)
     }
+
+    @Test
+    fun modeSwitchKeepsHistory() = runTest(dispatcher) {
+        val session = FakePariSession()
+        val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
+        viewModel.onInputChange("2+2")
+        viewModel.evaluate()
+        advanceUntilIdle()
+        viewModel.toggleMode()
+        assertEquals(UserMode.PRO, viewModel.state.value.userMode)
+        assertEquals(1, viewModel.state.value.history.size)
+        assertEquals("%1", viewModel.state.value.history[0].ref)
+    }
+
+    @Test
+    fun settingsPersistThemeAndPrecision() {
+        val store = InMemorySettingsStore()
+        val viewModel = SessionViewModel(FakePariSession(), settingsStore = store, ioDispatcher = dispatcher)
+        viewModel.setTheme(ThemeMode.LIGHT)
+        viewModel.updateSettings { it.copy(precision = 100, language = "en") }
+        assertEquals(ThemeMode.LIGHT, store.load().theme)
+        assertEquals(100, store.load().precision)
+        assertEquals("en", store.load().language)
+        assertEquals(AppSettings(theme = ThemeMode.LIGHT, language = "en", precision = 100), store.load())
+    }
+
+    @Test
+    fun autoPairInsertsClosingParen() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.insertToken("factor(")
+        assertEquals("factor()", viewModel.state.value.input.text)
+        assertEquals(7, viewModel.state.value.input.selection.start)
+    }
 }
 
-private class FakePariSession : PariSession {
+internal class FakePariSession : PariSession {
     var evaluateCalls = 0
     var resetCalled = false
     private var history = 0L
+    var precisionValue = 38
 
     override fun version(): String = "PARI/GP 2.19.1"
 
@@ -117,6 +155,10 @@ private class FakePariSession : PariSession {
                 historyIndex = history,
                 output = "%$history = $value",
                 error = null,
+                typeName = "t_INT",
+                raw = value,
+                pretty = value,
+                approx = value,
             )
         }
     }
@@ -127,4 +169,10 @@ private class FakePariSession : PariSession {
         resetCalled = true
         history = 0
     }
+
+    override fun setPrecision(digits: Int) {
+        precisionValue = digits
+    }
+
+    override fun precision(): Int = precisionValue
 }

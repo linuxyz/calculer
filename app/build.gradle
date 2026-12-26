@@ -78,9 +78,20 @@ tasks.register('buildPari', Exec) {
     outputs.dir(pariRoot)
 }
 
+tasks.register('copyPariData', Copy) {
+    group = 'build'
+    description = 'Copy PARI data packages (elldata, etc.) into APK assets'
+    dependsOn('buildPari')
+    from(file('src/main/cpp/third_party/pari/x86_64/share/pari'))
+    from(file('src/main/cpp/third_party/pari/arm64-v8a/share/pari'))
+    into(file('src/main/assets/pari'))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 tasks.configureEach { task ->
-    if (task.name.startsWith('configureCMake') || task.name.startsWith('buildCMake') || task.name == 'preBuild') {
+    if (task.name.startsWith('configureCMake') || task.name.startsWith('buildCMake') || task.name == 'preBuild' || task.name.startsWith('merge') && task.name.endsWith('Assets')) {
         task.dependsOn('buildPari')
+        task.dependsOn('copyPariData')
     }
 }
 
@@ -96,6 +107,7 @@ dependencies {
     implementation libs.androidx.compose.ui.graphics
     implementation libs.androidx.compose.ui.tooling.preview
     implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.foundation
     debugImplementation libs.androidx.compose.ui.tooling
     debugImplementation libs.androidx.compose.ui.test.manifest
 

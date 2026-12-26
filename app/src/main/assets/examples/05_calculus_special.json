@@ -1,0 +1,328 @@
+{
+  "category": "calculus_special",
+  "label": {
+    "zh": "微积分与特殊函数",
+    "en": "Calculus and special functions",
+    "fr": "Calcul et fonctions spéciales"
+  },
+  "examples": [
+    {
+      "id": "calc-deriv",
+      "function": "deriv",
+      "signature": "deriv(x,{v}): derivative of x with respect to v, or to the main variable of x if v is omitted.",
+      "level": "basic",
+      "tags": [
+        "derivative",
+        "polynomial"
+      ],
+      "title": {
+        "zh": "多项式求导",
+        "en": "Derivative of a polynomial",
+        "fr": "Dérivée d'un polynôme"
+      },
+      "description": {
+        "zh": "x^4 - 3x + 1 的导数是 4x^3 - 3。注意：对多项式变量直接写 sin(x) 会得到幂级数，而不是符号函数。",
+        "en": "The derivative of x^4 - 3x + 1 is 4x^3 - 3. Note: sin(x) applied to the polynomial variable x produces a power series, not a symbolic function.",
+        "fr": "La dérivée de x^4 - 3x + 1 est 4x^3 - 3. Remarque : sin(x) appliqué à la variable polynomiale x produit une série entière, pas une fonction symbolique."
+      },
+      "code": "deriv(x^4 - 3*x + 1)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "4*x^3-3",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.2
+      }
+    },
+    {
+      "id": "calc-intnum",
+      "function": "intnum",
+      "signature": "intnum(X=a,b,expr,{tab}): numerical integration of expr from a to b with respect to X.",
+      "level": "basic",
+      "tags": [
+        "integral"
+      ],
+      "title": {
+        "zh": "数值积分",
+        "en": "Numerical integration",
+        "fr": "Intégration numérique"
+      },
+      "description": {
+        "zh": "∫_0^1 4/(1 + x^2) dx = Pi。",
+        "en": "∫_0^1 4/(1 + x^2) dx = Pi.",
+        "fr": "∫_0^1 4/(1 + x^2) dx = Pi."
+      },
+      "code": "intnum(x = 0, 1, 4/(1 + x^2))",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "3.1415926535897932384626433832795028842",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.1
+      }
+    },
+    {
+      "id": "calc-sum",
+      "function": "sum",
+      "signature": "sum(X=a,b,expr,{x=0}): x plus the sum (X goes from a to b) of expression expr.",
+      "level": "basic",
+      "tags": [
+        "sum"
+      ],
+      "title": {
+        "zh": "有限求和",
+        "en": "Finite sum",
+        "fr": "Somme finie"
+      },
+      "description": {
+        "zh": "1^2 + ... + 10^2 = 385。",
+        "en": "1^2 + ... + 10^2 = 385.",
+        "fr": "1^2 + ... + 10^2 = 385."
+      },
+      "code": "sum(k = 1, 10, k^2)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "385",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 20.9
+      }
+    },
+    {
+      "id": "calc-prod",
+      "function": "prod",
+      "signature": "prod(X=a,b,expr,{x=1}): x times the product (X runs from a to b) of expression.",
+      "level": "basic",
+      "tags": [
+        "product"
+      ],
+      "title": {
+        "zh": "有限乘积",
+        "en": "Finite product",
+        "fr": "Produit fini"
+      },
+      "description": {
+        "zh": "10! = 3628800。",
+        "en": "10! = 3628800.",
+        "fr": "10! = 3628800."
+      },
+      "code": "prod(k = 1, 10, k)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "3628800",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 23.0
+      }
+    },
+    {
+      "id": "calc-sumnum",
+      "function": "sumnum",
+      "signature": "sumnum(n=a,f,{tab}): numerical summation of f(n) from n = a to +infinity using Euler-MacLaurin summation.",
+      "level": "pro",
+      "tags": [
+        "series",
+        "zeta"
+      ],
+      "title": {
+        "zh": "无穷级数求和",
+        "en": "Numerical summation of a series",
+        "fr": "Somme numérique d'une série"
+      },
+      "description": {
+        "zh": "sumnum 计算 Σ_{n≥1} 1/n^2 = Pi^2/6。",
+        "en": "sumnum computes Σ_{n≥1} 1/n^2 = Pi^2/6.",
+        "fr": "sumnum calcule Σ_{n≥1} 1/n^2 = Pi^2/6."
+      },
+      "code": "sumnum(n = 1, 1/n^2)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1.6449340668482264364724151666460251892",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 20.1
+      }
+    },
+    {
+      "id": "calc-zeta",
+      "function": "zeta",
+      "signature": "zeta(s): Riemann zeta function at s with s a complex or a p-adic number.",
+      "level": "pro",
+      "tags": [
+        "zeta",
+        "special"
+      ],
+      "title": {
+        "zh": "黎曼 zeta 函数",
+        "en": "Riemann zeta function",
+        "fr": "Fonction zêta de Riemann"
+      },
+      "description": {
+        "zh": "zeta(2) = Pi^2/6，zeta(3) 是 Apéry 常数。这里同时给出二者。",
+        "en": "zeta(2) = Pi^2/6, and zeta(3) is Apéry's constant. Both are shown.",
+        "fr": "zeta(2) = Pi^2/6, et zeta(3) est la constante d'Apéry. Les deux sont affichées."
+      },
+      "code": "[zeta(2), zeta(3)]",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "[1.6449340668482264364724151666460251892,1.2020569031595942853997381615114499908]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 25.3
+      }
+    },
+    {
+      "id": "calc-gamma",
+      "function": "gamma",
+      "signature": "gamma(s): gamma function at s, a complex or p-adic number, or a series.",
+      "level": "pro",
+      "tags": [
+        "gamma",
+        "special"
+      ],
+      "title": {
+        "zh": "Gamma 函数",
+        "en": "Gamma function",
+        "fr": "Fonction gamma"
+      },
+      "description": {
+        "zh": "gamma(1/2) = sqrt(Pi)。",
+        "en": "gamma(1/2) = sqrt(Pi).",
+        "fr": "gamma(1/2) = sqrt(Pi)."
+      },
+      "code": "gamma(1/2)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1.7724538509055160272981674833411451828",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 19.8
+      }
+    },
+    {
+      "id": "calc-lambertw",
+      "function": "lambertw",
+      "signature": "lambertw(y,{branch=0}): solution of the implicit equation x*exp(x)=y.",
+      "level": "pro",
+      "tags": [
+        "lambert",
+        "special"
+      ],
+      "title": {
+        "zh": "Lambert W 函数",
+        "en": "Lambert W function",
+        "fr": "Fonction W de Lambert"
+      },
+      "description": {
+        "zh": "lambertw(1) 是满足 W e^W = 1 的主值，即 Omega 常数。",
+        "en": "lambertw(1) is the principal value solving W e^W = 1, the omega constant.",
+        "fr": "lambertw(1) est la valeur principale solution de W e^W = 1, la constante oméga."
+      },
+      "code": "lambertw(1)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "0.56714329040978387299996866221035554976",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 25.3
+      }
+    },
+    {
+      "id": "calc-polylog",
+      "function": "polylog",
+      "signature": "polylog(m,x,{flag=0}): m-th polylogarithm of x.",
+      "level": "pro",
+      "tags": [
+        "polylog",
+        "special"
+      ],
+      "title": {
+        "zh": "多重对数",
+        "en": "Polylogarithm",
+        "fr": "Polylogarithme"
+      },
+      "description": {
+        "zh": "polylog(2, 1/2) 是二重对数在 1/2 处的值。",
+        "en": "polylog(2, 1/2) is the dilogarithm at 1/2.",
+        "fr": "polylog(2, 1/2) est le dilogarithme en 1/2."
+      },
+      "code": "polylog(2, 1/2)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-30
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "0.58224052646501250590265632015968010874",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.0
+      }
+    }
+  ]
+}

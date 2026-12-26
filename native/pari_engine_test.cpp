@@ -41,6 +41,11 @@ int main() {
     expect(factor.ok, "factor(2^64 + 1) succeeds");
     expect(contains(factor.output, "274177") && contains(factor.output, "67280421310721"),
            "factorization contains known factors, got: " + factor.output);
+    expect(factor.type_name == "t_MAT", "factor returns t_MAT, got: " + factor.type_name);
+    expect(factor.matrix_rows == 2 && factor.matrix_cols == 2, "factor matrix is 2x2");
+
+    PariEvalResult seq = engine.evaluate("E = 2; E + 3");
+    expect(seq.ok && contains(seq.raw, "5"), "sequence evaluation uses last value, got: " + seq.raw);
 
     PariEvalResult hist = engine.evaluate("%1 + 1");
     expect(hist.ok, "%1 + 1 succeeds");

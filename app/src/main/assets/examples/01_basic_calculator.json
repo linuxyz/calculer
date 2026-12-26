@@ -1,0 +1,265 @@
+{
+  "category": "basic_calculator",
+  "label": {
+    "zh": "基础计算",
+    "en": "Basic calculator",
+    "fr": "Calculatrice de base"
+  },
+  "examples": [
+    {
+      "id": "basic-fraction",
+      "function": "+",
+      "signature": "x + y: sum of x and y.",
+      "level": "basic",
+      "tags": [
+        "fraction",
+        "exact"
+      ],
+      "title": {
+        "zh": "精确分数加法",
+        "en": "Exact fraction addition",
+        "fr": "Addition exacte de fractions"
+      },
+      "description": {
+        "zh": "1/3 + 1/6 得到精确分数 1/2，不会自动变成小数。",
+        "en": "1/3 + 1/6 is the exact fraction 1/2; GP does not turn it into a decimal.",
+        "fr": "1/3 + 1/6 donne la fraction exacte 1/2 ; GP ne la convertit pas en décimal."
+      },
+      "code": "1/3 + 1/6",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1/2",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 19.5
+      }
+    },
+    {
+      "id": "basic-power",
+      "function": "^",
+      "signature": "x^y: x raised to the power y.",
+      "level": "basic",
+      "tags": [
+        "power",
+        "big-integer"
+      ],
+      "title": {
+        "zh": "大整数幂",
+        "en": "Power and big integers",
+        "fr": "Puissance et grands entiers"
+      },
+      "description": {
+        "zh": "2^100 是精确的 31 位整数。",
+        "en": "2^100 is an exact 31-digit integer.",
+        "fr": "2^100 est un entier exact de 31 chiffres."
+      },
+      "code": "2^100",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1267650600228229401496703205376",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.9
+      }
+    },
+    {
+      "id": "basic-factorial",
+      "function": "!",
+      "signature": "n!: factorial of the integer n.",
+      "level": "basic",
+      "tags": [
+        "factorial",
+        "big-integer"
+      ],
+      "title": {
+        "zh": "阶乘",
+        "en": "Factorial",
+        "fr": "Factorielle"
+      },
+      "description": {
+        "zh": "50! 精确算出，展示大整数。",
+        "en": "50! is computed exactly, showing a big integer.",
+        "fr": "50! est calculé exactement et illustre un grand entier."
+      },
+      "code": "50!",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "30414093201713378043612608166064768844377641568960512000000000000",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 19.3
+      }
+    },
+    {
+      "id": "basic-sqrt",
+      "function": "sqrt",
+      "signature": "sqrt(x): square root of x.",
+      "level": "basic",
+      "tags": [
+        "root",
+        "real"
+      ],
+      "title": {
+        "zh": "平方根",
+        "en": "Square root",
+        "fr": "Racine carrée"
+      },
+      "description": {
+        "zh": "sqrt(2) 按当前精度（默认 38 位有效数字）给出实数近似。",
+        "en": "sqrt(2) is a real approximation to the current precision (38 significant digits by default).",
+        "fr": "sqrt(2) est une approximation réelle à la précision courante (38 chiffres significatifs par défaut)."
+      },
+      "code": "sqrt(2)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-36
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1.4142135623730950488016887242096980786",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.7
+      }
+    },
+    {
+      "id": "basic-trig",
+      "function": "sin",
+      "signature": "sin(x): sine of x.",
+      "level": "basic",
+      "tags": [
+        "trig",
+        "Pi"
+      ],
+      "title": {
+        "zh": "三角值",
+        "en": "Trigonometric value",
+        "fr": "Valeur trigonométrique"
+      },
+      "description": {
+        "zh": "sin(Pi/6) 等于 1/2。参数按弧度。",
+        "en": "sin(Pi/6) equals 1/2. Arguments are in radians.",
+        "fr": "sin(Pi/6) vaut 1/2. Les arguments sont en radians."
+      },
+      "code": "sin(Pi/6)",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-36
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "0.50000000000000000000000000000000000000",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.7
+      }
+    },
+    {
+      "id": "basic-constants",
+      "function": "Pi",
+      "signature": "Pi=Pi(): the constant pi, with current precision.",
+      "level": "basic",
+      "tags": [
+        "constant",
+        "Pi",
+        "Euler",
+        "I"
+      ],
+      "title": {
+        "zh": "常数 Pi、Euler 与 I",
+        "en": "Constants Pi, Euler and I",
+        "fr": "Constantes Pi, Euler et I"
+      },
+      "description": {
+        "zh": "向量同时给出圆周率、欧拉常数，以及虚数单位的平方 I^2 = -1。",
+        "en": "The vector shows pi, Euler's constant, and the square of the imaginary unit, I^2 = -1.",
+        "fr": "Le vecteur donne pi, la constante d'Euler, et le carré de l'unité imaginaire, I^2 = -1."
+      },
+      "code": "[Pi, Euler, I^2]",
+      "validation": {
+        "mode": "numeric_tol",
+        "tol": 1e-36
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "related_functions": [
+        "Euler",
+        "I"
+      ],
+      "expected_gp": "[3.1415926535897932384626433832795028842,0.57721566490153286060651209008240243104,-1]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.6
+      }
+    },
+    {
+      "id": "basic-history",
+      "function": "%",
+      "signature": "%: previous result. %n: result of history entry number n.",
+      "level": "basic",
+      "tags": [
+        "history",
+        "%n"
+      ],
+      "title": {
+        "zh": "用 %n 串联历史结果",
+        "en": "Chain results with %n",
+        "fr": "Enchaîner les résultats avec %n"
+      },
+      "description": {
+        "zh": "每一行是一次独立输入。第一行得到 %1 = 5，第二行 %*10 得到 %2 = 50，第三行 %1+%2 = 55。请在空白会话中依次执行这三行。",
+        "en": "Each line is a separate input. The first gives %1 = 5, the second %*10 gives %2 = 50, and %1+%2 gives 55. Run the three lines in order in a fresh session.",
+        "fr": "Chaque ligne est une saisie séparée. La première donne %1 = 5, la deuxième %*10 donne %2 = 50, puis %1+%2 donne 55. Exécuter les trois lignes dans l'ordre dans une session neuve."
+      },
+      "code": "2+3\n%*10\n%1+%2",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "notes": "History indices are session-relative. The verifier starts a fresh gp process, so the three printed lines are 5, 50 and 55.",
+      "expected_gp": "5\n50\n55",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 19.5
+      }
+    }
+  ]
+}

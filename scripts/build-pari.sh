@@ -96,6 +96,41 @@ already_built() {
   [[ -f "$prefix/lib/libpari.a" && -f "$prefix/include/pari/pari.h" && -f "$prefix/include/pari/paricfg.h" ]]
 }
 
+install_elldata() {
+  local prefix="$1"
+  local dest="$prefix/share/pari/elldata"
+  mkdir -p "$dest"
+  if [[ -f "$dest/ell0" && -f "$dest/ell11" ]]; then
+    log "elldata already present at $dest"
+    return 0
+  fi
+  local vendored="$ROOT_DIR/app/src/main/assets/pari/elldata"
+  if [[ -f "$vendored/ell0" && -f "$vendored/ell11" ]]; then
+    cp "$vendored/ell0" "$vendored/ell11" "$dest/"
+    log "installed vendored elldata into $dest"
+    return 0
+  fi
+  local deb="$PARI_CACHE_DIR/pari-elldata_0.20210301-1_all.deb"
+  local url="https://deb.debian.org/debian/pool/main/p/pari-elldata/pari-elldata_0.20210301-1_all.deb"
+  if [[ ! -f "$deb" ]]; then
+    log "downloading $url"
+    curl -fL --retry 3 --connect-timeout 12 --max-time 180 -o "$deb.partial" "$url"
+    mv "$deb.partial" "$deb"
+  fi
+  local tmp
+  tmp="$(mktemp -d)"
+  (
+    cd "$tmp"
+    ar x "$deb"
+    tar -xf data.tar.*
+    mkdir -p "$dest"
+    gzip -dc usr/share/pari/elldata/ell0.gz > "$dest/ell0"
+    gzip -dc usr/share/pari/elldata/ell11.gz > "$dest/ell11"
+  )
+  rm -rf "$tmp"
+  log "installed elldata subset (conductors 0 and 11) into $dest"
+}
+
 build_one() {
   local abi="$1"
   local host="$2"
@@ -108,6 +143,7 @@ build_one() {
 
   if already_built "$prefix"; then
     log "$abi already present at $prefix"
+    install_elldata "$prefix"
     return 0
   fi
 
@@ -150,8 +186,10 @@ build_one() {
     make -C "${objdir#./}" -j"$JOBS" lib-sta
     make install-nodata
     make install-lib-sta
+    make install-data
   )
 
+  install_elldata "$prefix"
   already_built "$prefix" || die "PARI install for $abi did not produce libpari.a and headers"
   if [[ -f "$prefix/lib/libpari.so" ]]; then
     log "$abi shared library: $prefix/lib/libpari.so"
@@ -166,6 +204,7 @@ build_host() {
 
   if already_built "$prefix"; then
     log "host PARI already present at $prefix"
+    install_elldata "$prefix"
     return 0
   fi
 
@@ -186,7 +225,9 @@ build_host() {
     make -C "${objdir#./}" -j"$JOBS" lib-sta
     make install-nodata
     make install-lib-sta
+    make install-data
   )
+  install_elldata "$prefix"
   already_built "$prefix" || die "host PARI install failed"
 }
 

@@ -5,4 +5,8 @@ interface PariSession {
     fun evaluate(expr: String): EvalResult
     fun interrupt()
     fun reset()
+    fun setPrecision(digits: Int) {}
+    fun setParisizeMax(bytes: Long) {}
+    fun setDataDir(path: String) {}
+    fun precision(): Int = 38
 }

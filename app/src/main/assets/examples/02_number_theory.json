@@ -1,0 +1,364 @@
+{
+  "category": "number_theory",
+  "label": {
+    "zh": "数论",
+    "en": "Number theory",
+    "fr": "Théorie des nombres"
+  },
+  "examples": [
+    {
+      "id": "nt-factor",
+      "function": "factor",
+      "signature": "factor(x,{D}): factorization of x over domain D. If x and D are both integers, return partial factorization, using primes < D.",
+      "level": "basic",
+      "tags": [
+        "factorization"
+      ],
+      "title": {
+        "zh": "整数分解",
+        "en": "Integer factorization",
+        "fr": "Factorisation d'un entier"
+      },
+      "description": {
+        "zh": "factor 返回两列矩阵：素因子与指数。600851475143 = 71×839×1471×6857。",
+        "en": "factor returns a two-column matrix of prime factors and exponents. 600851475143 = 71*839*1471*6857.",
+        "fr": "factor renvoie une matrice à deux colonnes : facteurs premiers et exposants. 600851475143 = 71*839*1471*6857."
+      },
+      "code": "factor(600851475143)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": true,
+      "is_plot": false,
+      "expected_gp": "[71,1;839,1;1471,1;6857,1]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.5
+      }
+    },
+    {
+      "id": "nt-isprime",
+      "function": "isprime",
+      "signature": "isprime(x,{flag=0}): true(1) if x is a (proven) prime number, false(0) if not.",
+      "level": "basic",
+      "tags": [
+        "prime"
+      ],
+      "title": {
+        "zh": "素性判定",
+        "en": "Primality test",
+        "fr": "Test de primalité"
+      },
+      "description": {
+        "zh": "2^31-1 是梅森素数，isprime 返回 1。",
+        "en": "2^31-1 is a Mersenne prime, and isprime returns 1.",
+        "fr": "2^31-1 est un nombre premier de Mersenne, et isprime renvoie 1."
+      },
+      "code": "isprime(2^31-1)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.8
+      }
+    },
+    {
+      "id": "nt-nextprime",
+      "function": "nextprime",
+      "signature": "nextprime(x): smallest pseudoprime >= x.",
+      "level": "basic",
+      "tags": [
+        "prime"
+      ],
+      "title": {
+        "zh": "下一个素数",
+        "en": "Next prime",
+        "fr": "Nombre premier suivant"
+      },
+      "description": {
+        "zh": "不小于 10^12 的最小素数。",
+        "en": "The smallest prime greater than or equal to 10^12.",
+        "fr": "Le plus petit nombre premier supérieur ou égal à 10^12."
+      },
+      "code": "nextprime(10^12)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "1000000000039",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 19.7
+      }
+    },
+    {
+      "id": "nt-gcd",
+      "function": "gcd",
+      "signature": "gcd(x,{y}): greatest common divisor of x and y.",
+      "level": "basic",
+      "tags": [
+        "gcd"
+      ],
+      "title": {
+        "zh": "最大公约数",
+        "en": "Greatest common divisor",
+        "fr": "Plus grand commun diviseur"
+      },
+      "description": {
+        "zh": "gcd(48, 18) = 6。",
+        "en": "gcd(48, 18) = 6.",
+        "fr": "gcd(48, 18) = 6."
+      },
+      "code": "gcd(48, 18)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "6",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.5
+      }
+    },
+    {
+      "id": "nt-gcdext",
+      "function": "gcdext",
+      "signature": "gcdext(x,y): returns [u,v,d] such that d=gcd(x,y) and u*x+v*y=d.",
+      "level": "pro",
+      "tags": [
+        "bezout",
+        "gcd"
+      ],
+      "title": {
+        "zh": "扩展欧几里得",
+        "en": "Extended gcd",
+        "fr": "PGCD étendu"
+      },
+      "description": {
+        "zh": "gcdext(240, 46) 返回 [u, v, d]，满足 u*240 + v*46 = d = gcd。",
+        "en": "gcdext(240, 46) returns [u, v, d] with u*240 + v*46 = d = gcd.",
+        "fr": "gcdext(240, 46) renvoie [u, v, d] avec u*240 + v*46 = d = pgcd."
+      },
+      "code": "gcdext(240, 46)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "[-9,47,2]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 21.0
+      }
+    },
+    {
+      "id": "nt-mod-lift",
+      "function": "Mod",
+      "signature": "Mod(a,b): create 'a modulo b'. lift(x,{v}): lifts elements of Z/nZ to Z.",
+      "level": "basic",
+      "tags": [
+        "modular",
+        "lift"
+      ],
+      "title": {
+        "zh": "同余与提升",
+        "en": "Modular arithmetic and lift",
+        "fr": "Arithmétique modulaire et lift"
+      },
+      "description": {
+        "zh": "Mod(3, 7)^100 在 Z/7Z 中计算，lift 把结果提升回整数代表。",
+        "en": "Mod(3, 7)^100 is computed in Z/7Z, and lift returns the integer representative.",
+        "fr": "Mod(3, 7)^100 est calculé dans Z/7Z, et lift renvoie le représentant entier."
+      },
+      "code": "lift(Mod(3, 7)^100)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "related_functions": [
+        "lift"
+      ],
+      "expected_gp": "4",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.5
+      }
+    },
+    {
+      "id": "nt-chinese",
+      "function": "chinese",
+      "signature": "chinese(x,{y}): x,y being both intmods (or polmods) computes z in the same residue classes as x and y.",
+      "level": "pro",
+      "tags": [
+        "crt",
+        "modular"
+      ],
+      "title": {
+        "zh": "中国剩余定理",
+        "en": "Chinese remainder theorem",
+        "fr": "Théorème des restes chinois"
+      },
+      "description": {
+        "zh": "同时满足 x ≡ 2 (mod 3) 与 x ≡ 3 (mod 5) 的剩余类，结果为 Mod(8, 15)。",
+        "en": "The class satisfying x ≡ 2 (mod 3) and x ≡ 3 (mod 5), namely Mod(8, 15).",
+        "fr": "La classe vérifiant x ≡ 2 (mod 3) et x ≡ 3 (mod 5), soit Mod(8, 15)."
+      },
+      "code": "chinese(Mod(2, 3), Mod(3, 5))",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "Mod(8,15)",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.1
+      }
+    },
+    {
+      "id": "nt-eulerphi",
+      "function": "eulerphi",
+      "signature": "eulerphi(x): Euler's totient function of x.",
+      "level": "basic",
+      "tags": [
+        "totient"
+      ],
+      "title": {
+        "zh": "欧拉函数",
+        "en": "Euler's totient",
+        "fr": "Indicatrice d'Euler"
+      },
+      "description": {
+        "zh": "eulerphi(36) 是小于 36 且与 36 互素的正整数个数。",
+        "en": "eulerphi(36) counts the positive integers below 36 that are coprime to 36.",
+        "fr": "eulerphi(36) compte les entiers positifs inférieurs à 36 et premiers avec 36."
+      },
+      "code": "eulerphi(36)",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "expected_gp": "12",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.3
+      }
+    },
+    {
+      "id": "nt-znorder",
+      "function": "znorder",
+      "signature": "znorder(x,{o}): order of the integermod x in (Z/nZ)*. znprimroot(n): returns a primitive root of n when it exists.",
+      "level": "pro",
+      "tags": [
+        "multiplicative-order",
+        "primitive-root"
+      ],
+      "title": {
+        "zh": "乘法阶与原根",
+        "en": "Multiplicative order and primitive root",
+        "fr": "Ordre multiplicatif et racine primitive"
+      },
+      "description": {
+        "zh": "向量给出 17 的一个原根，以及 3 在 (Z/17Z)* 中的阶。17 是素数，原根的阶为 16。",
+        "en": "The vector gives a primitive root modulo 17, and the order of 3 in (Z/17Z)*. Since 17 is prime, a primitive root has order 16.",
+        "fr": "Le vecteur donne une racine primitive modulo 17, et l'ordre de 3 dans (Z/17Z)*. Comme 17 est premier, une racine primitive est d'ordre 16."
+      },
+      "code": "[znprimroot(17), znorder(Mod(3, 17))]",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "related_functions": [
+        "znprimroot"
+      ],
+      "expected_gp": "[Mod(3,17),16]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 17.6
+      }
+    },
+    {
+      "id": "nt-contfrac",
+      "function": "contfrac",
+      "signature": "contfrac(x,{b},{nmax}): continued fraction expansion of x. bestappr(x,{B}): return a rational approximation to x, whose denominator is limited by B, if present.",
+      "level": "basic",
+      "tags": [
+        "continued-fraction",
+        "approximation"
+      ],
+      "title": {
+        "zh": "连分数与最佳逼近",
+        "en": "Continued fraction and best approximation",
+        "fr": "Fraction continue et meilleure approximation"
+      },
+      "description": {
+        "zh": "前一项是 Pi 的连分数前 8 个部分商，后一项是分母不超过 100 的最佳有理逼近 22/7。",
+        "en": "The first component is the first 8 partial quotients of Pi; the second is the best rational approximation with denominator at most 100, namely 22/7.",
+        "fr": "La première composante donne les 8 premiers quotients partiels de Pi ; la seconde est la meilleure approximation rationnelle de dénominateur au plus 100, soit 22/7."
+      },
+      "code": "[contfrac(Pi, , 8), bestappr(Pi, 100)]",
+      "validation": {
+        "mode": "exact"
+      },
+      "is_matrix": false,
+      "is_plot": false,
+      "related_functions": [
+        "bestappr"
+      ],
+      "expected_gp": "[[3,7,15,1,292,1,2],22/7]",
+      "verified_with_gp": true,
+      "verification": {
+        "gp_version": "2.17.2",
+        "command": "gp -q -f",
+        "realprecision": 38,
+        "output_format": "raw",
+        "elapsed_ms": 18.8
+      }
+    }
+  ]
+}
