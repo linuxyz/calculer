@@ -49,24 +49,25 @@ class EmulatorScreenshotTest {
         assertTopBarClearsStatusBar()
         assertKeypadSitsAboveNavBar()
 
-        composeRule.onNodeWithTag("tab_matrix").performClick()
+        composeRule.onNodeWithTag("tab_matrix").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_m1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_m1").assertIsDisplayed()
         composeRule.onNodeWithTag("key_m23").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_fx").performClick()
+        composeRule.onNodeWithTag("tab_fx").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
+        assertTabsFitLabelWidths("tab_")
         capture("11_fx_keypad.png")
-        composeRule.onNodeWithTag("tab_nt").performClick()
+        composeRule.onNodeWithTag("tab_nt").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_plot").performClick()
+        composeRule.onNodeWithTag("tab_plot").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
         }
@@ -90,7 +91,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("key_catalog").assertIsNotSelected()
         composeRule.onNodeWithTag("keypad_catalog").assertDoesNotExist()
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.onNodeWithTag("tab_basic").performScrollTo().performClick()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
@@ -133,13 +134,14 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
-        composeRule.onNodeWithTag("land_tab_basic").performClick()
+        composeRule.onNodeWithTag("land_tab_basic").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_k41").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_k41").assertIsDisplayed()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
+        assertTabsFitLabelWidths("land_tab_")
         composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("dock_left").fetchSemanticsNodes().isEmpty())
@@ -272,6 +274,16 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("09_dark_theme_applied.png")
+    }
+
+    private fun assertTabsFitLabelWidths(tagPrefix: String) {
+        val minWidth = 48f * composeRule.activity.resources.displayMetrics.density
+        for (category in listOf("fx", "algebra")) {
+            val tab = composeRule.onNodeWithTag("$tagPrefix$category").performScrollTo().assertIsDisplayed()
+            val width = tab.fetchSemanticsNode().boundsInRoot.width
+            assertTrue("$tagPrefix$category should be at least 48 dp wide: $width px", width + 1f >= minWidth)
+        }
+        composeRule.onNodeWithTag("${tagPrefix}fx").performScrollTo()
     }
 
     private fun assertTopBarClearsStatusBar() {

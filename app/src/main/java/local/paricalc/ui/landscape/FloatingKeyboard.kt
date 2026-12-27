@@ -3,6 +3,7 @@ package local.paricalc.ui.landscape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,6 +35,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import local.paricalc.ui.hideSystemIme
+import local.paricalc.ui.KeypadTabMinWidth
+import local.paricalc.ui.label
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -99,21 +106,15 @@ fun FloatingKeyboardPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (tab in tabs) {
                 MiniChip(
-                    text = when (tab) {
-                        KeypadTab.BASIC -> strings.tabBasic
-                        KeypadTab.FX -> "\u0192x"
-                        KeypadTab.NT -> strings.tabNt
-                        KeypadTab.ALGEBRA -> strings.tabAlgebra
-                        KeypadTab.MATRIX -> strings.tabMatrix
-                        KeypadTab.PLOT -> strings.tabPlot
-                    },
+                    text = tab.label(strings),
                     tag = "land_tab_${tab.name.lowercase()}",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.widthIn(min = KeypadTabMinWidth),
                     compactLabel = true,
                 ) {
                     if (state.alphaKeyboard) {
@@ -180,7 +181,7 @@ private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, c
     Text(
         text = text,
         color = palette.textSecondary,
-        fontSize = 10.sp,
+        style = if (compactLabel) MaterialTheme.typography.labelLarge else LocalTextStyle.current.copy(fontSize = 10.sp),
         maxLines = 1,
         modifier = modifier
             .background(palette.surface, RoundedCornerShape(8.dp))

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,7 +19,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -42,7 +39,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import local.paricalc.KeypadTab
+import local.paricalc.i18n.UiStrings
 import local.paricalc.ui.theme.LocalCalculerPalette
+
+internal fun KeypadTab.label(strings: UiStrings): String = when (this) {
+    KeypadTab.BASIC -> strings.tabBasic
+    KeypadTab.FX -> "\u0192x"
+    KeypadTab.NT -> strings.tabNt
+    KeypadTab.ALGEBRA -> strings.tabAlgebra
+    KeypadTab.MATRIX -> strings.tabMatrix
+    KeypadTab.PLOT -> strings.tabPlot
+}
+
+internal val KeypadTabMinWidth = 48.dp
 
 @Composable
 fun CalculerIconButton(
@@ -102,25 +112,13 @@ fun CalculerFilterChip(
     selected: Boolean,
     tag: String,
     modifier: Modifier = Modifier,
-    fitLabel: Boolean = false,
     onClick: () -> Unit,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = {
-            val style = MaterialTheme.typography.labelLarge
-            if (fitLabel) {
-                BasicText(
-                    text = text,
-                    style = style.copy(color = LocalContentColor.current),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            } else {
-                Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
-            }
+            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         },
         modifier = modifier.testTag(tag),
         shape = RoundedCornerShape(8.dp),

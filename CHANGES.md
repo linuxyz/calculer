@@ -14,7 +14,7 @@
 
 ## Math keypad layout
 
-- Fit localized keypad category labels on a single line in portrait and give compact landscape tabs more room for their full labels.
+- Give portrait and landscape category tabs a 48 dp minimum width and a shared label size. Longer translations expand the tabs, and narrow rows scroll horizontally.
 - Enlarged keycap alternative hints and added official PARI/GP signatures and descriptions to offline `?` help while retaining runnable examples.
 - Moved division to Basic's lower right and added `round` in the former division slot. Basic keeps `Mod` as a long-press option on `^`; long-press hints and choices use larger text.
 - Reduced the keypad to five rows and added `ƒx` as a regular category for common scientific functions. Long function-name labels resize to fit.

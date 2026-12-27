@@ -615,29 +615,21 @@ private fun ParameterHintBar(hint: ParameterHint) {
 @Composable
 private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (KeypadTab) -> Unit) {
     val palette = LocalCalculerPalette.current
-    val labels = mapOf(
-        KeypadTab.BASIC to state.strings.tabBasic,
-        KeypadTab.FX to "\u0192x",
-        KeypadTab.NT to state.strings.tabNt,
-        KeypadTab.ALGEBRA to state.strings.tabAlgebra,
-        KeypadTab.MATRIX to state.strings.tabMatrix,
-        KeypadTab.PLOT to state.strings.tabPlot,
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surface)
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag("keypad_tabs"),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (tab in tabs) {
             CalculerFilterChip(
-                text = labels.getValue(tab),
+            text = tab.label(state.strings),
                 selected = state.keypadTab == tab,
                 tag = "tab_${tab.name.lowercase()}",
-                modifier = Modifier.weight(1f),
-                fitLabel = true,
+                modifier = Modifier.widthIn(min = KeypadTabMinWidth),
                 onClick = { onTab(tab) },
             )
         }
