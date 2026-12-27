@@ -608,7 +608,9 @@ class SessionViewModel(
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        val previousStackSize = _state.value.settings.parisizeMaxMb
         val next = transform(_state.value.settings)
+        val stackSizeChanged = next.parisizeMaxMb != previousStackSize
         settingsStore.save(next)
         _state.update {
             it.copy(
@@ -619,7 +621,19 @@ class SessionViewModel(
         }
         viewModelScope.launch(ioDispatcher) {
             applyEngineSettings(next)
-            _state.update { it.copy(precision = session.precision()) }
+            if (stackSizeChanged) {
+                persistHistory?.invoke(emptyList())
+                _state.update {
+                    it.copy(
+                        history = emptyList(),
+                        expandedId = null,
+                        status = "Session reset",
+                        precision = session.precision(),
+                    )
+                }
+            } else {
+                _state.update { it.copy(precision = session.precision()) }
+            }
         }
     }
 
@@ -934,7 +948,7 @@ class SessionViewModel(
         val builder = StringBuilder()
         var i = 0
         while (i < expr.length) {
-            val idx = expr.indexOf(needle, i)
+            val idx = findFunctionCall(expr, needle, i)
             if (idx < 0) {
                 builder.append(expr.substring(i))
                 break
@@ -958,7 +972,7 @@ class SessionViewModel(
         val builder = StringBuilder()
         var i = 0
         while (i < expr.length) {
-            val idx = expr.indexOf(needle, i)
+            val idx = findFunctionCall(expr, needle, i)
             if (idx < 0) {
                 builder.append(expr.substring(i))
                 break
@@ -975,6 +989,14 @@ class SessionViewModel(
             i = end + 1
         }
         return builder.toString()
+    }
+
+    private fun findFunctionCall(expr: String, needle: String, start: Int): Int {
+        var index = expr.indexOf(needle, start)
+        while (index > 0 && (expr[index - 1].isLetterOrDigit() || expr[index - 1] == '_')) {
+            index = expr.indexOf(needle, index + needle.length)
+        }
+        return index
     }
 
     private fun matchingParen(text: String, openIndex: Int): Int {
