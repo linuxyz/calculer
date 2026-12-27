@@ -1,15 +1,19 @@
 package local.paricalc.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,13 +34,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.KeypadTab
@@ -52,7 +59,53 @@ internal fun KeypadTab.label(strings: UiStrings): String = when (this) {
     KeypadTab.PLOT -> strings.tabPlot
 }
 
-internal val KeypadTabMinWidth = 48.dp
+@Composable
+internal fun KeypadCategoryBar(
+    tabs: List<KeypadTab>,
+    strings: UiStrings,
+    selectedTab: KeypadTab,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    onTab: (KeypadTab) -> Unit,
+) {
+    val palette = LocalCalculerPalette.current
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val paddingWeight = with(LocalDensity.current) { 20.dp.toPx() }
+    val shape = RoundedCornerShape(8.dp)
+    val tagPrefix = if (compact) "land_" else ""
+    Row(
+        modifier = modifier.fillMaxWidth().testTag("${tagPrefix}keypad_tabs")
+            .padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (tab in tabs) {
+            val label = tab.label(strings)
+            val labelWidth = measurer.measure(label, style, maxLines = 1).size.width
+            val selected = tab == selectedTab
+            Box(
+                modifier = Modifier.weight(labelWidth + paddingWeight)
+                    .heightIn(min = if (compact) 32.dp else 40.dp)
+                    .clip(shape)
+                    .background(if (selected) colors.primary else palette.surface)
+                    .border(1.dp, if (selected) colors.primary else palette.borderSubtle, shape)
+                    .testTag("${tagPrefix}tab_${tab.name.lowercase()}")
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    color = if (selected) colors.onPrimary else palette.textPrimary,
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun CalculerIconButton(
@@ -233,15 +286,23 @@ fun SettingsOptionRow(
 ) {
     val palette = LocalCalculerPalette.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val labelStyle = MaterialTheme.typography.bodyLarge
-        if (maxWidth < 420.dp || LocalDensity.current.fontScale > 1.1f) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(label, color = palette.textPrimary, style = labelStyle)
-                control()
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, color = palette.textPrimary, style = labelStyle, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        val controlWidth = maxWidth * 0.72f
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                color = palette.textPrimary,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Row(
+                modifier = Modifier.widthIn(max = controlWidth).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 control()
             }
         }

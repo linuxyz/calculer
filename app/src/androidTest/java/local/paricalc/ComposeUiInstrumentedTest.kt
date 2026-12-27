@@ -1,5 +1,9 @@
 package local.paricalc
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -28,6 +32,27 @@ class ComposeUiInstrumentedTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun launcherIconsRenderWithCalculatorDetails() {
+        val activity = composeRule.activity
+        for (resource in listOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher_round)) {
+            val icon = requireNotNull(activity.getDrawable(resource))
+            if (Build.VERSION.SDK_INT >= 26) {
+                assertTrue("Launcher icon should be adaptive", icon is AdaptiveIconDrawable)
+                if (Build.VERSION.SDK_INT >= 33 && icon is AdaptiveIconDrawable) {
+                    assertTrue("Themed launchers need a monochrome layer", icon.monochrome != null)
+                }
+            }
+            val bitmap = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888)
+            icon.setBounds(0, 0, bitmap.width, bitmap.height)
+            icon.draw(Canvas(bitmap))
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            assertTrue("Launcher icon should render its light calculator body", 0xFFF2FFF6.toInt() in pixels)
+            assertTrue("Launcher icon should render its dark display and keys", 0xFF173E36.toInt() in pixels)
+        }
+    }
+
+    @Test
     fun portraitUiEvaluatesHighlightsZoomHelpAndSettings() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
@@ -41,19 +66,19 @@ class ComposeUiInstrumentedTest {
             ?.isVisible(WindowInsetsCompat.Type.ime()) == true
         assertFalse("System IME must stay hidden in math keypad mode", imeVisible)
 
-        composeRule.onNodeWithTag("tab_basic").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_k40").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_k40").performClick()
         composeRule.onNodeWithTag("keypad_tabs").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isEmpty())
-        composeRule.onNodeWithTag("tab_plot").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_plot").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_nt").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_nt").assertIsDisplayed().performClick()
 
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
@@ -138,7 +163,7 @@ class ComposeUiInstrumentedTest {
     }
 
     private fun selectBasicKeypad() {
-        composeRule.onNodeWithTag("tab_basic").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_k32").fetchSemanticsNodes().isNotEmpty()
         }

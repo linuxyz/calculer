@@ -3,7 +3,6 @@ package local.paricalc.ui.landscape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,8 +31,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import local.paricalc.ui.hideSystemIme
-import local.paricalc.ui.KeypadTabMinWidth
-import local.paricalc.ui.label
+import local.paricalc.ui.KeypadCategoryBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -103,27 +98,12 @@ fun FloatingKeyboardPanel(
             }
             MiniChip(strings.collapseKeyboard, "keyboard_collapse") { viewModel.setKeyboardCollapsed(true) }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            for (tab in tabs) {
-                MiniChip(
-                    text = tab.label(strings),
-                    tag = "land_tab_${tab.name.lowercase()}",
-                    modifier = Modifier.widthIn(min = KeypadTabMinWidth),
-                    compactLabel = true,
-                ) {
-                    if (state.alphaKeyboard) {
-                        viewModel.exitAlphaKeyboard()
-                        hideSystemIme(view, keyboardController)
-                    }
-                    viewModel.setKeypadTab(tab)
-                }
+        KeypadCategoryBar(tabs, strings, state.keypadTab, compact = true) { tab ->
+            if (state.alphaKeyboard) {
+                viewModel.exitAlphaKeyboard()
+                hideSystemIme(view, keyboardController)
             }
+            viewModel.setKeypadTab(tab)
         }
         if (!state.alphaKeyboard) {
             HorizontalPager(
@@ -176,18 +156,18 @@ fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
 }
 
 @Composable
-private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, compactLabel: Boolean = false, onClick: () -> Unit) {
+private fun MiniChip(text: String, tag: String, onClick: () -> Unit) {
     val palette = LocalCalculerPalette.current
     Text(
         text = text,
         color = palette.textSecondary,
-        style = if (compactLabel) MaterialTheme.typography.labelLarge else LocalTextStyle.current.copy(fontSize = 10.sp),
+        style = LocalTextStyle.current.copy(fontSize = 10.sp),
         maxLines = 1,
-        modifier = modifier
+        modifier = Modifier
             .background(palette.surface, RoundedCornerShape(8.dp))
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = if (compactLabel) 4.dp else 8.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag(tag),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )

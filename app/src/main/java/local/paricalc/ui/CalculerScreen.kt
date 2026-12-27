@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,6 +47,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,10 +66,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -314,45 +318,48 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
             .fillMaxWidth()
             .background(palette.surface)
             .testTag("top_bar")
-            .padding(end = 14.dp)
-            .horizontalScroll(rememberScrollState())
-            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = strings.appBrand,
-            color = palette.textPrimary,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .padding(start = 4.dp, end = 4.dp)
-                .testTag("app_brand"),
-        )
-        Text(
-            text = "\\p ${state.precision}",
-            color = palette.accent,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            modifier = Modifier.testTag("precision_indicator"),
-        )
-        Spacer(Modifier.weight(1f))
-        CalculerFilterChip(
-            text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
-            selected = state.exactMode,
-            tag = "exact_toggle",
-            onClick = viewModel::toggleExact,
-        )
-        if (state.running) {
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+        ) {
             Text(
-                text = strings.evaluating,
-                color = palette.accent,
-                fontSize = 12.sp,
+                text = strings.appBrand,
+                color = palette.textPrimary,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.testTag("running_indicator"),
+                modifier = Modifier
+                    .padding(start = 4.dp, end = 4.dp)
+                    .testTag("app_brand"),
             )
-            CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
+            Text(
+                text = "\\p ${state.precision}",
+                color = palette.accent,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                modifier = Modifier.testTag("precision_indicator"),
+            )
+            CalculerFilterChip(
+                text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
+                selected = state.exactMode,
+                tag = "exact_toggle",
+                onClick = viewModel::toggleExact,
+            )
+            if (state.running) {
+                Text(
+                    text = strings.evaluating,
+                    color = palette.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("running_indicator"),
+                )
+                CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
+            }
         }
         CalculerIconButton(
             painter = painterResource(R.drawable.ic_description),
@@ -369,7 +376,7 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
             onClick = { viewModel.openHelp() },
         )
         CalculerIconButton(
-            painter = painterResource(R.drawable.ic_settings),
+            painter = painterResource(R.drawable.ic_menu),
             contentDescription = strings.settingsCd,
             tag = "settings_button",
             selected = state.settingsOpen,
@@ -549,16 +556,16 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 value = state.input,
                 onValueChange = viewModel::onInputValueChange,
                 textStyle = TextStyle(color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold),
-                cursorBrush = SolidColor(palette.accent),
-                allowSystemIme = state.alphaKeyboard,
+                cursorBrush = SolidColor(if (state.helpOpen) androidx.compose.ui.graphics.Color.Transparent else palette.accent),
+                allowSystemIme = state.alphaKeyboard && !state.helpOpen,
                 modifier = Modifier.weight(1f),
             )
             CalculerFilledButton("=", "evaluate_button", enabled = !state.running, onClick = { if (!state.running) viewModel.evaluate() })
         }
-        state.parameterHint?.let { hint ->
+        state.parameterHint?.takeUnless { state.helpOpen }?.let { hint ->
             ParameterHintBar(hint)
         }
-        state.contextFunction?.let { fn ->
+        state.contextFunction?.takeUnless { state.helpOpen }?.let { fn ->
             Row(
                 Modifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalArrangement = Arrangement.End,
@@ -615,25 +622,7 @@ private fun ParameterHintBar(hint: ParameterHint) {
 @Composable
 private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (KeypadTab) -> Unit) {
     val palette = LocalCalculerPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.surface)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .testTag("keypad_tabs"),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (tab in tabs) {
-            CalculerFilterChip(
-            text = tab.label(state.strings),
-                selected = state.keypadTab == tab,
-                tag = "tab_${tab.name.lowercase()}",
-                modifier = Modifier.widthIn(min = KeypadTabMinWidth),
-                onClick = { onTab(tab) },
-            )
-        }
-    }
+    KeypadCategoryBar(tabs, state.strings, state.keypadTab, Modifier.background(palette.surface), onTab = onTab)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -790,6 +779,9 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
 @Composable
 private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(Unit) { focusManager.clearFocus(force = true) }
+    val shape = RoundedCornerShape(28.dp)
     val tokens = LocalCalculerTheme.current
     val pack = state.examples
     val language = state.languageCode
@@ -821,33 +813,64 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             modifier = Modifier
                 .fillMaxWidth(0.90f)
                 .fillMaxHeight(0.80f)
-                .background(palette.elevated, RoundedCornerShape(28.dp))
-                .border(1.5.dp, palette.borderStrong, RoundedCornerShape(28.dp))
+                .clip(shape)
+                .background(palette.elevated)
+                .border(1.5.dp, palette.borderStrong, shape)
                 .clickable(enabled = false) {}
                 .testTag("help_overlay"),
         ) {
             Row(
-                Modifier.fillMaxWidth().background(palette.surface).padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().background(palette.surface)
+                    .padding(start = 12.dp, end = 6.dp)
+                    .testTag("help_header"),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(state.strings.helpTitle, color = palette.textPrimary, fontWeight = FontWeight.Bold)
-                CalculerTextButton(state.strings.closeBtn, "help_close", onClick = viewModel::closeHelp)
+                Text(
+                    text = state.strings.helpTitle,
+                    color = palette.textPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).testTag("help_title"),
+                )
+                Box(
+                    modifier = Modifier.width(48.dp).height(36.dp)
+                        .testTag("help_close")
+                        .clickable(role = Role.Button, onClick = viewModel::closeHelp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_close), state.strings.closeBtn, tint = palette.textPrimary)
+                }
             }
-            Column(Modifier.background(tokens.codeBg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.background(tokens.codeBg).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 BasicTextField(
                     value = state.helpQuery,
                     onValueChange = viewModel::setHelpQuery,
+                    singleLine = true,
                     textStyle = TextStyle(color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface, RoundedCornerShape(8.dp))
-                        .padding(8.dp)
-                        .testTag("help_search"),
+                    modifier = Modifier.fillMaxWidth().testTag("help_search"),
                     decorationBox = { inner ->
-                        if (state.helpQuery.isEmpty()) {
-                            Text(state.strings.helpSearchPh, color = palette.textTertiary, fontSize = 12.sp)
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = 28.dp)
+                                .background(palette.surface, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (state.helpQuery.isEmpty()) {
+                                Text(
+                                    state.strings.helpSearchPh,
+                                    color = palette.textTertiary,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
                         }
-                        inner()
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -956,7 +979,6 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
             CalculerFilledButton(strings.themeEditorOpen, "theme_editor_open", onClick = viewModel::openThemeEditor)
         }
         SettingsGroup(strings.secAppearance) {
-            Text(strings.lblLang, color = palette.textPrimary, style = MaterialTheme.typography.bodyLarge)
             val languages = listOf(
                 Triple("lang_system", AppLanguage.SYSTEM, strings.themeFollowSystem),
                 Triple("lang_zh", AppLanguage.ZH_CN, "简体中文"),
@@ -964,19 +986,21 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                 Triple("lang_fr", AppLanguage.FR, "Français"),
             )
             var languageMenuOpen by remember { mutableStateOf(false) }
-            Box {
-                val currentLabel = languages.first { it.second == s.languagePreference }.third
-                CalculerOutlinedButton("$currentLabel  \u25be", "language_picker", onClick = { languageMenuOpen = true })
-                DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
-                    languages.forEach { (tag, language, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            modifier = Modifier.testTag(tag),
-                            onClick = {
-                                languageMenuOpen = false
-                                viewModel.updateSettings { it.copy(language = language.storage) }
-                            },
-                        )
+            SettingsOptionRow(strings.lblLang) {
+                Box {
+                    val currentLabel = languages.first { it.second == s.languagePreference }.third
+                    CalculerOutlinedButton("$currentLabel  \u25be", "language_picker", onClick = { languageMenuOpen = true })
+                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                        languages.forEach { (tag, language, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                modifier = Modifier.testTag(tag),
+                                onClick = {
+                                    languageMenuOpen = false
+                                    viewModel.updateSettings { it.copy(language = language.storage) }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -1058,7 +1082,7 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                     .testTag("init_gp_editor"),
             )
             CalculerSwitchRow(strings.lblPersist, s.persistSession, "toggle_persist") { on -> viewModel.updateSettings { it.copy(persistSession = on) } }
-            SettingRow(strings.lblStartupDoc) {
+            SettingsOptionRow(strings.lblStartupDoc) {
                 CalculerFilterChip(strings.startupBlank, s.startupFile.isBlank(), "startup_blank") { viewModel.updateSettings { it.copy(startupFile = "") } }
                 state.examples?.scripts?.forEach { script ->
                     CalculerFilterChip(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {
@@ -1104,15 +1128,6 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     ) {
         Text(title, color = palette.accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         content()
-    }
-}
-
-@Composable
-private fun SettingRow(label: String, content: @Composable () -> Unit) {
-    val palette = LocalCalculerPalette.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = palette.textPrimary, style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) { content() }
     }
 }
 

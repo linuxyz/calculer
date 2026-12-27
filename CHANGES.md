@@ -1,5 +1,15 @@
 # Changes
 
+## App icon
+
+- Use a recognizable calculator silhouette with a display and keypad for adaptive, themed, and legacy launcher icons.
+
+## Calculator and help layout
+
+- Keep the toolbar's document, help, and Settings actions visible on narrow screens, using a menu icon for Settings.
+- Show a search field in the two shortcut positions before the keypad's catalog toggle without moving or resizing the surrounding keys.
+- Keep the help title and close icon in a compact single row with a slim search field below, clip help backgrounds to their rounded borders, and hide the calculator's cursor and parameter hints while help is open.
+
 ## Reliability and Android input
 
 - Reuse installed PARI data on startup instead of rewriting it until the APK is updated.
@@ -10,12 +20,12 @@
 
 ## Settings localization
 
-- Replaced the language segments with a menu that shows full language names. Settings place segmented controls below their labels on narrow screens or at larger font sizes, and use localized Chinese and French titles.
+- Settings keep labels on the left and their controls on the right in the same row, with horizontal scrolling for wide option sets. The language menu shows full language names, and Settings titles are localized in Chinese and French.
 - Added more trailing space beside the main toolbar's Settings button without shrinking its touch target.
 
 ## Math keypad layout
 
-- Give portrait and landscape category tabs a 48 dp minimum width and a shared label size. Longer translations expand the tabs, and narrow rows scroll horizontally.
+- Keep all category tabs on one non-scrolling row in portrait and landscape. Widths follow the localized labels and do not change when a different category is selected.
 - Enlarged keycap alternative hints and added official PARI/GP signatures and descriptions to offline `?` help while retaining runnable examples.
 - Moved division to Basic's lower right and added `round` in the former division slot. Basic keeps `Mod` as a long-press option on `^`; long-press hints and choices use larger text.
 - Reduced the keypad to five rows and added `ƒx` as a regular category for common scientific functions. Long function-name labels resize to fit.

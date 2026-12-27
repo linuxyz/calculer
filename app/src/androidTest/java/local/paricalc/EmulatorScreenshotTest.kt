@@ -4,6 +4,8 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
@@ -17,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -49,25 +50,26 @@ class EmulatorScreenshotTest {
         assertTopBarClearsStatusBar()
         assertKeypadSitsAboveNavBar()
 
-        composeRule.onNodeWithTag("tab_matrix").performScrollTo().performClick()
+        val initialTabs = assertFixedCategoryTabs("tab_")
+        composeRule.onNodeWithTag("tab_matrix").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_m1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_m1").assertIsDisplayed()
         composeRule.onNodeWithTag("key_m23").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_fx").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_fx").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
-        assertTabsFitLabelWidths("tab_")
+        assertTrue("Changing categories must not move the tabs", initialTabs == assertFixedCategoryTabs("tab_"))
         capture("11_fx_keypad.png")
-        composeRule.onNodeWithTag("tab_nt").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_nt").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_n1").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_plot").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_plot").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
         }
@@ -75,23 +77,38 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("key_p23").assertIsDisplayed()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         capture("10_plot_keypad.png")
+        val beforeCatalog = catalogFooterBounds()
         composeRule.onNodeWithTag("key_catalog").performClick()
         composeRule.onNodeWithTag("keypad_catalog").assertIsDisplayed()
         composeRule.onNodeWithTag("key_catalog").assertIsSelected()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         composeRule.onNodeWithTag("key_p1").assertDoesNotExist()
+        val catalogSearch = composeRule.onNodeWithTag("catalog_search").assertIsDisplayed()
+        val searchBounds = catalogSearch.fetchSemanticsNode().boundsInWindow
+        val catalogBounds = composeRule.onNodeWithTag("key_catalog").fetchSemanticsNode().boundsInWindow
+        assertTrue(searchBounds.right <= catalogBounds.left && searchBounds.center.y in catalogBounds.top..catalogBounds.bottom)
+        assertTrue("Opening the catalog must not resize or move footer keys", beforeCatalog == catalogFooterBounds())
+        catalogSearch.performTextReplacement("no_such_pari_function")
+        composeRule.onNodeWithTag("catalog_ploth").assertDoesNotExist()
+        catalogSearch.performTextReplacement("ploth")
         capture("12_plot_catalog.png")
-        composeRule.onNodeWithTag("keypad_catalog").performScrollToKey("ploth")
         composeRule.onNodeWithTag("catalog_ploth").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("param_hint").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_button").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("param_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("help_close").performClick()
+        composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
         composeRule.onNodeWithTag("key_catalog").assertIsSelected().performClick()
         composeRule.onNodeWithTag("key_catalog").assertIsNotSelected()
         composeRule.onNodeWithTag("keypad_catalog").assertDoesNotExist()
+        catalogSearch.assertDoesNotExist()
+        assertTrue("Closing the catalog must not resize or move footer keys", beforeCatalog == catalogFooterBounds())
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_basic").performScrollTo().performClick()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().performClick()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
@@ -134,14 +151,14 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
-        composeRule.onNodeWithTag("land_tab_basic").performScrollTo().performClick()
+        composeRule.onNodeWithTag("land_tab_basic").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_k41").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_k41").assertIsDisplayed()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
-        assertTabsFitLabelWidths("land_tab_")
+        assertFixedCategoryTabs("land_tab_")
         composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("dock_left").fetchSemanticsNodes().isEmpty())
@@ -149,6 +166,16 @@ class EmulatorScreenshotTest {
         assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())
         composeRule.waitForIdle()
         capture("04_landscape_floating_keyboard.png")
+        composeRule.onNodeWithTag("land_tab_plot").assertIsDisplayed().performClick()
+        val landscapeFooter = catalogFooterBounds()
+        composeRule.onNodeWithTag("key_catalog").performClick()
+        composeRule.onNodeWithTag("catalog_search").assertIsDisplayed()
+        assertTrue("Landscape footer must keep its size with the catalog open", landscapeFooter == catalogFooterBounds())
+        capture("04c_landscape_catalog.png")
+        composeRule.onNodeWithTag("key_catalog").performClick()
+        composeRule.onNodeWithTag("catalog_search").assertDoesNotExist()
+        assertTrue("Landscape footer must keep its size after closing the catalog", landscapeFooter == catalogFooterBounds())
+        composeRule.onNodeWithTag("land_tab_basic").performClick()
         val dragHandle = composeRule.onNodeWithTag("keyboard_drag_handle")
         val initialHandle = dragHandle.fetchSemanticsNode().boundsInRoot
         val root = composeRule.onNodeWithTag("calculer_root")
@@ -185,9 +212,18 @@ class EmulatorScreenshotTest {
 
         composeRule.onNodeWithTag("help_button").performClick()
         composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        val headerBounds = composeRule.onNodeWithTag("help_header").fetchSemanticsNode().boundsInWindow
+        val titleBounds = composeRule.onNodeWithTag("help_title").fetchSemanticsNode().boundsInWindow
+        val closeBounds = composeRule.onNodeWithTag("help_close").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val helpSearchBounds = composeRule.onNodeWithTag("help_search").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val density = composeRule.activity.resources.displayMetrics.density
+        assertTrue("Help header must be 36 dp tall", kotlin.math.abs(headerBounds.height - 36f * density) <= 1f)
+        assertTrue("Help search should be no more than 32 dp tall", helpSearchBounds.height <= 32f * density + 1f)
+        assertTrue("Close should be on the title row", titleBounds.right <= closeBounds.left && titleBounds.center.y in closeBounds.top..closeBounds.bottom)
         composeRule.waitForIdle()
         capture("06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("?ploth")
         composeRule.onNodeWithTag("evaluate_button").performClick()
@@ -215,9 +251,19 @@ class EmulatorScreenshotTest {
         )) {
             composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
             composeRule.onNodeWithTag(tag).performClick()
+            val (languageLabel, precisionLabel) = when (tag) {
+                "lang_zh" -> "界面语言" to "精度 \\p"
+                "lang_fr" -> "Langue" to "Précision \\p"
+                else -> "Language" to "Precision \\p"
+            }
+            assertInlineSetting(languageLabel, "language_picker")
+            assertInlineSetting(precisionLabel, "precision_19")
             composeRule.onNodeWithTag("settings_back").performScrollTo()
             composeRule.onNodeWithText(title).assertIsDisplayed()
             capture(filename)
+            composeRule.onNodeWithTag("settings_back").performClick()
+            assertFixedCategoryTabs("tab_")
+            composeRule.onNodeWithTag("settings_button").performClick()
         }
         composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
         composeRule.onNodeWithTag("lang_system").performClick()
@@ -276,14 +322,20 @@ class EmulatorScreenshotTest {
         capture("09_dark_theme_applied.png")
     }
 
-    private fun assertTabsFitLabelWidths(tagPrefix: String) {
-        val minWidth = 48f * composeRule.activity.resources.displayMetrics.density
-        for (category in listOf("fx", "algebra")) {
-            val tab = composeRule.onNodeWithTag("$tagPrefix$category").performScrollTo().assertIsDisplayed()
-            val width = tab.fetchSemanticsNode().boundsInRoot.width
-            assertTrue("$tagPrefix$category should be at least 48 dp wide: $width px", width + 1f >= minWidth)
+    private fun catalogFooterBounds(): List<Rect> = listOf("key_k40", "key_catalog", "key_k44").map { tag ->
+        composeRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+    }
+
+    private fun assertFixedCategoryTabs(tagPrefix: String): List<Rect> {
+        val stripTag = "${tagPrefix.removeSuffix("tab_")}keypad_tabs"
+        val strip = composeRule.onNodeWithTag(stripTag).assertIsDisplayed().fetchSemanticsNode()
+        assertTrue("$stripTag should not scroll", SemanticsActions.ScrollBy !in strip.config)
+        val tabs = listOf("basic", "fx", "nt", "algebra", "matrix", "plot").map { category ->
+            composeRule.onNodeWithTag("$tagPrefix$category").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         }
-        composeRule.onNodeWithTag("${tagPrefix}fx").performScrollTo()
+        assertTrue("All category tabs must fit in order", tabs.zipWithNext().all { (first, second) -> first.right <= second.left })
+        assertTrue("Algebra should be wider than the short function label", tabs[3].width > tabs[1].width)
+        return tabs
     }
 
     private fun assertTopBarClearsStatusBar() {
@@ -303,10 +355,19 @@ class EmulatorScreenshotTest {
         val settingsBounds = composeRule.onNodeWithTag("settings_button").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val settingsInset = topBarBounds.right - settingsBounds.right
         val expectedInset = 14f * activity.resources.displayMetrics.density
+        assertTrue("Settings must be fully visible", settingsBounds.width + 1f >= 48f * activity.resources.displayMetrics.density)
         assertTrue(
             "Settings needs a 14 dp trailing inset: $settingsInset px",
             settingsInset in (expectedInset - 1f)..(expectedInset + 1f),
         )
+    }
+
+    private fun assertInlineSetting(label: String, controlTag: String) {
+        val control = composeRule.onNodeWithTag(controlTag).performScrollTo().assertIsDisplayed()
+        val controlBounds = control.fetchSemanticsNode().boundsInWindow
+        val labelBounds = composeRule.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        assertTrue("$controlTag should be to the right of its label", labelBounds.right <= controlBounds.left)
+        assertTrue("$controlTag should be centered on the label row", labelBounds.center.y in controlBounds.top..controlBounds.bottom)
     }
 
     private fun assertKeypadSitsAboveNavBar() {

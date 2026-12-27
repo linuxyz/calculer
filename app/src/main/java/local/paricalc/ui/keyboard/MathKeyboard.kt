@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +35,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +46,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import local.paricalc.ui.HapticHelper
@@ -48,6 +54,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -92,6 +99,8 @@ fun MathKeyboard(
     val view = LocalView.current
     var popupKey by remember { mutableStateOf<KeyDef?>(null) }
     var catalogOpen by remember(tab) { mutableStateOf(false) }
+    var catalogQuery by remember(tab) { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
     var popupCol by remember { mutableIntStateOf(2) }
     var popupCols by remember { mutableIntStateOf(5) }
     var selectedAlt by remember { mutableIntStateOf(0) }
@@ -118,13 +127,7 @@ fun MathKeyboard(
             )
         } else {
             val rows = KeypadLayouts.rows(tab)
-            if (catalogOpen) {
-                KeypadCatalog(tab, Modifier.weight(1f)) { token ->
-                    HapticHelper.tap(view, haptic)
-                    onInsert(token)
-                }
-            }
-            (if (catalogOpen) rows.takeLast(1) else rows).forEach { row ->
+            val renderRow: @Composable (List<KeyDef>) -> Unit = { row ->
                 KeyRow(
                     keys = row,
                     latestRef = latestRef,
@@ -144,7 +147,15 @@ fun MathKeyboard(
                     onKeyTap = { key ->
                         popupKey = null
                         HapticHelper.tap(view, haptic)
-                        if (key.insert == KeypadLayouts.catalogToken) catalogOpen = !catalogOpen else onInsert(key.insert)
+                        if (key.insert == KeypadLayouts.catalogToken) {
+                            if (catalogOpen) {
+                                focusManager.clearFocus()
+                                catalogQuery = ""
+                            }
+                            catalogOpen = !catalogOpen
+                        } else {
+                            onInsert(key.insert)
+                        }
                     },
                     onAltHover = { selectedAlt = it },
                     onAltCommit = { key, index ->
@@ -154,8 +165,49 @@ fun MathKeyboard(
                         onInsert(insert)
                     },
                     onDismissPopup = { popupKey = null },
+                    catalogSearch = if (catalogOpen) {
+                        { searchModifier ->
+                            BasicTextField(
+                                value = catalogQuery,
+                                onValueChange = { catalogQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = palette.textPrimary, fontSize = 13.sp),
+                                cursorBrush = SolidColor(palette.accent),
+                                modifier = searchModifier.testTag("catalog_search"),
+                                decorationBox = { input ->
+                                    Box(
+                                        Modifier.fillMaxWidth().height(keyHeight)
+                                            .background(palette.surface, RoundedCornerShape(12.dp))
+                                            .border(1.dp, palette.borderStrong, RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 8.dp),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        if (catalogQuery.isEmpty()) {
+                                            Text(strings.helpSearchPh, color = palette.textTertiary, fontSize = 12.sp,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        input()
+                                    }
+                                },
+                            )
+                        }
+                    } else null,
                 )
             }
+            if (catalogOpen) {
+                KeypadCatalog(tab, catalogQuery, Modifier.weight(1f)) { token ->
+                    HapticHelper.tap(view, haptic)
+                    onInsert(token)
+                }
+            } else {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                ) {
+                    rows.dropLast(1).forEach { row -> renderRow(row) }
+                }
+            }
+            renderRow(rows.last())
         }
     }
 
@@ -190,6 +242,7 @@ private data class CatalogFunction(val name: String, val token: String, val desc
 @Composable
 private fun KeypadCatalog(
     tab: String,
+    query: String,
     modifier: Modifier,
     onInsert: (String) -> Unit,
 ) {
@@ -206,9 +259,19 @@ private fun KeypadCatalog(
             emptyList()
         }
     }
+    val term = query.trim()
+    val matches = remember(entries, term) {
+        if (term.isEmpty()) entries else entries.filter {
+            it.name.contains(term, ignoreCase = true) || it.description.contains(term, ignoreCase = true)
+        }
+    }
+    val listState = rememberLazyListState()
+    LaunchedEffect(term) {
+        if (matches.isNotEmpty()) listState.scrollToItem(0)
+    }
     val palette = LocalCalculerPalette.current
-    LazyColumn(modifier.fillMaxWidth().testTag("keypad_catalog")) {
-        items(entries, key = { it.name }) { entry ->
+    LazyColumn(modifier.fillMaxWidth().testTag("keypad_catalog"), state = listState) {
+        items(matches, key = { it.name }) { entry ->
             val label = buildAnnotatedString {
                 withStyle(SpanStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.textPrimary)) {
                     append(entry.name)
@@ -243,34 +306,51 @@ private fun KeyRow(
     onAltHover: (Int) -> Unit,
     onAltCommit: (KeyDef, Int) -> Unit,
     onDismissPopup: () -> Unit,
+    catalogSearch: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
-    ) {
-        keys.forEachIndexed { index, key ->
-            KeyCap(
-                key = key,
-                latestRef = latestRef,
-                active = popupKey?.id == key.id,
-                catalogSelected = catalogOpen && key.insert == KeypadLayouts.catalogToken,
-                modifier = Modifier.weight(1f),
-                keyHeight = keyHeight,
-                compact = compact,
-                labelMode = labelMode,
-                onTap = { onKeyTap(key) },
-                onLongPress = { origin -> onKeyDown(key, index, keys.size, origin) },
-                onSlide = { dx ->
-                    if (key.alts.isNotEmpty()) {
-                        val slot = ((dx / 56f).toInt()).coerceIn(0, key.alts.lastIndex)
-                        onAltHover(slot)
+    val spacing = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+    val catalogIndex = keys.indexOfFirst { it.insert == KeypadLayouts.catalogToken }
+    val keyCap: @Composable (Int, Modifier) -> Unit = { index, modifier ->
+        val key = keys[index]
+        KeyCap(
+            key = key,
+            latestRef = latestRef,
+            active = popupKey?.id == key.id,
+            catalogSelected = catalogOpen && key.insert == KeypadLayouts.catalogToken,
+            modifier = modifier,
+            keyHeight = keyHeight,
+            compact = compact,
+            labelMode = labelMode,
+            onTap = { onKeyTap(key) },
+            onLongPress = { origin -> onKeyDown(key, index, keys.size, origin) },
+            onSlide = { dx ->
+                if (key.alts.isNotEmpty()) {
+                    val slot = ((dx / 56f).toInt()).coerceIn(0, key.alts.lastIndex)
+                    onAltHover(slot)
+                }
+            },
+            onReleaseAfterLongPress = { selected ->
+                if (key.alts.isNotEmpty()) onAltCommit(key, selected) else onDismissPopup()
+            },
+            onCancelLongPress = onDismissPopup,
+        )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+        keys.indices.forEach { index ->
+            when {
+                catalogIndex >= 2 && index == catalogIndex - 2 -> {
+                    if (catalogSearch != null) {
+                        catalogSearch(Modifier.weight(2f))
+                    } else {
+                        Row(Modifier.weight(2f), horizontalArrangement = spacing) {
+                            keyCap(index, Modifier.weight(1f))
+                            keyCap(index + 1, Modifier.weight(1f))
+                        }
                     }
-                },
-                onReleaseAfterLongPress = { selected ->
-                    if (key.alts.isNotEmpty()) onAltCommit(key, selected) else onDismissPopup()
-                },
-                onCancelLongPress = onDismissPopup,
-            )
+                }
+                catalogIndex >= 2 && index == catalogIndex - 1 -> Unit
+                else -> keyCap(index, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -443,7 +523,8 @@ private fun LongPressBubble(
             .zIndex(20f)
             .offset { IntOffset(x, y) }
             .widthIn(min = 160.dp, max = 292.dp)
-            .background(palette.elevated, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.elevated)
             .border(1.5.dp, palette.accent, RoundedCornerShape(14.dp))
             .padding(8.dp)
             .testTag("long_press_popup"),
