@@ -106,7 +106,7 @@ fun FloatingKeyboardPanel(
                 MiniChip(
                     text = when (tab) {
                         KeypadTab.BASIC -> strings.tabBasic
-                        KeypadTab.FX -> "\u0192x",
+                        KeypadTab.FX -> "\u0192x"
                         KeypadTab.NT -> strings.tabNt
                         KeypadTab.ALGEBRA -> strings.tabAlgebra
                         KeypadTab.MATRIX -> strings.tabMatrix
