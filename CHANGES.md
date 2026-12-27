@@ -2,6 +2,7 @@
 
 ## Reliability and Android input
 
+- Reuse installed PARI data on startup instead of rewriting it until the APK is updated.
 - Report script open and save failures without discarding edits or recording failed saves. External script I/O runs off the UI thread, with a size limit on reads.
 - Give each result card a unique identity without assigning failed calculations a GP history reference.
 - Avoid retaining a destroyed Activity in session callbacks and clean up statement storage on PARI errors and interrupts.

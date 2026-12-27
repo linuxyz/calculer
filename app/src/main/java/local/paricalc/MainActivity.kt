@@ -104,8 +104,9 @@ class MainActivity : ComponentActivity() {
 
 private fun installPariData(context: Context, engine: PariEngine) {
     val dest = File(context.filesDir, "pari")
-    dest.mkdirs()
-    copyAssetDir(context.assets, "pari", dest)
+    @Suppress("DEPRECATION")
+    val packageUpdatedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    preparePariData(dest, packageUpdatedAt) { copyAssetDir(context.assets, "pari", dest) }
     engine.setDataDir(dest.absolutePath)
 }
 
