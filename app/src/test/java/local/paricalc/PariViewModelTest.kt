@@ -11,6 +11,7 @@ import local.paricalc.pari.EvalResult
 import local.paricalc.pari.PariSession
 import local.paricalc.help.ParameterHints
 import local.paricalc.KeypadTab
+import local.paricalc.settings.AngleUnit
 import local.paricalc.settings.AppSettings
 import local.paricalc.settings.InMemorySettingsStore
 import local.paricalc.settings.KeypadLabelMode
@@ -131,6 +132,45 @@ class PariViewModelTest {
         assertEquals(100, store.load().precision)
         assertEquals("en", store.load().language)
         assertEquals(AppSettings(theme = ThemeMode.LIGHT, language = "en", precision = 100), store.load())
+    }
+
+    @Test
+    fun degreeModeDoesNotWrapInverseFunctionNameAsSine() = runTest(dispatcher) {
+        val settings = InMemorySettingsStore(AppSettings(angleUnit = AngleUnit.DEG))
+        val session = FakePariSession()
+        val viewModel = SessionViewModel(session, settingsStore = settings, ioDispatcher = dispatcher)
+
+        viewModel.evaluate("asin(1)")
+        advanceUntilIdle()
+
+        assertEquals("((asin(1))*180/Pi)", session.lastExpression)
+
+        viewModel.evaluate("sin(30)")
+        advanceUntilIdle()
+
+        assertEquals("sin((Pi/180)*(30))", session.lastExpression)
+    }
+
+    @Test
+    fun changingPariStackClearsHistoryAfterSessionReset() = runTest(dispatcher) {
+        val persisted = mutableListOf<List<HistoryCard>>()
+        val session = FakePariSession()
+        val viewModel = SessionViewModel(
+            session,
+            ioDispatcher = dispatcher,
+            persistHistory = { persisted += it },
+        )
+        viewModel.evaluate("2+2")
+        advanceUntilIdle()
+        assertEquals(1, viewModel.state.value.history.size)
+
+        viewModel.updateSettings { it.copy(parisizeMaxMb = 512) }
+        advanceUntilIdle()
+
+        assertTrue(session.resetCalled)
+        assertTrue(viewModel.state.value.history.isEmpty())
+        assertEquals("Session reset", viewModel.state.value.status)
+        assertTrue(persisted.last().isEmpty())
     }
 
     @Test
@@ -269,11 +309,14 @@ internal class FakePariSession : PariSession {
     var resetCalled = false
     private var history = 0L
     var precisionValue = 38
+    var lastExpression = ""
+    private var parisizeMaxMb = 256
 
     override fun version(): String = "PARI/GP 2.19.1"
 
     override fun evaluate(expr: String): EvalResult {
         evaluateCalls += 1
+        lastExpression = expr
         return if (expr.contains("/0") || expr == "1/0") {
             EvalResult(
                 ok = false,
@@ -315,4 +358,12 @@ internal class FakePariSession : PariSession {
     }
 
     override fun precision(): Int = precisionValue
+
+    override fun setParisizeMax(bytes: Long) {
+        val next = (bytes / (1024L * 1024L)).toInt()
+        if (next != parisizeMaxMb) {
+            parisizeMaxMb = next
+            reset()
+        }
+    }
 }
