@@ -810,6 +810,12 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 .sortedBy { !it.name.equals(query, ignoreCase = true) }
         } else emptyList()
     }
+    val listState = rememberLazyListState()
+    LaunchedEffect(query, state.helpCategory, references.size, results.size) {
+        if (references.isNotEmpty() || results.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -866,6 +872,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             }
             LazyColumn(
                 modifier = Modifier.weight(1f).background(tokens.codeBg).padding(10.dp),
+                state = listState,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(references, key = { "pari:${it.name}" }) { entry ->

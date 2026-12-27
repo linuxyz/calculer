@@ -191,9 +191,15 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("evaluate_button").performClick()
         composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("help_search").assertTextEquals("ploth")
-        capture("13_pari_reference.png")
         val plothReference = composeRule.onNodeWithTag("help_reference_ploth", useUnmergedTree = true)
-        plothReference.assertExists()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("help_reference_ploth", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        plothReference.performScrollTo()
+        composeRule.waitForIdle()
+        capture("13_pari_reference.png")
         plothReference.assertIsDisplayed()
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("")
