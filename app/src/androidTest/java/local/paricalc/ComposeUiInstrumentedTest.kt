@@ -84,6 +84,7 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_light").performClick()
+        composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
         composeRule.onNodeWithTag("lang_en").performClick()
         composeRule.onNodeWithTag("licenses_open").performScrollTo()
         composeRule.onNodeWithTag("licenses_open").performClick()
@@ -109,6 +110,8 @@ class ComposeUiInstrumentedTest {
 
     @Test
     fun swipeStartingOnKeyChangesPageWithoutEnteringText() {
+        selectBasicKeypad()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2+2")
         composeRule.onNodeWithTag("key_k04").performTouchInput {
             swipe(center, Offset(center.x - width * 3.5f, center.y))
         }
@@ -116,11 +119,12 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("key_f6").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_f6").assertIsDisplayed()
-        composeRule.onNodeWithTag("gp_input").assertTextEquals("")
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("2+2")
     }
 
     @Test
     fun keypadDigitsEvaluate() {
+        selectBasicKeypad()
         composeRule.onNodeWithTag("key_k32").performClick() // 2
         composeRule.onNodeWithTag("key_k43").performClick() // +
         composeRule.onNodeWithTag("key_k32").performClick() // 2
@@ -131,5 +135,13 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun selectBasicKeypad() {
+        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_k32").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_k32").assertIsDisplayed()
     }
 }

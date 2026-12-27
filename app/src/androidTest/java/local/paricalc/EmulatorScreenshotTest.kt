@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -187,7 +188,9 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("help_close").performClick()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("?ploth")
-        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_search").assertTextEquals("ploth")
         composeRule.onNodeWithTag("help_reference_ploth").assertIsDisplayed()
         capture("13_pari_reference.png")
         composeRule.onNodeWithTag("help_close").performClick()
