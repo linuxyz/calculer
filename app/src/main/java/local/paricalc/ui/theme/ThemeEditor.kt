@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -549,6 +551,7 @@ private fun ThemeChip(text: String, active: Boolean, tag: String, onClick: () ->
             .background(if (active) palette.accent else palette.surface, RoundedCornerShape(8.dp))
             .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
+            .semantics { selected = active }
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .heightIn(min = 40.dp)
             .testTag(tag),
