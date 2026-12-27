@@ -212,8 +212,8 @@ class EmulatorScreenshotTest {
 
         composeRule.onNodeWithTag("help_button").performClick()
         composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
-        val headerBounds = composeRule.onNodeWithTag("help_header").fetchSemanticsNode().boundsInWindow
-        val titleBounds = composeRule.onNodeWithTag("help_title").fetchSemanticsNode().boundsInWindow
+        val headerBounds = composeRule.onNodeWithTag("help_header", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val titleBounds = composeRule.onNodeWithTag("help_title", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val closeBounds = composeRule.onNodeWithTag("help_close").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val helpSearchBounds = composeRule.onNodeWithTag("help_search").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val density = composeRule.activity.resources.displayMetrics.density
