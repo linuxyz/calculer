@@ -1,6 +1,8 @@
 package local.paricalc
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
@@ -101,6 +105,18 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("docs_button").performClick()
         composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("docs_close").performClick()
+    }
+
+    @Test
+    fun swipeStartingOnKeyChangesPageWithoutEnteringText() {
+        composeRule.onNodeWithTag("key_k04").performTouchInput {
+            swipe(center, Offset(center.x - width * 3.5f, center.y))
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_f6").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_f6").assertIsDisplayed()
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("")
     }
 
     @Test

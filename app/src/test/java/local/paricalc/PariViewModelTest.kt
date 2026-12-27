@@ -69,6 +69,20 @@ class PariViewModelTest {
     }
 
     @Test
+    fun repeatedErrorsHaveSeparateCardIdsAndNoGpReference() = runTest(dispatcher) {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        for (expression in listOf("2+2", "1/0", "1/0")) {
+            viewModel.evaluate(expression)
+            advanceUntilIdle()
+        }
+
+        val state = viewModel.state.value
+        assertEquals(3, state.history.map { it.id }.toSet().size)
+        assertEquals(listOf("%1", null, null), state.history.map { it.ref })
+        assertEquals("%1", state.latestRef)
+    }
+
+    @Test
     fun resetClearsHistory() = runTest(dispatcher) {
         val session = FakePariSession()
         val viewModel = SessionViewModel(session, ioDispatcher = dispatcher)
@@ -199,6 +213,41 @@ class PariViewModelTest {
         advanceUntilIdle()
         assertEquals(1, session.evaluateCalls)
         assertEquals(1, viewModel.state.value.history.size)
+    }
+
+    @Test
+    fun externalDocumentFailuresKeepDraftAndDoNotUpdateRecents() = runTest(dispatcher) {
+        val viewModel = SessionViewModel(
+            FakePariSession(),
+            ioDispatcher = dispatcher,
+            documentDispatcher = dispatcher,
+        )
+        viewModel.newDocument()
+        viewModel.updateDocumentContent("2 + 2")
+
+        viewModel.openExternalDocument("content://example/unreadable") { error("Read denied") }
+        advanceUntilIdle()
+        assertEquals(DocumentError.OPEN, viewModel.state.value.documentError)
+        assertEquals("2 + 2", viewModel.state.value.currentDocContent)
+
+        viewModel.saveExternalDocument("content://example/unwritable") { _, _ -> error("Write denied") }
+        advanceUntilIdle()
+        val failed = viewModel.state.value
+        assertEquals(DocumentError.SAVE, failed.documentError)
+        assertEquals("2 + 2", failed.currentDocContent)
+        assertEquals(null, failed.currentDocUri)
+        assertTrue(failed.recentDocuments.isEmpty())
+
+        viewModel.saveExternalDocument("content://example/writable") { _, content ->
+            assertEquals("2 + 2", content)
+            "work.gp"
+        }
+        advanceUntilIdle()
+        val saved = viewModel.state.value
+        assertFalse(saved.documentBusy)
+        assertEquals(null, saved.documentError)
+        assertEquals("content://example/writable", saved.currentDocUri)
+        assertEquals("work.gp", saved.recentDocuments.single().name)
     }
 
     @Test

@@ -284,6 +284,11 @@ main() {
     tar -xzf "$tarball" -C "$PARI_CACHE_DIR/src"
   fi
 
+  if [[ "$mode" == android || "$mode" == all ]]; then
+    perl "$ROOT_DIR/scripts/pari-keypad-catalog.pl" "$PARI_CACHE_DIR/src/pari-${PARI_VERSION}" > "$PARI_OUT_DIR/keypad-catalog.tsv.tmp"
+    mv "$PARI_OUT_DIR/keypad-catalog.tsv.tmp" "$PARI_OUT_DIR/keypad-catalog.tsv"
+  fi
+
   case "$mode" in
     android)
       build_one "arm64-v8a" "aarch64-linux" "aarch64" "aarch64-linux-android"

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -19,16 +19,20 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import local.paricalc.ui.hideSystemIme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.KeypadTab
@@ -47,6 +51,7 @@ fun FloatingKeyboardPanel(
     pagerState: PagerState,
     offsetX: Float,
     offsetY: Float,
+    onSizeChanged: (IntSize) -> Unit,
     onDrag: (Float, Float) -> Unit,
     tabId: (KeypadTab) -> String,
 ) {
@@ -56,9 +61,11 @@ fun FloatingKeyboardPanel(
     val opacity = tokens.landscapeOpacity
     val view = LocalView.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val dragBy by rememberUpdatedState(onDrag)
     Column(
         modifier = Modifier
-            .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+            .absoluteOffset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+            .onSizeChanged(onSizeChanged)
             .width(332.dp)
             .shadow(12.dp, RoundedCornerShape(16.dp))
             .background(palette.surface.copy(alpha = opacity), RoundedCornerShape(16.dp))
@@ -72,7 +79,7 @@ fun FloatingKeyboardPanel(
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
                         change.consume()
-                        onDrag(drag.x, drag.y)
+                        dragBy(drag.x, drag.y)
                     }
                 }
                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -99,6 +106,7 @@ fun FloatingKeyboardPanel(
                 MiniChip(
                     text = when (tab) {
                         KeypadTab.BASIC -> strings.tabBasic
+                        KeypadTab.FX -> "\u0192x",
                         KeypadTab.NT -> strings.tabNt
                         KeypadTab.ALGEBRA -> strings.tabAlgebra
                         KeypadTab.MATRIX -> strings.tabMatrix
@@ -106,6 +114,7 @@ fun FloatingKeyboardPanel(
                     },
                     tag = "land_tab_${tab.name.lowercase()}",
                     modifier = Modifier.weight(1f),
+                    compactLabel = true,
                 ) {
                     if (state.alphaKeyboard) {
                         viewModel.exitAlphaKeyboard()
@@ -120,12 +129,12 @@ fun FloatingKeyboardPanel(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(248.dp),
+                    .height(208.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 MathKeyboard(
                     tab = tabId(tabs[it]),
-                    latestRef = state.latest?.ref ?: "%",
+                    latestRef = state.latestRef,
                     strings = state.strings,
                     language = state.languageCode,
                     examples = state.examples,
@@ -166,17 +175,18 @@ fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
 }
 
 @Composable
-private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun MiniChip(text: String, tag: String, modifier: Modifier = Modifier, compactLabel: Boolean = false, onClick: () -> Unit) {
     val palette = LocalCalculerPalette.current
     Text(
         text = text,
         color = palette.textSecondary,
         fontSize = 10.sp,
+        maxLines = 1,
         modifier = modifier
             .background(palette.surface, RoundedCornerShape(8.dp))
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(horizontal = if (compactLabel) 4.dp else 8.dp, vertical = 6.dp)
             .testTag(tag),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )

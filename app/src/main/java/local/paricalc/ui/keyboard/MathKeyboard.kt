@@ -2,6 +2,7 @@ package local.paricalc.ui.keyboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -15,34 +16,47 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import local.paricalc.ui.HapticHelper
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
+import java.io.IOException
 import kotlinx.coroutines.withTimeoutOrNull
 import local.paricalc.examples.ExamplePack
 import local.paricalc.i18n.UiStrings
@@ -77,6 +91,7 @@ fun MathKeyboard(
     val palette = LocalCalculerPalette.current
     val view = LocalView.current
     var popupKey by remember { mutableStateOf<KeyDef?>(null) }
+    var catalogOpen by remember(tab) { mutableStateOf(false) }
     var popupCol by remember { mutableIntStateOf(2) }
     var popupCols by remember { mutableIntStateOf(5) }
     var selectedAlt by remember { mutableIntStateOf(0) }
@@ -102,41 +117,19 @@ fun MathKeyboard(
                 },
             )
         } else {
-            val page = KeypadLayouts.functionPages[tab].orEmpty()
-            KeyRow(
-                keys = page,
-                latestRef = latestRef,
-                popupKey = popupKey,
-                keyHeight = keyHeight,
-                compact = compact,
-                labelMode = labelMode,
-                onKeyDown = { key, col, cols, origin ->
-                    HapticHelper.longPress(view, haptic)
-                    popupKey = key
-                    popupCol = col
-                    popupCols = cols
-                    selectedAlt = 0
-                    keyOrigin = origin
-                },
-                onKeyTap = { key ->
-                    popupKey = null
+            val rows = KeypadLayouts.rows(tab)
+            if (catalogOpen) {
+                KeypadCatalog(tab, Modifier.weight(1f)) { token ->
                     HapticHelper.tap(view, haptic)
-                    onInsert(key.insert)
-                },
-                onAltHover = { selectedAlt = it },
-                onAltCommit = { key, index ->
-                    val insert = key.alts.getOrNull(index)?.insert ?: key.insert
-                    popupKey = null
-                    HapticHelper.tap(view, haptic)
-                    onInsert(insert)
-                },
-                onDismissPopup = { popupKey = null },
-            )
-            KeypadLayouts.mainGrid.forEach { row ->
+                    onInsert(token)
+                }
+            }
+            (if (catalogOpen) rows.takeLast(1) else rows).forEach { row ->
                 KeyRow(
                     keys = row,
                     latestRef = latestRef,
                     popupKey = popupKey,
+                    catalogOpen = catalogOpen,
                     keyHeight = keyHeight,
                     compact = compact,
                     labelMode = labelMode,
@@ -151,7 +144,7 @@ fun MathKeyboard(
                     onKeyTap = { key ->
                         popupKey = null
                         HapticHelper.tap(view, haptic)
-                        onInsert(key.insert)
+                        if (key.insert == KeypadLayouts.catalogToken) catalogOpen = !catalogOpen else onInsert(key.insert)
                     },
                     onAltHover = { selectedAlt = it },
                     onAltCommit = { key, index ->
@@ -192,11 +185,56 @@ fun MathKeyboard(
     }
 }
 
+private data class CatalogFunction(val name: String, val token: String, val description: String)
+
+@Composable
+private fun KeypadCatalog(
+    tab: String,
+    modifier: Modifier,
+    onInsert: (String) -> Unit,
+) {
+    val assets = LocalContext.current.assets
+    val entries = remember(assets, tab) {
+        try {
+            assets.open("pari/keypad-catalog.tsv").bufferedReader().useLines { lines ->
+                lines.filter { it.startsWith("$tab\t") }.mapNotNull { line ->
+                    val fields = line.split('\t', limit = 4)
+                    if (fields.size == 4) CatalogFunction(fields[1], fields[2], fields[3]) else null
+                }.toList()
+            }
+        } catch (_: IOException) {
+            emptyList()
+        }
+    }
+    val palette = LocalCalculerPalette.current
+    LazyColumn(modifier.fillMaxWidth().testTag("keypad_catalog")) {
+        items(entries, key = { it.name }) { entry ->
+            val label = buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.textPrimary)) {
+                    append(entry.name)
+                }
+                append("  ")
+                append(entry.description)
+            }
+            Text(
+                label,
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                lineHeight = 19.sp,
+                modifier = Modifier.fillMaxWidth().testTag("catalog_${entry.name}")
+                    .clickable { onInsert(entry.token) }.padding(horizontal = 8.dp, vertical = 7.dp),
+            )
+            HorizontalDivider(color = palette.borderSubtle)
+        }
+    }
+}
+
 @Composable
 private fun KeyRow(
     keys: List<KeyDef>,
     latestRef: String,
     popupKey: KeyDef?,
+    catalogOpen: Boolean,
     keyHeight: androidx.compose.ui.unit.Dp,
     compact: Boolean,
     labelMode: KeypadLabelMode,
@@ -215,6 +253,7 @@ private fun KeyRow(
                 key = key,
                 latestRef = latestRef,
                 active = popupKey?.id == key.id,
+                catalogSelected = catalogOpen && key.insert == KeypadLayouts.catalogToken,
                 modifier = Modifier.weight(1f),
                 keyHeight = keyHeight,
                 compact = compact,
@@ -230,6 +269,7 @@ private fun KeyRow(
                 onReleaseAfterLongPress = { selected ->
                     if (key.alts.isNotEmpty()) onAltCommit(key, selected) else onDismissPopup()
                 },
+                onCancelLongPress = onDismissPopup,
             )
         }
     }
@@ -240,6 +280,7 @@ private fun KeyCap(
     key: KeyDef,
     latestRef: String,
     active: Boolean,
+    catalogSelected: Boolean,
     modifier: Modifier,
     keyHeight: androidx.compose.ui.unit.Dp,
     compact: Boolean,
@@ -248,23 +289,30 @@ private fun KeyCap(
     onLongPress: (Offset) -> Unit,
     onSlide: (Float) -> Unit,
     onReleaseAfterLongPress: (Int) -> Unit,
+    onCancelLongPress: () -> Unit,
 ) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
-    val bg = when (key.kind) {
+    val bg = if (catalogSelected) palette.accentBg else when (key.kind) {
+        KeyKind.DELETE -> palette.dangerBg
         KeyKind.EQ -> tokens.actionBg
         KeyKind.OP -> tokens.operatorBg
         KeyKind.NUM -> tokens.digitBg
         else -> tokens.functionBg
     }
-    val fg = when (key.kind) {
+    val fg = if (catalogSelected) palette.accent else when (key.kind) {
+        KeyKind.DELETE -> palette.danger
         KeyKind.EQ -> tokens.actionText
         KeyKind.OP -> tokens.operatorText
         KeyKind.NUM -> tokens.digitText
         else -> tokens.functionText
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var hoverIndex by remember { mutableIntStateOf(0) }
+    val tap by rememberUpdatedState(onTap)
+    val longPress by rememberUpdatedState(onLongPress)
+    val slide by rememberUpdatedState(onSlide)
+    val release by rememberUpdatedState(onReleaseAfterLongPress)
+    val cancelLongPress by rememberUpdatedState(onCancelLongPress)
     val label = KeypadLabels.keyLabel(key, labelMode, latestRef)
     val corner = KeypadLabels.cornerHint(key, labelMode)
     val keyFont = if (labelMode == KeypadLabelMode.SYMBOLS) CalculerMathFontFamily else tokens.keyboardFont
@@ -273,36 +321,55 @@ private fun KeyCap(
         modifier = modifier
             .height(keyHeight)
             .background(bg, RoundedCornerShape(12.dp))
-            .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(12.dp))
+            .border(1.dp, if (active || catalogSelected) palette.accent else palette.borderSubtle, RoundedCornerShape(12.dp))
             .onGloballyPositioned { origin = it.positionInRoot() }
-            .pointerInput(key.id) {
+            .pointerInput(key.id, key.canLongPress) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val upBeforeTimeout = withTimeoutOrNull(280) { waitForUpOrCancellation() }
-                    if (upBeforeTimeout != null) {
-                        onTap()
-                    } else if (key.canLongPress) {
-                        onLongPress(origin)
-                        hoverIndex = 0
+                    if (!key.canLongPress) {
+                        waitForUpOrCancellation()?.let { up ->
+                            up.consume()
+                            tap()
+                        }
+                        return@awaitEachGesture
+                    }
+                    val tapped = withTimeoutOrNull(280) {
+                        val up = waitForUpOrCancellation() ?: return@withTimeoutOrNull false
+                        up.consume()
+                        true
+                    }
+                    if (tapped == true) tap()
+                    if (tapped != null) return@awaitEachGesture
+
+                    longPress(origin)
+                    var hoverIndex = 0
+                    var committed = false
+                    try {
                         while (true) {
                             val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull() ?: break
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed || event.changes.any { it.id != down.id && it.pressed }) break
                             if (!change.pressed) {
-                                onReleaseAfterLongPress(hoverIndex)
+                                change.consume()
+                                release(hoverIndex)
+                                committed = true
                                 break
                             }
                             val dx = change.position.x - down.position.x
-                            onSlide(dx)
+                            slide(dx)
                             hoverIndex = ((dx / 56f).toInt()).coerceAtLeast(0)
                             change.consume()
                         }
-                    } else {
-                        waitForUpOrCancellation()
-                        onTap()
+                    } finally {
+                        if (!committed) cancelLongPress()
                     }
                 }
             }
             .semantics {
+                if (key.insert == KeypadLayouts.catalogToken) {
+                    contentDescription = "PARI/GP"
+                    selected = catalogSelected
+                }
                 onClick {
                     onTap()
                     true
@@ -315,7 +382,7 @@ private fun KeyCap(
             Text(
                 text = corner,
                 color = if (key.kind == KeyKind.EQ) tokens.actionText else palette.textTertiary,
-                fontSize = 10.sp,
+                fontSize = 14.sp,
                 fontFamily = keyFont,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -327,22 +394,20 @@ private fun KeyCap(
             KeyKind.NUM, KeyKind.EQ -> (tokens.keyboardSize.value + 2f).sp
             else -> tokens.keyboardSize
         }
-        val fitted = when {
-            compact && label.length >= 8 -> (baseSize.value - 2f).coerceAtLeast(12f).sp
-            label.length >= 9 -> (baseSize.value - 1.5f).coerceAtLeast(12f).sp
-            else -> baseSize
-        }
-        Text(
+        BasicText(
             text = label,
-            color = fg,
-            fontSize = fitted,
-            fontWeight = if (key.kind == KeyKind.NUM || key.kind == KeyKind.EQ) FontWeight.SemiBold else FontWeight.Medium,
-            fontFamily = keyFont,
+            style = TextStyle(
+                color = fg,
+                fontWeight = if (key.kind == KeyKind.NUM || key.kind == KeyKind.EQ) FontWeight.SemiBold else FontWeight.Medium,
+                fontFamily = keyFont,
+            ),
+            autoSize = TextAutoSize.StepBased(minFontSize = minOf(8f, baseSize.value).sp, maxFontSize = baseSize),
             maxLines = 1,
-            overflow = TextOverflow.Clip,
+            softWrap = false,
             modifier = Modifier.padding(
                 start = if (compact) 2.dp else 4.dp,
-                end = if (corner != null) 12.dp else if (compact) 2.dp else 4.dp,
+                end = if (compact) 2.dp else 4.dp,
+                top = if (corner == null) 0.dp else if (compact) 13.dp else 15.dp,
             ),
         )
     }
@@ -385,19 +450,25 @@ private fun LongPressBubble(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (key.alts.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.wrapContentWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 key.alts.forEachIndexed { index, alt ->
                     val selected = index == selectedAlt.coerceIn(0, key.alts.lastIndex)
-                    Text(
+                    BasicText(
                         text = KeypadLabels.altLabel(alt, labelMode),
-                        color = if (selected) palette.onAccent else palette.textPrimary,
-                        fontFamily = if (labelMode == KeypadLabelMode.SYMBOLS) CalculerMathFontFamily else FontFamily.Monospace,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = TextStyle(
+                            color = if (selected) palette.onAccent else palette.textPrimary,
+                            fontFamily = if (labelMode == KeypadLabelMode.SYMBOLS) CalculerMathFontFamily else FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        ),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 18.sp),
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier
+                            .weight(1f)
                             .background(if (selected) palette.accent else palette.surface, RoundedCornerShape(8.dp))
                             .border(1.dp, if (selected) palette.accent else palette.borderDefault, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                            .padding(horizontal = 3.dp, vertical = 5.dp)
                             .pointerInput(alt.insert) {
                                 awaitEachGesture {
                                     awaitFirstDown()

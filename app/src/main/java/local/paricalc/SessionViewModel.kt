@@ -6,11 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import local.paricalc.docs.GpDocument
 import local.paricalc.docs.GpDocumentStore
 import local.paricalc.docs.GpRecentFile
@@ -49,12 +52,14 @@ data class HistoryCard(
     val input: String,
     val result: EvalResult,
 ) {
-    val ref: String get() = "%${id}"
+    val ref: String? get() = result.historyIndex.takeIf { result.ok && it > 0 }?.let { "%$it" }
 }
 
 enum class UserMode { BASIC, PRO }
 
-enum class KeypadTab { BASIC, NT, ALGEBRA, MATRIX, PLOT }
+enum class DocumentError { OPEN, SAVE }
+
+enum class KeypadTab { BASIC, FX, NT, ALGEBRA, MATRIX, PLOT }
 
 data class SessionUiState(
     val input: TextFieldValue = TextFieldValue(""),
@@ -82,6 +87,8 @@ data class SessionUiState(
     val currentDocContent: String = "",
     val currentDocBundled: Boolean = false,
     val currentDocUri: String? = null,
+    val documentBusy: Boolean = false,
+    val documentError: DocumentError? = null,
     val recentDocuments: List<GpRecentFile> = emptyList(),
     val docsExamplesOpen: Boolean = false,
     val keyboardCollapsed: Boolean = false,
@@ -103,11 +110,14 @@ data class SessionUiState(
 ) {
     val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
+    val latestRef: String get() = history.lastOrNull { it.ref != null }?.ref ?: "%"
     val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
     val resolvedLanguage: String get() = AppLocale.resolvePreference(settings.language, systemLocaleTag)
     val languageCode: String get() = AppLocale.languageCode(resolvedLanguage)
     val strings: UiStrings get() = Strings.of(resolvedLanguage)
 }
+
+data class PariHelpEntry(val name: String, val text: String)
 
 class SessionViewModel(
     private val session: PariSession,
@@ -122,9 +132,20 @@ class SessionViewModel(
     private val recentStore: GpRecentStore = InMemoryGpRecentStore(),
     private val readUri: (String) -> String = { "" },
     systemLocaleTag: String = AppLocale.EN,
+    private val documentDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-    private val knownFunctions = examples?.knownFunctions().orEmpty()
+    val pariHelp: List<PariHelpEntry> by lazy {
+        runCatching { readAsset("pari/keypad-catalog.tsv") }.getOrDefault("")
+            .lineSequence().filter { it.startsWith("help\t") }.mapNotNull { line ->
+                val fields = line.split('\t', limit = 4)
+                if (fields.size == 4) PariHelpEntry(fields[1], fields[3]) else null
+            }.toList()
+    }
+    private val knownFunctions by lazy {
+        examples?.knownFunctions().orEmpty() + pariHelp.map { it.name }
+    }
     private val loadedSettings = settingsStore.load()
+    private var nextHistoryId = (restoredHistory.maxOfOrNull { it.id } ?: 0L) + 1L
     private val _state = MutableStateFlow(
         SessionUiState(
             version = "",
@@ -169,7 +190,7 @@ class SessionViewModel(
         when (token) {
             "__CLEAR__" -> onInputChange("")
             "__BACK__" -> backspace()
-            "__ANS__" -> insertAtCursor(_state.value.latest?.ref ?: "%")
+            "__ANS__" -> insertAtCursor(_state.value.latestRef)
             "__ABC__" -> _state.update { it.copy(alphaKeyboard = !it.alphaKeyboard) }
 
             "__EVAL__" -> evaluate()
@@ -186,12 +207,20 @@ class SessionViewModel(
         if (expr.isEmpty() || _state.value.running) {
             return
         }
+        if (expr == "?") {
+            openHelp()
+            return
+        }
+        Regex("^\\?\\s*([A-Za-z][A-Za-z0-9_]*)$").matchEntire(expr)?.let {
+            openHelp(it.groupValues[1])
+            return
+        }
         val prepared = prepareExpression(expr)
         _state.update { it.copy(running = true, status = it.strings.evaluating) }
         viewModelScope.launch(ioDispatcher) {
             val result = session.evaluate(prepared)
             val card = HistoryCard(
-                id = result.historyIndex.takeIf { it > 0 } ?: ((_state.value.history.size + 1).toLong()),
+                id = nextHistoryId++,
                 input = expr,
                 result = result,
             )
@@ -276,7 +305,7 @@ class SessionViewModel(
 
     fun openHelp(query: String = "") {
         _state.update {
-            it.copy(helpOpen = true, helpQuery = query, settingsOpen = false, expandedId = null, docsOpen = false)
+            it.copy(helpOpen = true, helpQuery = query, helpCategory = "all", settingsOpen = false, expandedId = null, docsOpen = false)
         }
     }
 
@@ -568,7 +597,8 @@ class SessionViewModel(
     }
 
     fun insertHistoryRef(card: HistoryCard, asValue: Boolean = false) {
-        insertAtCursor(if (asValue) card.result.displayText() else card.ref)
+        val value = if (asValue) card.result.displayText() else card.ref ?: return
+        insertAtCursor(value)
     }
 
     fun setSystemLocale(tag: String) {
@@ -633,6 +663,7 @@ class SessionViewModel(
                 currentDocContent = "",
                 currentDocBundled = false,
                 currentDocUri = null,
+                documentError = null,
                 docsOpen = true,
                 docsExamplesOpen = false,
             )
@@ -653,7 +684,7 @@ class SessionViewModel(
         }
     }
 
-    fun openExternalDocument(name: String, uri: String, content: String) {
+    private fun setExternalDocument(name: String, uri: String, content: String) {
         recentStore.remember(GpRecentFile(name, uri))
         _state.update {
             it.copy(
@@ -661,16 +692,41 @@ class SessionViewModel(
                 currentDocContent = content,
                 currentDocBundled = false,
                 currentDocUri = uri,
-                docsOpen = true,
                 docsExamplesOpen = false,
                 recentDocuments = recentStore.list(),
             )
         }
     }
 
-    fun openRecentDocument(file: GpRecentFile) {
-        val content = runCatching { readUri(file.uri) }.getOrDefault("")
-        openExternalDocument(file.name, file.uri, content)
+    fun openExternalDocument(uri: String, read: () -> Pair<String, String>) =
+        runDocumentIo(DocumentError.OPEN, read) { (name, content) ->
+            if (_state.value.docsOpen) setExternalDocument(name, uri, content)
+        }
+
+    fun openRecentDocument(file: GpRecentFile) =
+        openExternalDocument(file.uri) { file.name to readUri(file.uri) }
+
+    fun saveExternalDocument(uri: String, write: (String, String) -> String) {
+        val snapshot = _state.value
+        runDocumentIo(DocumentError.SAVE, { write(snapshot.currentDocName, snapshot.currentDocContent) }) { name ->
+            markDocumentSaved(name, uri)
+        }
+    }
+
+    private fun <Result> runDocumentIo(error: DocumentError, work: () -> Result, onSuccess: (Result) -> Unit) {
+        if (_state.value.documentBusy) return
+        _state.update { it.copy(documentBusy = true, documentError = null, docsExamplesOpen = false) }
+        viewModelScope.launch {
+            try {
+                onSuccess(withContext(documentDispatcher) { work() })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(documentError = error) }
+            } finally {
+                _state.update { it.copy(documentBusy = false) }
+            }
+        }
     }
 
     fun openBundledScript(script: ExampleScript) {
@@ -707,17 +763,14 @@ class SessionViewModel(
         }
     }
 
-    fun markDocumentSaved(name: String, uri: String?) {
-        if (!uri.isNullOrBlank()) {
-            recentStore.remember(GpRecentFile(name, uri))
-        }
+    private fun markDocumentSaved(name: String, uri: String) {
+        recentStore.remember(GpRecentFile(name, uri))
         _state.update {
             it.copy(
                 currentDocName = name,
                 currentDocBundled = false,
-                currentDocUri = uri ?: it.currentDocUri,
+                currentDocUri = uri,
                 recentDocuments = recentStore.list(),
-                userDocuments = documentStore.listUserDocuments(),
             )
         }
     }
@@ -829,7 +882,7 @@ class SessionViewModel(
         }
         val result = session.evaluate(script)
         val card = HistoryCard(
-            id = result.historyIndex.takeIf { it > 0 } ?: 1L,
+            id = nextHistoryId++,
             input = settings.startupFile.substringAfterLast('/'),
             result = result,
         )

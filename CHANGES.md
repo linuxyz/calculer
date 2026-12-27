@@ -1,5 +1,32 @@
 # Changes
 
+## Reliability and Android input
+
+- Report script open and save failures without discarding edits or recording failed saves. External script I/O runs off the UI thread, with a size limit on reads.
+- Give each result card a unique identity without assigning failed calculations a GP history reference.
+- Avoid retaining a destroyed Activity in session callbacks and clean up statement storage on PARI errors and interrupts.
+- Cancel key actions when a swipe takes over and keep the floating landscape keyboard within the screen.
+
+## Settings localization
+
+- Replaced the language segments with a menu that shows full language names. Settings place segmented controls below their labels on narrow screens or at larger font sizes, and use localized Chinese and French titles.
+- Added more trailing space beside the main toolbar's Settings button without shrinking its touch target.
+
+## Math keypad layout
+
+- Fit localized keypad category labels on a single line in portrait and give compact landscape tabs more room for their full labels.
+- Enlarged keycap alternative hints and added official PARI/GP signatures and descriptions to offline `?` help while retaining runnable examples.
+- Moved division to Basic's lower right and added `round` in the former division slot. Basic keeps `Mod` as a long-press option on `^`; long-press hints and choices use larger text.
+- Reduced the keypad to five rows and added `ƒx` as a regular category for common scientific functions. Long function-name labels resize to fit.
+- Added an inline offline PARI manual catalog that replaces the upper four keypad rows while `…` is selected. Function names and full short descriptions flow together in variable-height rows.
+- Gave Backspace a distinct background and used the standard key background for `^`.
+- Centered `0` beneath `8` in the numeric column and removed the standalone `AC` key. Clear input is available by long-pressing Backspace.
+
+## Repository guidelines
+
+- Documented language and naming conventions, changelog usage, and the `main` and GitHub Actions workflow in `AGENTS.md`.
+- Required an image or SVG preview and maintainer approval before committing or pushing UI changes.
+
 ## Material 3 polish, math font, Plot keypad, and licenses
 
 - Top bar uses a plain Calculer title plus 48 dp Material icon buttons. Calculator / GP Pro moved into Settings.

@@ -2,6 +2,8 @@ package local.paricalc.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -30,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -96,12 +102,26 @@ fun CalculerFilterChip(
     selected: Boolean,
     tag: String,
     modifier: Modifier = Modifier,
+    fitLabel: Boolean = false,
     onClick: () -> Unit,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge) },
+        label = {
+            val style = MaterialTheme.typography.labelLarge
+            if (fitLabel) {
+                BasicText(
+                    text = text,
+                    style = style.copy(color = LocalContentColor.current),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            } else {
+                Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+            }
+        },
         modifier = modifier.testTag(tag),
         shape = RoundedCornerShape(8.dp),
         colors = FilterChipDefaults.filterChipColors(
@@ -214,20 +234,19 @@ fun SettingsOptionRow(
     control: @Composable () -> Unit,
 ) {
     val palette = LocalCalculerPalette.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            color = palette.textPrimary,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
-        )
-        control()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val labelStyle = MaterialTheme.typography.bodyLarge
+        if (maxWidth < 420.dp || LocalDensity.current.fontScale > 1.1f) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label, color = palette.textPrimary, style = labelStyle)
+                control()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = palette.textPrimary, style = labelStyle, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                control()
+            }
+        }
     }
 }
 

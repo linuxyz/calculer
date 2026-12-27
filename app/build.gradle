@@ -104,6 +104,7 @@ tasks.register('buildPari', Exec) {
     commandLine 'bash', "${rootProject.projectDir}/scripts/build-pari.sh"
     environment 'PARI_OUT_DIR', pariRoot.absolutePath
     inputs.file("${rootProject.projectDir}/scripts/build-pari.sh")
+    inputs.file("${rootProject.projectDir}/scripts/pari-keypad-catalog.pl")
     outputs.dir(pariRoot)
 }
 
@@ -113,6 +114,7 @@ tasks.register('copyPariData', Copy) {
     dependsOn('buildPari')
     from(file('src/main/cpp/third_party/pari/x86_64/share/pari'))
     from(file('src/main/cpp/third_party/pari/arm64-v8a/share/pari'))
+    from(new File(pariRoot, 'keypad-catalog.tsv'))
     into(file('src/main/assets/pari'))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

@@ -6,6 +6,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 
 object GpDocuments {
+    private const val MAX_SCRIPT_CHARS = 256 * 1024
+
     fun displayName(resolver: ContentResolver, uri: Uri, fallback: String = "untitled.gp"): String {
         val queried = runCatching {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -17,7 +19,18 @@ object GpDocuments {
     }
 
     fun readText(resolver: ContentResolver, uri: Uri): String {
-        return resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val input = resolver.openInputStream(uri) ?: error("Unable to read $uri")
+        return input.bufferedReader().use { reader ->
+            val buffer = CharArray(8192)
+            val text = StringBuilder()
+            while (true) {
+                val count = reader.read(buffer)
+                if (count == -1) break
+                check(text.length + count <= MAX_SCRIPT_CHARS) { "Script is too large" }
+                text.append(buffer, 0, count)
+            }
+            text.toString()
+        }
     }
 
     fun writeText(resolver: ContentResolver, uri: Uri, content: String) {

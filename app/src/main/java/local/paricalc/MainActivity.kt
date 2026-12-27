@@ -1,5 +1,7 @@
 package local.paricalc
 
+import android.content.Context
+import android.content.res.AssetManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -12,7 +14,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import local.paricalc.docs.FileGpDocumentStore
 import local.paricalc.docs.GpDocuments
@@ -37,19 +39,20 @@ class MainActivity : ComponentActivity() {
     private val recentStore by lazy { PrefsGpRecentStore(this) }
 
     private val viewModel: SessionViewModel by viewModels {
+        val appContext = applicationContext
         val examples = runCatching {
-            ExampleRepository(AssetReader { path -> assets.open(path).bufferedReader().use { it.readText() } }).load()
+            ExampleRepository(AssetReader { path -> appContext.assets.open(path).bufferedReader().use { it.readText() } }).load()
         }.getOrNull()
         SessionViewModel.factory(
             session = engine,
             settingsStore = settingsStore,
             examples = examples,
             documentStore = FileGpDocumentStore(java.io.File(filesDir, "gpdocs")),
-            readAsset = { path -> assets.open(path).bufferedReader().use { it.readText() } },
+            readAsset = { path -> appContext.assets.open(path).bufferedReader().use { it.readText() } },
             themeStore = themeStore,
             recentStore = recentStore,
             readUri = { raw ->
-                runCatching { GpDocuments.readText(contentResolver, Uri.parse(raw)) }.getOrDefault("")
+                GpDocuments.readText(appContext.contentResolver, Uri.parse(raw))
             },
             systemLocaleTag = DeviceLocale.primaryTag(this),
         )
@@ -59,8 +62,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         viewModel.setSystemLocale(DeviceLocale.primaryTag(this))
         applySystemBarStyle(darkIcons = false)
-        CoroutineScope(PariDispatchers.engine).launch {
-            installPariData()
+        val appContext = applicationContext
+        val pariEngine = engine
+        lifecycleScope.launch(PariDispatchers.engine) {
+            installPariData(appContext, pariEngine)
         }
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -95,26 +100,26 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = navigation)
     }
+}
 
-    private fun installPariData() {
-        val dest = File(filesDir, "pari")
-        dest.mkdirs()
-        copyAssetDir("pari", dest)
-        engine.setDataDir(dest.absolutePath)
+private fun installPariData(context: Context, engine: PariEngine) {
+    val dest = File(context.filesDir, "pari")
+    dest.mkdirs()
+    copyAssetDir(context.assets, "pari", dest)
+    engine.setDataDir(dest.absolutePath)
+}
+
+private fun copyAssetDir(assets: AssetManager, assetPath: String, dest: File) {
+    val children = assets.list(assetPath) ?: return
+    if (children.isEmpty()) {
+        dest.parentFile?.mkdirs()
+        assets.open(assetPath).use { input ->
+            dest.outputStream().use { output -> input.copyTo(output) }
+        }
+        return
     }
-
-    private fun copyAssetDir(assetPath: String, dest: File) {
-        val children = assets.list(assetPath) ?: return
-        if (children.isEmpty()) {
-            dest.parentFile?.mkdirs()
-            assets.open(assetPath).use { input ->
-                dest.outputStream().use { output -> input.copyTo(output) }
-            }
-            return
-        }
-        dest.mkdirs()
-        children.forEach { child ->
-            copyAssetDir("$assetPath/$child", File(dest, child))
-        }
+    dest.mkdirs()
+    children.forEach { child ->
+        copyAssetDir(assets, "$assetPath/$child", File(dest, child))
     }
 }

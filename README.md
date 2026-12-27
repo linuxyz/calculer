@@ -14,14 +14,14 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - 2D matrix rendering and a fullscreen result viewer with insert/copy
 - High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards
 - Fullscreen plot viewer with clipped viewport, clamped pinch-zoom and pan, Zoom +, Zoom −, Fit, and PNG/SVG export through the Android share sheet
-- Custom math keyboard (no Shift): 5-column pad, snapping function pages (`Basic`, `NumTh`, `Algebra`, `Matrix`, `Plot`); `abc` hides the math pad and shows only the system IME, and any category tab returns to the math keypad
+- Custom five-row math keyboard: `Basic` has numbers and arithmetic; `ƒx` groups common scientific functions. `NumTh`, `Algebra`, `Matrix`, and `Plot` keep their own shortcuts. On every page except `Basic`, `…` toggles the upper four rows between keys and a scrollable offline list of functions with descriptions from the PARI manual. Tap a function to insert it. Long-press Backspace to clear input; `abc` switches to the system keyboard
 - Settings can switch keypad labels between math symbols and GP function names; keys still insert PARI/GP syntax
 - When the cursor is inside a function call, a single-line parameter hint highlights the active argument; the input bar stays empty otherwise
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
 - Landscape layout: full-height scrollable display plus a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
 - Contextual `? <fn>` action when the cursor is on a known PARI function
-- Offline help browser loaded from `app/src/main/assets/examples/` with Insert & Run
+- Offline `?` help includes signatures and descriptions from the bundled PARI/GP manual and runnable examples. Submit `?function` in the calculator or search by function name in Help
 - Settings: appearance (Light / Dark / Follow System), language (Follow System / `zh-CN` / `en` / `fr`), Calculator / GP Pro, keypad labels, `\p`, `parisizemax`, angle unit, haptics, auto-pair, Bluetooth auto-hide, `init.gp`, session persistence, startup session, and an Open Source Licenses button that opens a scrollable Material 3 dialog
 - UI Theme Editor: pick Light or Dark first, apply built-in presets (`Classic Light`, `Paper Serif Light`, `Solarized Light`, `GitHub Light`, `Catppuccin Latte`, `Gruvbox Light`, `Midnight Dark`, `High Contrast Dark`, `Dracula`, `Nord`, `Solarized Dark`, `Tokyo Night`, `Gruvbox Dark`, `Monokai`) or custom themes, and edit global colors, display/input type, keyboard keys, landscape opacity, and Help / `.gp` fonts with a live preview. Font choices include Sans, Monospace, Serif, and Math
 - Theme sharing: copy JSON, share a `.calculer-theme.json` file, export/import through the Storage Access Framework, or paste JSON; missing fields fall back to the target mode defaults
@@ -35,7 +35,7 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - `ExampleRepository`: parses `manifest.json` and the category JSON files it lists (`zh` / `en` / `fr`)
 - Jetpack Compose UI tuned for a ~411 dp phone width (Pixel 6, 420 dpi)
 
-The examples pack is the single source of truth for help text and emulator accuracy tests (`expected_gp`).
+The examples pack supplies runnable help examples and expected results for emulator accuracy tests (`expected_gp`).
 
 ## Prerequisites
 

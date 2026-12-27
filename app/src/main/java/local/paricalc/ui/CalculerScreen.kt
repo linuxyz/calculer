@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -55,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -68,6 +71,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.R
@@ -104,7 +108,7 @@ import local.paricalc.ui.theme.ThemeEditorPanel
 fun CalculerScreen(viewModel: SessionViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val palette = LocalCalculerPalette.current
-    val tabs = listOf(KeypadTab.BASIC, KeypadTab.NT, KeypadTab.ALGEBRA, KeypadTab.MATRIX, KeypadTab.PLOT)
+    val tabs = KeypadTab.entries
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(state.keypadTab).coerceAtLeast(0), pageCount = { tabs.size })
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -120,7 +124,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
     var kbOffsetX by remember { mutableFloatStateOf(0f) }
     var kbOffsetY by remember { mutableFloatStateOf(0f) }
     val pagerScope = rememberCoroutineScope()
-    val keypadPageHeight = 304.dp
+    val keypadPageHeight = 256.dp
 
     SnapPagerToSettledPage(pagerState)
     LaunchedEffect(pagerState.settledPage) {
@@ -169,20 +173,36 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                             },
                         )
                     } else {
+                        var containerSize by remember { mutableStateOf(IntSize.Zero) }
+                        var panelSize by remember { mutableStateOf(IntSize.Zero) }
+                        val roomX = (containerSize.width - panelSize.width).coerceAtLeast(0).toFloat()
+                        val roomY = (containerSize.height - panelSize.height).coerceAtLeast(0).toFloat()
+                        val anchorX = if (state.keyboardDockRight) roomX else 0f
+                        val anchorY = roomY / 2f
+                        val minX = -anchorX
+                        val maxX = roomX - anchorX
+                        val minY = -anchorY
+                        val maxY = roomY - anchorY
+                        LaunchedEffect(minX, maxX, minY, maxY) {
+                            kbOffsetX = kbOffsetX.coerceIn(minX, maxX)
+                            kbOffsetY = kbOffsetY.coerceIn(minY, maxY)
+                        }
                         Box(
-                            modifier = Modifier.fillMaxSize().padding(8.dp),
-                            contentAlignment = if (state.keyboardDockRight) Alignment.CenterEnd else Alignment.CenterStart,
+                            modifier = Modifier.fillMaxSize().padding(8.dp)
+                                .onSizeChanged { containerSize = it },
+                            contentAlignment = AbsoluteAlignment.TopLeft,
                         ) {
                             FloatingKeyboardPanel(
                                 state = state,
                                 viewModel = viewModel,
                                 tabs = tabs,
                                 pagerState = pagerState,
-                                offsetX = kbOffsetX,
-                                offsetY = kbOffsetY,
+                                offsetX = anchorX + kbOffsetX.coerceIn(minX, maxX),
+                                offsetY = anchorY + kbOffsetY.coerceIn(minY, maxY),
+                                onSizeChanged = { panelSize = it },
                                 onDrag = { dx, dy ->
-                                    kbOffsetX += dx
-                                    kbOffsetY += dy
+                                    kbOffsetX = (kbOffsetX.coerceIn(minX, maxX) + dx).coerceIn(minX, maxX)
+                                    kbOffsetY = (kbOffsetY.coerceIn(minY, maxY) + dy).coerceIn(minY, maxY)
                                 },
                                 tabId = ::tabId,
                             )
@@ -214,7 +234,7 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                     ) { page ->
                         MathKeyboard(
                             tab = tabId(tabs[page]),
-                            latestRef = state.latest?.ref ?: "%",
+                            latestRef = state.latestRef,
                             strings = state.strings,
                             language = state.languageCode,
                             examples = state.examples,
@@ -293,9 +313,10 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surface)
+            .testTag("top_bar")
+            .padding(end = 14.dp)
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .testTag("top_bar"),
+            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -377,7 +398,7 @@ private fun HistoryTape(state: SessionUiState, viewModel: SessionViewModel, modi
                 Text(state.strings.emptyTape, color = palette.textSecondary, modifier = Modifier.testTag("empty_tape"))
             }
         }
-        items(state.history, key = { "${it.id}-${it.input}" }) { card ->
+        items(state.history, key = { it.id }) { card ->
             ResultCard(card, state, viewModel)
         }
     }
@@ -394,12 +415,12 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             .fillMaxWidth()
             .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(16.dp))
-            .clickable { viewModel.insertHistoryRef(card) }
+            .clickable(enabled = card.ref != null) { viewModel.insertHistoryRef(card) }
             .padding(10.dp)
             .testTag("history_card"),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            ResultBadge(card.ref, latest, state.strings.currentPrefix)
+            card.ref?.let { ResultBadge(it, latest, state.strings.currentPrefix) }
             Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (state.userMode == UserMode.PRO) {
                 Text(
@@ -596,6 +617,7 @@ private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (K
     val palette = LocalCalculerPalette.current
     val labels = mapOf(
         KeypadTab.BASIC to state.strings.tabBasic,
+        KeypadTab.FX to "\u0192x",
         KeypadTab.NT to state.strings.tabNt,
         KeypadTab.ALGEBRA to state.strings.tabAlgebra,
         KeypadTab.MATRIX to state.strings.tabMatrix,
@@ -615,6 +637,7 @@ private fun FunctionTabs(state: SessionUiState, tabs: List<KeypadTab>, onTab: (K
                 selected = state.keypadTab == tab,
                 tag = "tab_${tab.name.lowercase()}",
                 modifier = Modifier.weight(1f),
+                fitLabel = true,
                 onClick = { onTab(tab) },
             )
         }
@@ -647,7 +670,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ResultBadge(card.ref, state.latest?.id == card.id, state.strings.currentPrefix)
+                        card.ref?.let { ResultBadge(it, state.latest?.id == card.id, state.strings.currentPrefix) }
                         Text(
                             card.input,
                             color = palette.textSecondary,
@@ -686,10 +709,10 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                             applyPlotTransform(1f, Offset.Zero)
                         }
                         CalculerOutlinedButton(state.strings.exportPng, "export_png") {
-                            PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = true)
+                            PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = true)
                         }
                         CalculerFilledButton(state.strings.exportSvg, "export_svg") {
-                            PlotExport.share(context, plotSvg, "calculer-${card.ref}", asPng = false)
+                            PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = false)
                         }
                     }
                 }
@@ -701,11 +724,13 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText(card.ref, card.result.displayText()))
                     })
-                    Spacer(Modifier.width(8.dp))
-                    CalculerFilledButton("${state.strings.insertRef} ${card.ref}", "zoom_insert", onClick = {
-                        viewModel.insertHistoryRef(card)
-                        viewModel.closeExpand()
-                    })
+                    card.ref?.let { ref ->
+                        Spacer(Modifier.width(8.dp))
+                        CalculerFilledButton("${state.strings.insertRef} $ref", "zoom_insert", onClick = {
+                            viewModel.insertHistoryRef(card)
+                            viewModel.closeExpand()
+                        })
+                    }
                 }
             }
         },
@@ -776,7 +801,15 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val tokens = LocalCalculerTheme.current
     val pack = state.examples
     val language = state.languageCode
-    val results = pack?.search(state.helpQuery, state.helpCategory, language).orEmpty()
+    val referenceOnly = state.helpCategory == "reference"
+    val query = state.helpQuery.trim().removePrefix("?").trim()
+    val results = if (referenceOnly) emptyList() else pack?.search(query, state.helpCategory, language).orEmpty()
+    val references = remember(viewModel, query, state.helpCategory) {
+        if (referenceOnly || state.helpCategory == "all" && query.isNotEmpty()) {
+            viewModel.pariHelp.filter { it.name.contains(query, ignoreCase = true) }
+                .sortedBy { !it.name.equals(query, ignoreCase = true) }
+        } else emptyList()
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -821,6 +854,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     CalculerFilterChip(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
+                    CalculerFilterChip("PARI/GP", referenceOnly, "help_cat_reference") { viewModel.setHelpCategory("reference") }
                     pack?.categories?.forEach { category ->
                         CalculerFilterChip(
                             category.label.forLanguage(language),
@@ -834,6 +868,15 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 modifier = Modifier.weight(1f).background(tokens.codeBg).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                items(references, key = { "pari:${it.name}" }) { entry ->
+                    Text(
+                        entry.text,
+                        color = palette.textPrimary,
+                        fontFamily = tokens.codeFont,
+                        fontSize = tokens.codeSize,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("help_reference_${entry.name}"),
+                    )
+                }
                 items(results, key = { it.id }) { example ->
                     HelpExampleCard(example, language, state.strings.tryBtn, state.strings.insertAndRun) {
                         viewModel.insertAndRun(example)
@@ -881,7 +924,7 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(strings.settingsTitle, color = palette.textPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(strings.settingsTitle, color = palette.textPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(end = 8.dp))
             CalculerTonalButton(strings.backBtn, "settings_back", onClick = viewModel::closeSettings)
         }
         SettingsGroup(strings.secUiTheme) {
@@ -915,33 +958,29 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
         }
         SettingsGroup(strings.secAppearance) {
             Text(strings.lblLang, color = palette.textPrimary, style = MaterialTheme.typography.bodyLarge)
-            CalculerSegmentedControl(
-                options = listOf(
-                    "lang_system" to strings.themeFollowSystem,
-                    "lang_zh" to "简中",
-                    "lang_en" to "EN",
-                    "lang_fr" to "FR",
-                ),
-                selectedTag = when (s.languagePreference) {
-                    AppLanguage.SYSTEM -> "lang_system"
-                    AppLanguage.ZH_CN -> "lang_zh"
-                    AppLanguage.FR -> "lang_fr"
-                    AppLanguage.EN -> "lang_en"
-                },
-                fillMaxWidth = true,
-                onSelect = { tag ->
-                    viewModel.updateSettings {
-                        it.copy(
-                            language = when (tag) {
-                                "lang_zh" -> AppLanguage.ZH_CN.storage
-                                "lang_en" -> AppLanguage.EN.storage
-                                "lang_fr" -> AppLanguage.FR.storage
-                                else -> AppLanguage.SYSTEM.storage
+            val languages = listOf(
+                Triple("lang_system", AppLanguage.SYSTEM, strings.themeFollowSystem),
+                Triple("lang_zh", AppLanguage.ZH_CN, "简体中文"),
+                Triple("lang_en", AppLanguage.EN, "English"),
+                Triple("lang_fr", AppLanguage.FR, "Français"),
+            )
+            var languageMenuOpen by remember { mutableStateOf(false) }
+            Box {
+                val currentLabel = languages.first { it.second == s.languagePreference }.third
+                CalculerOutlinedButton("$currentLabel  \u25be", "language_picker", onClick = { languageMenuOpen = true })
+                DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                    languages.forEach { (tag, language, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            modifier = Modifier.testTag(tag),
+                            onClick = {
+                                languageMenuOpen = false
+                                viewModel.updateSettings { it.copy(language = language.storage) }
                             },
                         )
                     }
-                },
-            )
+                }
+            }
         }
         SettingsGroup(strings.secEngine) {
             SettingsOptionRow(strings.lblMode) {
@@ -1093,6 +1132,7 @@ private fun themeName(state: SessionUiState, id: String): String {
 
 private fun tabId(tab: KeypadTab): String = when (tab) {
     KeypadTab.BASIC -> "basic"
+    KeypadTab.FX -> "fx"
     KeypadTab.NT -> "nt"
     KeypadTab.ALGEBRA -> "algebra"
     KeypadTab.MATRIX -> "matrix"

@@ -3,7 +3,10 @@ package local.paricalc
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -13,7 +16,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -47,11 +53,13 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_m1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_m1").assertIsDisplayed()
-        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.onNodeWithTag("key_m23").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_fx").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
+        capture("11_fx_keypad.png")
         composeRule.onNodeWithTag("tab_nt").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
@@ -62,11 +70,25 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
-        composeRule.onNodeWithTag("key_p1").performClick()
+        composeRule.onNodeWithTag("key_p23").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
+        capture("10_plot_keypad.png")
+        composeRule.onNodeWithTag("key_catalog").performClick()
+        composeRule.onNodeWithTag("keypad_catalog").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_catalog").assertIsSelected()
+        composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_p1").assertDoesNotExist()
+        capture("12_plot_catalog.png")
+        composeRule.onNodeWithTag("keypad_catalog").performScrollToKey("ploth")
+        composeRule.onNodeWithTag("catalog_ploth").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("param_hint").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("param_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_catalog").assertIsSelected().performClick()
+        composeRule.onNodeWithTag("key_catalog").assertIsNotSelected()
+        composeRule.onNodeWithTag("keypad_catalog").assertDoesNotExist()
+        composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").performClick()
 
         evaluate("factor(2^64 + 1)", expectedCards = 1)
@@ -110,6 +132,12 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("land_tab_basic").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_k41").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("key_k41").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
         composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
@@ -118,6 +146,20 @@ class EmulatorScreenshotTest {
         assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())
         composeRule.waitForIdle()
         capture("04_landscape_floating_keyboard.png")
+        val dragHandle = composeRule.onNodeWithTag("keyboard_drag_handle")
+        val initialHandle = dragHandle.fetchSemanticsNode().boundsInRoot
+        val root = composeRule.onNodeWithTag("calculer_root")
+        val dragStart = initialHandle.center - root.fetchSemanticsNode().boundsInRoot.topLeft
+        root.performTouchInput {
+            val targetX = if (dragStart.x > width / 2f) 1f else width - 2f
+            swipe(dragStart, Offset(targetX, 1f))
+        }
+        dragHandle.assertIsDisplayed()
+        val movedHandle = dragHandle.fetchSemanticsNode().boundsInRoot
+        assertTrue("Dragging keeps the entire handle visible", movedHandle.width >= initialHandle.width - 1f)
+        assertTrue("Dragging keeps the entire handle visible", movedHandle.height >= initialHandle.height - 1f)
+        assertTrue("The handle moved", movedHandle.center != initialHandle.center)
+        capture("04b_landscape_keyboard_at_edge.png")
 
         composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -144,8 +186,28 @@ class EmulatorScreenshotTest {
         capture("06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
 
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("?ploth")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.onNodeWithTag("help_reference_ploth").assertIsDisplayed()
+        capture("13_pari_reference.png")
+        composeRule.onNodeWithTag("help_close").performClick()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("")
+
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        for ((tag, title, filename) in listOf(
+            Triple("lang_zh", "设置", "14_settings_zh.png"),
+            Triple("lang_en", "Settings", "15_settings_en.png"),
+            Triple("lang_fr", "Réglages", "16_settings_fr.png"),
+        )) {
+            composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
+            composeRule.onNodeWithTag(tag).performClick()
+            composeRule.onNodeWithTag("settings_back").performScrollTo()
+            composeRule.onNodeWithText(title).assertIsDisplayed()
+            capture(filename)
+        }
+        composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
+        composeRule.onNodeWithTag("lang_system").performClick()
         composeRule.onNodeWithTag("settings_about").performScrollTo()
         composeRule.onNodeWithTag("settings_about").assertIsDisplayed()
         composeRule.onNodeWithTag("licenses_open").performScrollTo()
@@ -209,10 +271,18 @@ class EmulatorScreenshotTest {
         val statusTop = insets?.getInsets(
             WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
         )?.top ?: 0
-        val topBarTop = composeRule.onNodeWithTag("top_bar").fetchSemanticsNode().boundsInWindow.top
+        val topBarBounds = composeRule.onNodeWithTag("top_bar").fetchSemanticsNode().boundsInWindow
+        val topBarTop = topBarBounds.top
         assertTrue(
             "Top bar should sit below the status bar/cutout: topBarTop=$topBarTop statusTop=$statusTop",
             topBarTop + 1f >= statusTop,
+        )
+        val settingsBounds = composeRule.onNodeWithTag("settings_button").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val settingsInset = topBarBounds.right - settingsBounds.right
+        val expectedInset = 14f * activity.resources.displayMetrics.density
+        assertTrue(
+            "Settings needs a 14 dp trailing inset: $settingsInset px",
+            settingsInset in (expectedInset - 1f)..(expectedInset + 1f),
         )
     }
 

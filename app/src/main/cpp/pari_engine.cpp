@@ -357,6 +357,7 @@ struct PariEngine::Impl {
 
     PariEvalResult eval_on_worker(const std::string& expr) {
         PariEvalResult result;
+        const auto statements = split_statements(expr);
         captured.clear();
         captured_plots.clear();
         evaluating.store(true, std::memory_order_release);
@@ -410,7 +411,6 @@ struct PariEngine::Impl {
             result.history_index = static_cast<long>(pari_nb_hist());
             restore_stack(av);
         } pari_TRY {
-            std::vector<std::string> statements = split_statements(expr);
             GEN z = gnil;
             if (statements.empty()) {
                 z = gp_read_str(expr.c_str());

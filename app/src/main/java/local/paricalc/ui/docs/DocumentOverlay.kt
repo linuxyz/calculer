@@ -32,12 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import local.paricalc.SessionUiState
 import local.paricalc.SessionViewModel
+import local.paricalc.DocumentError
 import local.paricalc.docs.CreateGpDocument
 import local.paricalc.docs.GpDocuments
 import local.paricalc.docs.OpenGpDocument
@@ -51,36 +55,32 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val tokens = LocalCalculerTheme.current
     val strings = state.strings
     val language = state.languageCode
-    val context = LocalContext.current
-    val resolver = context.contentResolver
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val enabled = !state.documentBusy
 
     val openLauncher = rememberLauncherForActivityResult(OpenGpDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        GpDocuments.takePersistablePermission(resolver, uri, write = true)
-        val name = GpDocuments.displayName(resolver, uri)
-        val content = runCatching { GpDocuments.readText(resolver, uri) }.getOrDefault("")
-        viewModel.openExternalDocument(name, uri.toString(), content)
+        viewModel.openExternalDocument(uri.toString()) {
+            GpDocuments.takePersistablePermission(resolver, uri, write = true)
+            GpDocuments.displayName(resolver, uri) to GpDocuments.readText(resolver, uri)
+        }
     }
     val saveAsLauncher = rememberLauncherForActivityResult(CreateGpDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        GpDocuments.takePersistablePermission(resolver, uri, write = true)
-        val snapshot = viewModel.state.value
-        try {
-            GpDocuments.writeText(resolver, uri, snapshot.currentDocContent)
-        } catch (_: Exception) {
+        viewModel.saveExternalDocument(uri.toString()) { name, content ->
+            GpDocuments.takePersistablePermission(resolver, uri, write = true)
+            GpDocuments.writeText(resolver, uri, content)
+            GpDocuments.displayName(resolver, uri, name)
         }
-        val name = GpDocuments.displayName(resolver, uri, snapshot.currentDocName)
-        viewModel.markDocumentSaved(name, uri.toString())
     }
 
     fun saveCurrent() {
         val uri = state.currentDocUri
         if (!uri.isNullOrBlank() && !state.currentDocBundled) {
-            try {
-                GpDocuments.writeText(resolver, Uri.parse(uri), state.currentDocContent)
-            } catch (_: Exception) {
+            viewModel.saveExternalDocument(uri) { name, content ->
+                GpDocuments.writeText(resolver, Uri.parse(uri), content)
+                name
             }
-            viewModel.markDocumentSaved(state.currentDocName, uri)
         } else {
             saveAsLauncher.launch(suggestedName(state.currentDocName))
         }
@@ -125,17 +125,26 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                DocPill(strings.docsNew, "docs_new") { viewModel.newDocument() }
-                DocPill(strings.docsOpen, "docs_open") {
+                DocPill(strings.docsNew, "docs_new", enabled = enabled) { viewModel.newDocument() }
+                DocPill(strings.docsOpen, "docs_open", enabled = enabled) {
                     openLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
                 }
-                DocPill(strings.docsSave, "docs_save") { saveCurrent() }
-                DocPill(strings.docsSaveAs, "docs_save_as") {
+                DocPill(strings.docsSave, "docs_save", enabled = enabled) { saveCurrent() }
+                DocPill(strings.docsSaveAs, "docs_save_as", enabled = enabled) {
                     saveAsLauncher.launch(suggestedName(state.currentDocName))
                 }
-                DocPill(strings.docsExamples, "docs_examples") { viewModel.openDocsExamples() }
-                DocPill(strings.docsRun, "docs_run", active = true) { viewModel.runDocumentInSession() }
-                DocPill(strings.docsInsert, "docs_insert") { viewModel.insertDocumentIntoInput() }
+                DocPill(strings.docsExamples, "docs_examples", enabled = enabled) { viewModel.openDocsExamples() }
+                DocPill(strings.docsRun, "docs_run", active = true, enabled = enabled) { viewModel.runDocumentInSession() }
+                DocPill(strings.docsInsert, "docs_insert", enabled = enabled) { viewModel.insertDocumentIntoInput() }
+            }
+            state.documentError?.let { error ->
+                Text(
+                    if (error == DocumentError.OPEN) strings.docsOpenError else strings.docsSaveError,
+                    color = palette.danger,
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("docs_error"),
+                )
             }
             Column(
                 modifier = Modifier
@@ -146,6 +155,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
             ) {
                 BasicTextField(
                     value = state.currentDocName,
+                    readOnly = !enabled,
                     onValueChange = viewModel::updateDocumentName,
                     textStyle = TextStyle(color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize),
                     cursorBrush = SolidColor(palette.accent),
@@ -185,6 +195,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     }
                     BasicTextField(
                         value = state.currentDocContent,
+                        readOnly = !enabled,
                         onValueChange = viewModel::updateDocumentContent,
                         textStyle = TextStyle(
                             color = tokens.codeText,
@@ -293,7 +304,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
 }
 
 @Composable
-private fun DocPill(text: String, tag: String, active: Boolean = false, onClick: () -> Unit) {
+private fun DocPill(text: String, tag: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalCalculerPalette.current
     Text(
         text = text,
@@ -303,7 +314,7 @@ private fun DocPill(text: String, tag: String, active: Boolean = false, onClick:
         modifier = Modifier
             .background(if (active) palette.accent else palette.surface, RoundedCornerShape(8.dp))
             .border(1.dp, if (active) palette.accent else palette.borderSubtle, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(tag),
     )
