@@ -68,7 +68,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import local.paricalc.examples.ExamplePack
 import local.paricalc.i18n.UiStrings
 import local.paricalc.settings.KeypadLabelMode
-import local.paricalc.ui.theme.CalculerMathFontFamily
 import local.paricalc.ui.theme.LocalCalculerPalette
 import local.paricalc.ui.theme.LocalCalculerTheme
 import kotlin.math.roundToInt
@@ -395,7 +394,7 @@ private fun KeyCap(
     val cancelLongPress by rememberUpdatedState(onCancelLongPress)
     val label = KeypadLabels.keyLabel(key, labelMode, latestRef)
     val corner = KeypadLabels.cornerHint(key, labelMode)
-    val keyFont = if (labelMode == KeypadLabelMode.SYMBOLS) CalculerMathFontFamily else tokens.keyboardFont
+    val keyFont = tokens.keyboardFont
 
     Box(
         modifier = modifier
@@ -508,6 +507,7 @@ private fun LongPressBubble(
     onDismiss: () -> Unit,
 ) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     val density = LocalDensity.current
     val x = with(density) {
         val raw = origin.x.roundToInt()
@@ -538,7 +538,7 @@ private fun LongPressBubble(
                         text = KeypadLabels.altLabel(alt, labelMode),
                         style = TextStyle(
                             color = if (selected) palette.onAccent else palette.textPrimary,
-                            fontFamily = if (labelMode == KeypadLabelMode.SYMBOLS) CalculerMathFontFamily else FontFamily.Monospace,
+                            fontFamily = tokens.keyboardFont,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
                         ),
@@ -602,6 +602,7 @@ private fun LongPressBubble(
 @Composable
 private fun AlphaPad(strings: UiStrings, onInsert: (String) -> Unit, compact: Boolean) {
     val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
     KeypadLayouts.alphaRows.forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEach { label ->
@@ -629,7 +630,7 @@ private fun AlphaPad(strings: UiStrings, onInsert: (String) -> Unit, compact: Bo
                     Text(
                         text = if (label == "123") strings.numToggle else label,
                         color = palette.textPrimary,
-                        fontFamily = FontFamily.SansSerif,
+                        fontFamily = tokens.keyboardFont,
                         fontSize = if (compact) 18.sp else 20.sp,
                         fontWeight = FontWeight.Medium,
                     )

@@ -223,7 +223,7 @@ object ThemePresets {
             errorColor = "#DC2626",
         ),
         keyboard = ThemeKeyboard(
-            fontFamily = ThemeFontFamily.SANS,
+            fontFamily = ThemeFontFamily.MATH,
             fontSizeSp = 18f,
             digitBg = "#FFFFFF",
             digitText = "#0F172A",
@@ -285,7 +285,7 @@ object ThemePresets {
             errorColor = "#F87171",
         ),
         keyboard = ThemeKeyboard(
-            fontFamily = ThemeFontFamily.SANS,
+            fontFamily = ThemeFontFamily.MATH,
             fontSizeSp = 18f,
             digitBg = "#1F2735",
             digitText = "#EEF2F7",
@@ -316,7 +316,7 @@ object ThemePresets {
             errorColor = "#FF4D4D",
         ),
         keyboard = ThemeKeyboard(
-            fontFamily = ThemeFontFamily.SANS,
+            fontFamily = ThemeFontFamily.MATH,
             fontSizeSp = 18f,
             digitBg = "#111111",
             digitText = "#FFFFFF",
@@ -549,7 +549,7 @@ object ThemePresets {
             errorColor = error,
         ),
         keyboard = ThemeKeyboard(
-            fontFamily = ThemeFontFamily.SANS,
+            fontFamily = ThemeFontFamily.MATH,
             fontSizeSp = 18f,
             digitBg = digitBg,
             digitText = text,

@@ -318,14 +318,14 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
             .fillMaxWidth()
             .background(palette.surface)
             .testTag("top_bar")
-            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
         ) {
             Text(
                 text = strings.appBrand,
@@ -361,27 +361,29 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
                 CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
             }
         }
-        CalculerIconButton(
-            painter = painterResource(R.drawable.ic_description),
-            contentDescription = strings.docsCd,
-            tag = "docs_button",
-            selected = state.docsOpen,
-            onClick = viewModel::toggleDocs,
-        )
-        CalculerIconButton(
-            painter = painterResource(R.drawable.ic_help_outline),
-            contentDescription = strings.helpCd,
-            tag = "help_button",
-            selected = state.helpOpen,
-            onClick = { viewModel.openHelp() },
-        )
-        CalculerIconButton(
-            painter = painterResource(R.drawable.ic_menu),
-            contentDescription = strings.settingsCd,
-            tag = "settings_button",
-            selected = state.settingsOpen,
-            onClick = viewModel::openSettings,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CalculerIconButton(
+                painter = painterResource(R.drawable.ic_description),
+                contentDescription = strings.docsCd,
+                tag = "docs_button",
+                selected = state.docsOpen,
+                onClick = viewModel::toggleDocs,
+            )
+            CalculerIconButton(
+                painter = painterResource(R.drawable.ic_help_outline),
+                contentDescription = strings.helpCd,
+                tag = "help_button",
+                selected = state.helpOpen,
+                onClick = { viewModel.openHelp() },
+            )
+            CalculerIconButton(
+                painter = painterResource(R.drawable.ic_menu),
+                contentDescription = strings.settingsCd,
+                tag = "settings_button",
+                selected = state.settingsOpen,
+                onClick = viewModel::openSettings,
+            )
+        }
     }
 }
 
@@ -632,6 +634,9 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
     val tokens = LocalCalculerTheme.current
     val context = LocalContext.current
     val plotSvg = card.result.plotSvgs.firstOrNull()
+    val headerTitle = remember(card.input) {
+        card.input.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    }
     var plotScale by remember(card.id) { mutableFloatStateOf(1f) }
     var plotOffset by remember(card.id) { mutableStateOf(Offset.Zero) }
     var viewport by remember(card.id) { mutableStateOf(Size.Zero) }
@@ -653,11 +658,16 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         card.ref?.let { ResultBadge(it, state.latest?.id == card.id, state.strings.currentPrefix) }
                         Text(
-                            card.input,
+                            headerTitle,
                             color = palette.textSecondary,
                             fontFamily = tokens.resultFont,
                             fontSize = 13.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp).weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
+                                .weight(1f, fill = false)
+                                .testTag("zoom_title"),
                         )
                     }
                 },

@@ -9,6 +9,7 @@
 - Keep the toolbar's document, help, and Settings actions visible on narrow screens, using a menu icon for Settings.
 - Show a search field in the two shortcut positions before the keypad's catalog toggle without moving or resizing the surrounding keys.
 - Keep the help title and close icon in a compact single row with a slim search field below, clip help backgrounds to their rounded borders, and hide the calculator's cursor and parameter hints while help is open.
+- Fullscreen result mode (`ZoomOverlay`) displays the calculation result or interactive plot by itself with a single-line ellipsized header so multi-line scripts (such as `09_weierstrass_fractal.gp`) do not push the result off-screen.
 
 ## Reliability and Android input
 
@@ -21,11 +22,12 @@
 ## Settings localization
 
 - Settings keep labels on the left and their controls on the right in the same row, with horizontal scrolling for wide option sets. The language menu shows full language names, and Settings titles are localized in Chinese and French.
-- Added more trailing space beside the main toolbar's Settings button without shrinking its touch target.
+- Keep the toolbar's document, help, and Settings actions tightly grouped near the right edge (`36 dp × 48 dp` with `6 dp` trailing inset) while keeping the brand and controls left-aligned.
 
 ## Math keypad layout
 
 - Keep all category tabs on one non-scrolling row in portrait and landscape. Widths follow the localized labels and do not change when a different category is selected.
+- Soft keyboards (symbols, functions, long-press choices, and alpha pad) default to the bundled `STIX Two Math` font and honor keyboard font overrides configured in the UI theme.
 - Enlarged keycap alternative hints and added official PARI/GP signatures and descriptions to offline `?` help while retaining runnable examples.
 - Moved division to Basic's lower right and added `round` in the former division slot. Basic keeps `Mod` as a long-press option on `^`; long-press hints and choices use larger text.
 - Reduced the keypad to five rows and added `ƒx` as a regular category for common scientific functions. Long function-name labels resize to fit.

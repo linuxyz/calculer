@@ -162,6 +162,29 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
     }
 
+    @Test
+    fun multilinePlotScriptFullscreenShowsCompactHeaderAndVisiblePlot() {
+        composeRule.onNodeWithTag("docs_button").performClick()
+        composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_examples").performClick()
+        composeRule.onNodeWithTag("docs_examples_sheet").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_bundled_09_weierstrass_fractal.gp").performScrollTo().performClick()
+        composeRule.onNodeWithTag("docs_run").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        val density = composeRule.activity.resources.displayMetrics.density
+        val scrimBounds = composeRule.onNodeWithTag("zoom_scrim").fetchSemanticsNode().boundsInWindow
+        val titleBounds = composeRule.onNodeWithTag("zoom_title", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val plotBounds = composeRule.onNodeWithTag("plot_zoom_area").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        assertTrue("Fullscreen title must stay single-line: ${titleBounds.height} px", titleBounds.height <= 32f * density + 1f)
+        assertTrue("Fullscreen plot must occupy the main viewport: plot=${plotBounds.height} scrim=${scrimBounds.height}", plotBounds.height >= scrimBounds.height * 0.4f)
+        composeRule.onNodeWithTag("zoom_in").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
     private fun selectBasicKeypad() {
         composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {

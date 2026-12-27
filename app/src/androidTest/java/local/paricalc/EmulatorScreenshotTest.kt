@@ -304,6 +304,9 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_input_size").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_color").performScrollTo()
         composeRule.onNodeWithTag("theme_input_color").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_section_keyboard").performScrollTo().performClick()
+        composeRule.onNodeWithTag("theme_keyboard_math").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithTag("theme_section_display").performScrollTo().performClick()
 
         composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
         composeRule.onNodeWithTag("theme_target_dark").performClick()
@@ -352,14 +355,21 @@ class EmulatorScreenshotTest {
             "Top bar should sit below the status bar/cutout: topBarTop=$topBarTop statusTop=$statusTop",
             topBarTop + 1f >= statusTop,
         )
+        val density = activity.resources.displayMetrics.density
+        val docsBounds = composeRule.onNodeWithTag("docs_button").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val helpBounds = composeRule.onNodeWithTag("help_button").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val settingsBounds = composeRule.onNodeWithTag("settings_button").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val brandBounds = composeRule.onNodeWithTag("app_brand").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val settingsInset = topBarBounds.right - settingsBounds.right
-        val expectedInset = 14f * activity.resources.displayMetrics.density
-        assertTrue("Settings must be fully visible", settingsBounds.width + 1f >= 48f * activity.resources.displayMetrics.density)
+        val expectedInset = 6f * density
+        assertTrue("Settings must be compact yet fully visible", settingsBounds.width + 1f >= 36f * density && settingsBounds.height + 1f >= 48f * density)
+        assertTrue("Toolbar actions should be grouped tightly", kotlin.math.abs(helpBounds.left - docsBounds.right) <= 1f)
+        assertTrue("Toolbar actions should be grouped tightly", kotlin.math.abs(settingsBounds.left - helpBounds.right) <= 1f)
         assertTrue(
-            "Settings needs a 14 dp trailing inset: $settingsInset px",
+            "Top bar actions should align tightly to the right with a 6 dp trailing inset: $settingsInset px",
             settingsInset in (expectedInset - 1f)..(expectedInset + 1f),
         )
+        assertTrue("Brand should stay aligned to the left", brandBounds.left - topBarBounds.left <= 16f * density)
     }
 
     private fun assertInlineSetting(label: String, controlTag: String) {
