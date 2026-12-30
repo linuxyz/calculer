@@ -1,5 +1,9 @@
 # Changes
 
+## LaTeX formula results
+
+- Render eligible PARI/GP results as typeset formulas on `%n` cards and in the fullscreen viewer, using libpari `GENtoTeXstr` and the bundled STIX Two Math font. Plain integers, reals, and matrices stay as crisp text or the existing aligned matrix view. Copy still places PARI/GP plain text on the clipboard.
+
 ## Main calculator UI polish
 
 - Keep `=` on the math keypad and hardware/IME Enter; the input bar no longer repeats an `=` button, and Stop stays visible while a calculation is running.

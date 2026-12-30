@@ -38,6 +38,113 @@ std::string gen_to_string(GEN z) {
     return out;
 }
 
+constexpr size_t kMaxTexChars = 2000;
+
+bool is_plain_number(GEN z) {
+    if (z == nullptr) {
+        return false;
+    }
+    const long t = typ(z);
+    return t == t_INT || t == t_REAL;
+}
+
+bool is_plain_numeric_tree(GEN z) {
+    if (z == nullptr) {
+        return false;
+    }
+    const long t = typ(z);
+    if (t == t_INT || t == t_REAL) {
+        return true;
+    }
+    if (t == t_COMPLEX) {
+        return is_plain_numeric_tree(gel(z, 1)) && is_plain_numeric_tree(gel(z, 2));
+    }
+    if (t == t_VECSMALL) {
+        return true;
+    }
+    if (t == t_VEC || t == t_COL) {
+        const long n = lg(z);
+        for (long i = 1; i < n; ++i) {
+            if (!is_plain_numeric_tree(gel(z, i))) {
+                return false;
+            }
+        }
+        return n > 1;
+    }
+    return false;
+}
+
+bool is_exact_imaginary(GEN z) {
+    if (z == nullptr || typ(z) != t_COMPLEX) {
+        return false;
+    }
+    GEN re = gel(z, 1);
+    GEN im = gel(z, 2);
+    if (!is_plain_number(im) || gequal0(im)) {
+        return false;
+    }
+    return gequal0(re);
+}
+
+bool tex_eligible(GEN z, const PariEvalResult& result) {
+    if (z == nullptr || z == gnil) {
+        return false;
+    }
+    if (!result.plot_svgs.empty()) {
+        return false;
+    }
+    if (result.raw.size() > kMaxTexChars) {
+        return false;
+    }
+    const long t = typ(z);
+    switch (t) {
+        case t_INT:
+        case t_REAL:
+        case t_MAT:
+        case t_STR:
+        case t_VECSMALL:
+        case t_LIST:
+        case t_CLOSURE:
+        case t_ERROR:
+        case t_QFB:
+        case t_FFELT:
+        case t_INTMOD:
+            return false;
+        case t_FRAC:
+        case t_POL:
+        case t_RFRAC:
+        case t_SER:
+        case t_POLMOD:
+        case t_QUAD:
+        case t_PADIC:
+        case t_INFINITY:
+            return true;
+        case t_COMPLEX:
+            return !is_plain_numeric_tree(z) || is_exact_imaginary(z);
+        case t_VEC:
+        case t_COL:
+            return !is_plain_numeric_tree(z);
+        default:
+            return false;
+    }
+}
+
+std::string gen_to_tex(GEN z) {
+    if (z == nullptr) {
+        return "";
+    }
+    char* s = GENtoTeXstr(z);
+    if (s == nullptr) {
+        return "";
+    }
+    std::string out(s);
+    pari_free(s);
+    while (!out.empty() && (out.back() == '\n' || out.back() == '\r' || out.back() == ' ')) {
+        out.pop_back();
+    }
+    return out;
+}
+
 const char* pari_type_name(long t) {
     switch (t) {
         case t_INT: return "t_INT";
@@ -448,6 +555,12 @@ struct PariEngine::Impl {
             result.ok = true;
             result.output = captured;
             result.plot_svgs = captured_plots;
+            if (z != gnil && tex_eligible(z, result)) {
+                result.tex = gen_to_tex(z);
+                if (result.tex.size() > kMaxTexChars) {
+                    result.tex.clear();
+                }
+            }
             restore_stack(av);
         } pari_ENDCATCH;
 

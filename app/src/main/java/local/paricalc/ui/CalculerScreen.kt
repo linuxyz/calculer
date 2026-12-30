@@ -105,6 +105,7 @@ import local.paricalc.settings.ThemeMode
 import local.paricalc.help.ParameterHint
 import local.paricalc.i18n.DeviceLocale
 import local.paricalc.pari.MathOutput
+import local.paricalc.ui.math.FormulaResult
 import local.paricalc.settings.AppLanguage
 import local.paricalc.plot.PlotExport
 import local.paricalc.settings.KeypadLabelMode
@@ -484,7 +485,9 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (grid != null && state.exactMode) {
+            val formulaTex = card.result.formulaTex()
+            val showLatex = state.exactMode && card.result.ok && !formulaTex.isNullOrBlank() && !card.result.hasPlot()
+            if (grid != null && state.exactMode && !showLatex) {
                 MatrixView(grid, large = false)
             } else if (!hidePlotBounds) {
                 val text = when {
@@ -493,16 +496,12 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                     state.userMode == UserMode.PRO -> card.result.raw.ifBlank { card.result.displayText() }
                     else -> card.result.pretty.ifBlank { card.result.displayText() }
                 }
-                Text(
-                    text = MathOutput.forDisplay(text),
+                FormulaResult(
+                    tex = if (showLatex) formulaTex else null,
+                    fallbackText = text,
                     color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
-                    fontFamily = CalculerMathFontFamily,
                     fontSize = tokens.resultSize,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState())
-                        .testTag("result_text"),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -864,15 +863,16 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                         .padding(14.dp),
                 ) {
                     val grid = card.result.matrixGrid()
-                    if (grid != null) {
+                    val formulaTex = card.result.formulaTex()
+                    val showLatex = card.result.ok && !formulaTex.isNullOrBlank() && !card.result.hasPlot()
+                    if (grid != null && !showLatex) {
                         MatrixView(grid, large = true)
                     } else {
-                        Text(
-                            text = MathOutput.forDisplay(card.result.pretty.ifBlank { card.result.displayText() }),
+                        FormulaResult(
+                            tex = if (showLatex) formulaTex else null,
+                            fallbackText = card.result.pretty.ifBlank { card.result.displayText() },
                             color = if (card.result.ok) tokens.resultColor else tokens.errorColor,
-                            fontFamily = CalculerMathFontFamily,
                             fontSize = (tokens.resultSize.value + 4f).sp,
-                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                     Spacer(Modifier.height(10.dp))

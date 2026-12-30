@@ -29,6 +29,29 @@ class PariEngineInstrumentedTest {
         val result = engine.evaluate("2 + 2")
         assertTrue(result.ok)
         assertTrue(result.output.contains("4"))
+        assertTrue(result.tex.isNullOrBlank())
+    }
+
+    @Test
+    fun latexEligibilityMatchesPariTypes() {
+        val integer = engine.evaluate("2+2")
+        assertTrue(integer.tex.isNullOrBlank())
+        val real = engine.evaluate("Pi")
+        assertTrue(real.tex.isNullOrBlank())
+        val matrix = engine.evaluate("factor(2^64 + 1)")
+        assertTrue(matrix.tex.isNullOrBlank())
+        val fraction = engine.evaluate("1/3 + 1/7")
+        assertTrue(fraction.tex!!.contains("\\frac{10}{21}"))
+        val polynomial = engine.evaluate("(x+1)^4")
+        assertTrue(polynomial.tex!!.contains("x^4"))
+        val series = engine.evaluate("sin(x) + O(x^7)")
+        assertTrue(series.tex!!.contains("O(x^7)"))
+        val rational = engine.evaluate("(x+1)^4/(x^2-1)")
+        assertTrue(rational.tex!!.contains("\\frac{"))
+        assertTrue(local.paricalc.math.TexParser.canParse(fraction.tex!!))
+        assertTrue(local.paricalc.math.TexParser.canParse(polynomial.tex!!))
+        assertTrue(local.paricalc.math.TexParser.canParse(series.tex!!))
+        assertTrue(local.paricalc.math.TexParser.canParse(rational.tex!!))
     }
 
     @Test
