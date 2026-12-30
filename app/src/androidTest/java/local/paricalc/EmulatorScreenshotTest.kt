@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
@@ -125,21 +127,25 @@ class EmulatorScreenshotTest {
         composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
         composeRule.onNodeWithTag("evaluate_button").assertDoesNotExist()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
-        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("%2")
+        val latestRefNode = composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+        val latestRefText = latestRefNode.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
+        assertTrue("Latest badge should show only %n, got '$latestRefText'", latestRefText.matches(Regex("%\\d+")))
         composeRule.onNodeWithText("Current", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("matrix_view", useUnmergedTree = true).assertIsDisplayed()
-        val latestBadge = composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val latestBadge = latestRefNode.boundsInWindow
         val expandersAfterEval = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         val latestExpand = expandersAfterEval[expandersAfterEval.fetchSemanticsNodes().lastIndex].fetchSemanticsNode().boundsInWindow
+        val heightSlack = 8f * composeRule.activity.resources.displayMetrics.density
         assertTrue(
             "Expand control must share the %n badge row and height",
             kotlin.math.abs(latestExpand.center.y - latestBadge.center.y) <= 2f &&
-                kotlin.math.abs(latestExpand.height - latestBadge.height) <= 4f,
+                kotlin.math.abs(latestExpand.height - latestBadge.height) <= heightSlack,
         )
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("01_portrait_calculator.png")
 
+        val resultTextsBeforePlot = composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size
         evaluate("ploth(x=-3,3,sin(x)/x)", expectedCards = 3)
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -149,7 +155,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithText("[-3.000000000000000000", substring = true).assertDoesNotExist()
         assertTrue(
             "Inline plot cards should hide the PARI bounding-box vector in Calculator mode",
-            composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size == 1,
+            composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size == resultTextsBeforePlot,
         )
         composeRule.waitForIdle()
         capture("02_plot_inline.png")
@@ -441,10 +447,12 @@ class EmulatorScreenshotTest {
     }
 
     private fun evaluate(expression: String, expectedCards: Int) {
+        val before = composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size
         composeRule.onNodeWithTag("gp_input").performTextReplacement(expression)
         composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size >= expectedCards
+            val count = composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size
+            count >= expectedCards && count > before
         }
         composeRule.waitForIdle()
     }

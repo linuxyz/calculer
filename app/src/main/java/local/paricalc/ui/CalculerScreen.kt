@@ -462,7 +462,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             Box(
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .height(28.dp)
+                    .fillMaxHeight()
                     .widthIn(min = 32.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .clickable { viewModel.expand(card) }
