@@ -1021,7 +1021,11 @@ private fun HelpCategoryChips(
     referenceOnly: Boolean,
 ) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().testTag("help_categories"),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 132.dp)
+            .verticalScroll(rememberScrollState())
+            .testTag("help_categories"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

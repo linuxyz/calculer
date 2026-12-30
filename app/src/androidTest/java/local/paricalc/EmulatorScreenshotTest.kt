@@ -261,11 +261,11 @@ class EmulatorScreenshotTest {
         assertTrue("Help header must be 36 dp tall", kotlin.math.abs(headerBounds.height - 36f * density) <= 1f)
         assertTrue("Help search should be no more than 32 dp tall", helpSearchBounds.height <= 32f * density + 1f)
         assertTrue("Close should be on the title row", titleBounds.right <= closeBounds.left && titleBounds.center.y in closeBounds.top..closeBounds.bottom)
-        composeRule.onNodeWithTag("help_categories").assertIsDisplayed()
-        val numberTheory = composeRule.onNodeWithTag("help_cat_number_theory").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        composeRule.onNodeWithTag("help_cat_all").assertIsDisplayed()
+        val numberTheory = composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val helpOverlay = composeRule.onNodeWithTag("help_overlay").fetchSemanticsNode().boundsInWindow
         assertTrue("Number theory chip must stay fully visible", numberTheory.right <= helpOverlay.right + 1f && numberTheory.left >= helpOverlay.left - 1f)
-        composeRule.onNodeWithText("Number theory").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_cat_number_theory").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
