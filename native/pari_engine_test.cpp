@@ -43,6 +43,58 @@ int main() {
            "factorization contains known factors, got: " + factor.output);
     expect(factor.type_name == "t_MAT", "factor returns t_MAT, got: " + factor.type_name);
     expect(factor.matrix_rows == 2 && factor.matrix_cols == 2, "factor matrix is 2x2");
+    expect(factor.tex.empty(), "factor matrix must not emit TeX, got: " + factor.tex);
+
+    expect(add.tex.empty(), "plain integer 2+2 must not emit TeX, got: " + add.tex);
+
+    PariEvalResult real = engine.evaluate("Pi");
+    expect(real.ok && real.type_name == "t_REAL", "Pi is t_REAL, got: " + real.type_name);
+    expect(real.tex.empty(), "plain real Pi must not emit TeX, got: " + real.tex);
+
+    PariEvalResult frac = engine.evaluate("1/3 + 1/7");
+    expect(frac.ok && frac.type_name == "t_FRAC", "1/3+1/7 is t_FRAC, got: " + frac.type_name);
+    expect(contains(frac.tex, "\\frac{10}{21}"), "PARI 2.19.1 fraction TeX uses \\frac, got: " + frac.tex);
+
+    PariEvalResult bernoulli = engine.evaluate("bernfrac(10)");
+    expect(bernoulli.ok && contains(bernoulli.tex, "\\frac{5}{66}"),
+           "bernfrac(10) TeX is \\frac{5}{66}, got: " + bernoulli.tex);
+
+    PariEvalResult poly = engine.evaluate("(x+1)^4");
+    expect(poly.ok && poly.type_name == "t_POL", "(x+1)^4 is t_POL, got: " + poly.type_name);
+    expect(contains(poly.tex, "x^4") && contains(poly.tex, "\\*"),
+           "polynomial TeX keeps powers and \\*, got: " + poly.tex);
+
+    PariEvalResult rfrac = engine.evaluate("(x+1)^4/(x^2-1)");
+    expect(rfrac.ok && rfrac.type_name == "t_RFRAC", "rational function is t_RFRAC, got: " + rfrac.type_name);
+    expect(contains(rfrac.tex, "\\frac{"), "rational TeX uses \\frac, got: " + rfrac.tex);
+
+    PariEvalResult series = engine.evaluate("sin(x) + O(x^7)");
+    expect(series.ok && series.type_name == "t_SER", "series is t_SER, got: " + series.type_name);
+    expect(contains(series.tex, "O(x^7)") && contains(series.tex, "\\frac{1}{6}"),
+           "series TeX includes O() and fractions, got: " + series.tex);
+
+    PariEvalResult matrix = engine.evaluate("[1, 2; 3, 4]");
+    expect(matrix.ok && matrix.type_name == "t_MAT", "matrix is t_MAT");
+    expect(matrix.tex.empty(), "plain matrix must not emit TeX, got: " + matrix.tex);
+
+    PariEvalResult numeric_vec = engine.evaluate("[1, 2, 3]");
+    expect(numeric_vec.ok && numeric_vec.tex.empty(),
+           "plain numeric vector stays text, got: " + numeric_vec.tex);
+
+    PariEvalResult symbolic_vec = engine.evaluate("[1/2, 1/3, x]");
+    expect(symbolic_vec.ok && contains(symbolic_vec.tex, "\\frac{1}{2}"),
+           "symbolic vector emits TeX, got: " + symbolic_vec.tex);
+
+    PariEvalResult imag = engine.evaluate("I");
+    expect(imag.ok && imag.tex == "I", "exact I emits TeX, got: " + imag.tex);
+
+    PariEvalResult numeric_complex = engine.evaluate("1+I");
+    expect(numeric_complex.ok && numeric_complex.tex.empty(),
+           "plain numeric complex stays text, got: " + numeric_complex.tex);
+
+    PariEvalResult plot_bounds = engine.evaluate("ploth(x=-3,3,sin(x)/x)");
+    expect(plot_bounds.ok && plot_bounds.tex.empty(),
+           "plot output must not emit TeX, got: " + plot_bounds.tex);
 
     PariEvalResult seq = engine.evaluate("E = 2; E + 3");
     expect(seq.ok && contains(seq.raw, "5"), "sequence evaluation uses last value, got: " + seq.raw);

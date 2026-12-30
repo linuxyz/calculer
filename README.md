@@ -11,6 +11,7 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Evaluate with the keypad `=` key or Enter. Calculator / GP Pro lives in Settings
 - Edge-to-edge layout that keeps the top bar below the status bar and the keypad flush above the navigation bar
 - History tape of `%n` result cards; latest `%n` is highlighted by accent styling; tap `%n` to insert that reference. Pro mode shows PARI type and elapsed time. Result glyphs use the bundled STIX Two Math font
+- Eligible symbolic results (fractions, polynomials, rational functions, series, and similar) render as native LaTeX formulas from PARI `GENtoTeXstr`. Plain numbers stay selectable text, matrices keep the aligned 2D view, and Copy still copies PARI/GP plain text
 - 2D matrix rendering with aligned columns and tall spanning brackets, plus a fullscreen result viewer with insert/copy
 - High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards with theme-aware colors. Calculator mode hides the raw bounding-box vector
 - Fullscreen plot viewer with clipped viewport, clamped pinch-zoom and pan, and a compact Zoom + / Zoom − / Fit / PNG / SVG footer that stays fully on screen

@@ -42,7 +42,7 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     jmethodID ctor = env->GetMethodID(
         cls,
         "<init>",
-        "(ZZJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DII[Ljava/lang/String;[Ljava/lang/String;)V");
+        "(ZZJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DII[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)V");
     jstring output = to_jstring(env, result.output);
     jstring error = result.error.empty() ? nullptr : to_jstring(env, result.error);
     jstring type_name = to_jstring(env, result.type_name);
@@ -51,6 +51,7 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     jstring approx = to_jstring(env, result.approx);
     jobjectArray cells = to_jstring_array(env, result.matrix_cells);
     jobjectArray plots = to_jstring_array(env, result.plot_svgs);
+    jstring tex = result.tex.empty() ? nullptr : to_jstring(env, result.tex);
     jobject object = env->NewObject(
         cls,
         ctor,
@@ -67,7 +68,8 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
         static_cast<jint>(result.matrix_rows),
         static_cast<jint>(result.matrix_cols),
         cells,
-        plots);
+        plots,
+        tex);
     env->DeleteLocalRef(output);
     if (error != nullptr) {
         env->DeleteLocalRef(error);
@@ -78,6 +80,9 @@ jobject make_eval_result(JNIEnv* env, const PariEvalResult& result) {
     env->DeleteLocalRef(approx);
     env->DeleteLocalRef(cells);
     env->DeleteLocalRef(plots);
+    if (tex != nullptr) {
+        env->DeleteLocalRef(tex);
+    }
     env->DeleteLocalRef(cls);
     return object;
 }

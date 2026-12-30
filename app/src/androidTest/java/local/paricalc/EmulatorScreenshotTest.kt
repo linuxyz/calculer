@@ -371,6 +371,42 @@ class EmulatorScreenshotTest {
         capture("09_dark_theme_applied.png")
     }
 
+    @Test
+    fun captureLatexFormulaCardsBesidePlainNumberAndMatrix() {
+        composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
+        evaluate("2 + 2", expectedCards = 1)
+        composeRule.onNodeWithTag("result_text", useUnmergedTree = true).assertIsDisplayed()
+        org.junit.Assert.assertTrue(
+            "Plain integers must stay selectable text",
+            composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+
+        evaluate("[1, 2; 3, 4]", expectedCards = 2)
+        composeRule.onNodeWithTag("matrix_view", useUnmergedTree = true).assertIsDisplayed()
+
+        evaluate("bernfrac(10)", expectedCards = 3)
+        evaluate("sin(x) + O(x^7)", expectedCards = 4)
+        evaluate("(x+1)^4/(x^2-1)", expectedCards = 5)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().size >= 3
+        }
+        val cards = composeRule.onAllNodesWithTag("history_card")
+        cards[cards.fetchSemanticsNodes().lastIndex].performScrollTo()
+        composeRule.waitForIdle()
+        capture("17_latex_formulas.png")
+
+        val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
+        expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true)[0].assertIsDisplayed()
+        composeRule.waitForIdle()
+        capture("18_latex_fullscreen.png")
+        composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
     private fun catalogFooterBounds(): List<Rect> = listOf("key_k40", "key_catalog", "key_k44").map { tag ->
         composeRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
     }
