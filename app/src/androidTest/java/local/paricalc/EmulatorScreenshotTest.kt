@@ -117,8 +117,8 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().performClick()
 
-        evaluate("factor(2^64 + 1)", expectedCards = 1)
-        evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
+        evaluate("factor(2^64 + 1)")
+        evaluate("[1, 2; 3, 4]^2")
         composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
         composeRule.onNodeWithTag("evaluate_button").assertDoesNotExist()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
@@ -144,7 +144,7 @@ class EmulatorScreenshotTest {
         captureEmulatorScreenshot(composeRule, "01_portrait_calculator.png")
 
         val resultTextsBeforePlot = composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size
-        evaluate("ploth(x=-3,3,sin(x)/x)", expectedCards = 3)
+        evaluate("ploth(x=-3,3,sin(x)/x)")
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -369,19 +369,19 @@ class EmulatorScreenshotTest {
     @Test
     fun captureLatexFormulaCardsBesidePlainNumberAndMatrix() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
-        evaluate("2 + 2", expectedCards = 1)
+        evaluate("2 + 2")
         composeRule.onNodeWithTag("result_text", useUnmergedTree = true).assertIsDisplayed()
         org.junit.Assert.assertTrue(
             "Plain integers must stay selectable text",
             composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
         )
 
-        evaluate("[1, 2; 3, 4]", expectedCards = 2)
+        evaluate("[1, 2; 3, 4]")
         composeRule.onNodeWithTag("matrix_view", useUnmergedTree = true).assertIsDisplayed()
 
-        evaluate("bernfrac(10)", expectedCards = 3)
-        evaluate("sin(x) + O(x^7)", expectedCards = 4)
-        evaluate("(x+1)^4/(x^2-1)", expectedCards = 5)
+        evaluate("bernfrac(10)")
+        evaluate("sin(x) + O(x^7)")
+        evaluate("(x+1)^4/(x^2-1)")
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().size >= 3
         }
@@ -513,13 +513,22 @@ class EmulatorScreenshotTest {
             true
         }.getOrDefault(false)
 
-    private fun evaluate(expression: String, expectedCards: Int) {
-        val before = composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size
+    private fun latestRefLabel(): String =
+        composeRule.onAllNodesWithTag("latest_ref", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .firstOrNull()
+            ?.config
+            ?.getOrNull(SemanticsProperties.Text)
+            ?.joinToString("") { it.text }
+            .orEmpty()
+
+    private fun evaluate(expression: String) {
+        val beforeRef = latestRefLabel()
         composeRule.onNodeWithTag("gp_input").performTextReplacement(expression)
         composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            val count = composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size
-            count >= expectedCards && count > before
+            val afterRef = latestRefLabel()
+            afterRef.matches(Regex("%\\d+")) && afterRef != beforeRef
         }
         composeRule.waitForIdle()
     }

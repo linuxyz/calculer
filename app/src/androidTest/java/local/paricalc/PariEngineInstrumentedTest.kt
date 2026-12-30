@@ -100,7 +100,7 @@ class PariEngineInstrumentedTest {
             engine.interrupt()
         }
         stopper.start()
-        val loop = engine.evaluate("for(i=1,10^9,)")
+        val loop = engine.evaluate("while(1,)")
         stopper.join()
         assertTrue(loop.interrupted || !loop.ok)
         val recovered = engine.evaluate("2+2")
