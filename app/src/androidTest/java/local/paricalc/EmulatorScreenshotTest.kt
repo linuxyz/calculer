@@ -338,22 +338,22 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_paste_json").assertIsDisplayed()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "08_theme_editor.png")
-        composeRule.onNodeWithTag("theme_section_display").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_input_font").performScrollTo()
-        composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_input_size").performScrollTo()
-        composeRule.onNodeWithTag("theme_input_size").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_input_color").performScrollTo()
-        composeRule.onNodeWithTag("theme_input_color").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_section_keyboard").performScrollTo().performClick()
-        composeRule.onNodeWithTag("theme_keyboard_math").performScrollTo().assertIsSelected()
-        composeRule.onNodeWithTag("theme_section_display").performScrollTo().performClick()
+        revealTag("theme_section_display")
+        revealTag("theme_input_font")
+        revealTag("theme_input_size")
+        revealTag("theme_input_color")
+        revealTag("theme_section_keyboard")
+        composeRule.onNodeWithTag("theme_section_keyboard").performClick()
+        revealTag("theme_keyboard_math")
+        composeRule.onNodeWithTag("theme_keyboard_math").assertIsSelected()
+        revealTag("theme_section_display")
+        composeRule.onNodeWithTag("theme_section_display").performClick()
 
-        composeRule.onNodeWithTag("theme_target_dark").performScrollTo()
+        revealTag("theme_target_dark")
         composeRule.onNodeWithTag("theme_target_dark").performClick()
-        composeRule.onNodeWithTag("theme_preset_midnight-dark").performScrollTo()
+        revealTag("theme_preset_midnight-dark")
         composeRule.onNodeWithTag("theme_preset_midnight-dark").performClick()
-        composeRule.onNodeWithTag("theme_apply").performScrollTo()
+        revealTag("theme_apply")
         composeRule.onNodeWithTag("theme_apply").performClick()
         composeRule.onNodeWithTag("theme_editor_back").performClick()
         composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
@@ -479,6 +479,39 @@ class EmulatorScreenshotTest {
             extra <= maxExtra,
         )
     }
+
+    private fun revealTag(tag: String) {
+        val node = composeRule.onNodeWithTag(tag)
+        runCatching { node.performScrollTo() }
+        composeRule.waitForIdle()
+        if (isTagDisplayed(tag)) {
+            node.assertIsDisplayed()
+            return
+        }
+        val editor = composeRule.onNodeWithTag("theme_editor")
+        repeat(8) {
+            if (isTagDisplayed(tag)) {
+                node.assertIsDisplayed()
+                return
+            }
+            editor.performTouchInput {
+                swipe(
+                    start = Offset(center.x, height * 0.78f),
+                    end = Offset(center.x, height * 0.28f),
+                )
+            }
+            composeRule.waitForIdle()
+            runCatching { node.performScrollTo() }
+            composeRule.waitForIdle()
+        }
+        node.assertIsDisplayed()
+    }
+
+    private fun isTagDisplayed(tag: String): Boolean =
+        runCatching {
+            composeRule.onNodeWithTag(tag).assertIsDisplayed()
+            true
+        }.getOrDefault(false)
 
     private fun evaluate(expression: String, expectedCards: Int) {
         val before = composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size
