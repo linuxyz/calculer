@@ -61,7 +61,7 @@ list_packages() {
 }
 
 AVAILABLE="$(list_packages)"
-printf '%s\n' "$AVAILABLE" | grep -E 'system-images|android-3[67]' | head -n 120 || true
+printf '%s\n' "$AVAILABLE" | grep -E 'system-images/android-3[67]|system-images;android-3[67]' || true
 
 IMAGE=""
 API_LEVEL=""

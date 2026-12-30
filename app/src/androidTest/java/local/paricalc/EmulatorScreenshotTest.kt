@@ -338,7 +338,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_paste_json").assertIsDisplayed()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "08_theme_editor.png")
-        composeRule.onNodeWithTag("theme_section_display").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_section_display").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_font").performScrollTo()
         composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_size").performScrollTo()
