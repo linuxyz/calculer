@@ -23,7 +23,7 @@ object TexParser {
             return node
         }
 
-        private enum class Stop { END, GROUP, RIGHT, MATRIX_CELL, OVER }
+        private enum class Stop { END, GROUP, RIGHT, MATRIX_CELL, OVER, BRACKET }
 
         private fun parseRow(stop: Stop): TexNode {
             val children = mutableListOf<TexNode>()
@@ -190,7 +190,7 @@ object TexParser {
             skipSpace()
             val index = if (peek() == '[') {
                 i += 1
-                val body = parseRow(Stop.END)
+                val body = parseRow(Stop.BRACKET)
                 skipSpace()
                 expect(']')
                 body
@@ -338,6 +338,7 @@ object TexParser {
             Stop.RIGHT -> lookingAtRight()
             Stop.MATRIX_CELL -> peek() == '&' || lookingAtCommand("cr") || peek() == '}'
             Stop.OVER -> lookingAtOver() || peek() == '}'
+            Stop.BRACKET -> peek() == ']'
         }
 
         private fun skipSpace() {
