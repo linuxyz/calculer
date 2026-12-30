@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +70,27 @@ data class CalculerThemeTokens(
     val actionBg: Color,
     val actionText: Color,
     val landscapeOpacity: Float,
+    val cornerHint: Color,
 )
+
+fun contrastRatio(foreground: Color, background: Color): Float {
+    val lighter = maxOf(foreground.luminance(), background.luminance())
+    val darker = minOf(foreground.luminance(), background.luminance())
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+fun Color.withMinimumContrast(background: Color, minimum: Float = 4.5f): Color {
+    if (contrastRatio(this, background) >= minimum) return this
+    val target = if (background.luminance() > 0.5f) Color.Black else Color.White
+    var amount = 0.08f
+    var candidate = this
+    while (amount <= 1f) {
+        candidate = lerp(this, target, amount)
+        if (contrastRatio(candidate, background) >= minimum) return candidate
+        amount += 0.08f
+    }
+    return target
+}
 
 fun themeColor(hex: String): Color {
     val (r, g, b) = ThemeColors.rgb(hex)
@@ -119,6 +141,8 @@ fun UiTheme.toPalette(): CalculerPalette {
 
 fun UiTheme.toTokens(): CalculerThemeTokens {
     val theme = sanitized()
+    val functionBg = themeColor(theme.keyboard.functionBg)
+    val hintBase = themeColor(ThemeColors.mix(theme.display.resultColor, theme.global.background, 0.28f))
     return CalculerThemeTokens(
         ui = theme,
         palette = theme.toPalette(),
@@ -145,6 +169,7 @@ fun UiTheme.toTokens(): CalculerThemeTokens {
         actionBg = themeColor(theme.keyboard.actionBg),
         actionText = themeColor(theme.keyboard.actionText),
         landscapeOpacity = theme.keyboard.landscapeOpacity,
+        cornerHint = hintBase.withMinimumContrast(functionBg, 4.5f),
     )
 }
 

@@ -92,27 +92,27 @@ object KeypadLayouts {
         ),
         "nt" to listOf(
             key(
-                "n1", "factor(", "factor", "factor", "·",
+                "n1", "factor(", "factor", "factor", "factorint",
                 alts = listOf(alt("factorint(", "factorint"), alt("factormod(", "factormod"), alt("divisors(", "divisors")),
                 helpFn = "factor",
             ),
             key(
-                "n2", "isprime(", "isprime", "isprime", "·",
+                "n2", "isprime(", "isprime", "isprime", "nextprime",
                 alts = listOf(alt("nextprime(", "nextprime"), alt("precprime(", "precprime"), alt("primepi(", "primepi")),
                 helpFn = "isprime",
             ),
             key(
-                "n3", "Mod(", "≡", "Mod", "·",
+                "n3", "Mod(", "≡", "Mod", "lift",
                 alts = listOf(alt("lift(", "lift"), alt("chinese(", "chinese"), alt("znorder(", "znorder")),
                 helpFn = "Mod",
             ),
             key(
-                "n4", "gcd(", "gcd", "gcd", "·",
+                "n4", "gcd(", "gcd", "gcd", "gcdext",
                 alts = listOf(alt("gcdext(", "gcdext"), alt("lcm(", "lcm"), alt("contfrac(", "contfrac")),
                 helpFn = "gcd",
             ),
             key(
-                "n5", "eulerphi(", "φ(n)", "eulerphi", "·",
+                "n5", "eulerphi(", "φ(n)", "eulerphi", "moebius",
                 alts = listOf(alt("moebius(", "moebius"), alt("sigma(", "sigma"), alt("znprimroot(", "znprimroot")),
                 helpFn = "eulerphi",
             ),
@@ -130,27 +130,27 @@ object KeypadLayouts {
         ),
         "algebra" to listOf(
             key(
-                "a1", "polroots(", "roots", "polroots", "·",
+                "a1", "polroots(", "roots", "polroots", "real",
                 alts = listOf(alt("polrootsreal(", "polrootsreal"), alt("polcyclo(", "polcyclo"), alt("subst(", "subst")),
                 helpFn = "polroots",
             ),
             key(
-                "a2", "intnum(", "∫", "intnum", "·",
+                "a2", "intnum(", "∫", "intnum", "∂", "deriv",
                 alts = listOf(alt("deriv(", "∂", "deriv"), alt("solve(", "solve"), alt("limitnum(", "limitnum")),
                 helpFn = "intnum",
             ),
             key(
-                "a3", "sum(", "∑", "sum", "·",
+                "a3", "sum(", "∑", "sum", "∏", "prod",
                 alts = listOf(alt("prod(", "∏", "prod"), alt("sumnum(", "sumnum"), alt("suminf(", "suminf")),
                 helpFn = "sum",
             ),
             key(
-                "a4", "zeta(", "ζ", "zeta", "·",
+                "a4", "zeta(", "ζ", "zeta", "gamma",
                 alts = listOf(alt("gamma(", "gamma"), alt("lfun(", "lfun")),
                 helpFn = "zeta",
             ),
             key(
-                "a5", "O(x^8)", "O(xⁿ)", "O(x^8)", "·",
+                "a5", "O(x^8)", "O(xⁿ)", "O(x^8)", "O(x^16)",
                 alts = listOf(alt("O(x^16)", "O(x^16)"), alt("Ser(", "Ser"), alt("truncate(", "truncate")),
             ),
             key("a6", "deriv(", "∂", "deriv", helpFn = "deriv"),
@@ -162,22 +162,22 @@ object KeypadLayouts {
             fn("a13", "factor"), fn("a14", "polresultant", "res"), fn("a15", "polcyclo", "Φₙ"),
             fn("a16", "Ser", "series"), fn("a17", "truncate", "trunc"), fn("a18", "limitnum", "lim"),
             fn("a19", "gamma", "Γ"), fn("a20", "lfun", "L"),
-            key("a21", "=", "←", "=", kind = KeyKind.OP), key("a22", ",", ",", kind = KeyKind.CTRL),
+            key("a21", "=", "=", "=", kind = KeyKind.OP), key("a22", ",", ",", kind = KeyKind.CTRL),
             fn("a23", "sumnum", "∑∞"),
         ),
         "matrix" to listOf(
             key(
-                "m1", "[1,2;3,5]", "[ ; ]", "[ ; ]", "·",
+                "m1", "[1,2;3,5]", "[ ; ]", "[ ; ]", "matid",
                 alts = listOf(alt("matid(", "matid"), alt("matrix(", "matrix"), alt("vector(", "vector")),
                 helpFn = "matrix",
             ),
             key(
-                "m2", "matdet(", "|A|", "matdet", "·",
+                "m2", "matdet(", "|A|", "matdet", "rank", "matrank",
                 alts = listOf(alt("matrank(", "matrank"), alt("charpoly(", "charpoly"), alt("matsnf(", "matsnf")),
                 helpFn = "matdet",
             ),
             key(
-                "m3", "matsolve(", "solve", "matsolve", "·",
+                "m3", "matsolve(", "solve", "matsolve", "ker", "matker",
                 alts = listOf(alt("matker(", "matker"), alt("matimage(", "matimage"), alt("^(-1)", "A⁻¹", "^(-1)")),
                 helpFn = "matsolve",
             ),
@@ -197,45 +197,45 @@ object KeypadLayouts {
         ),
         "plot" to listOf(
             key(
-                "p1", "ploth(", "ploth", "ploth", "∫?", "hires",
+                "p1", "ploth(", "plot", "ploth", "hi-res", "hi-res",
                 listOf(
-                    alt("ploth(x=-10,10,", "ploth(x)", "ploth"),
-                    alt("ploth(x=-2*Pi,2*Pi,[sin(x),cos(x)])", "[f,g]", "multi"),
-                    alt("plotrecth(", "plotrecth"),
+                    alt("ploth(x=-10,10,", "plot x", "ploth"),
+                    alt("ploth(x=-2*Pi,2*Pi,[sin(x),cos(x)])", "two curves", "multi"),
+                    alt("plotrecth(", "window", "plotrecth"),
                 ),
                 helpFn = "ploth",
             ),
             key(
-                "p2", "ploth(t=0,2*Pi,[cos(t),sin(t)],1)", "Param", "ploth(…)", "·",
+                "p2", "ploth(t=0,2*Pi,[cos(t),sin(t)],1)", "curve", "parametric", "circle",
                 alts = listOf(
-                    alt("ploth(t=0,2*Pi,[cos(t),sin(t)],1)", "Parametric", "ploth flag=1"),
-                    alt("ploth(t=0,2*Pi,[t*cos(t),t*sin(t)],1)", "spiral", "parametric"),
+                    alt("ploth(t=0,2*Pi,[cos(t),sin(t)],1)", "circle", "parametric"),
+                    alt("ploth(t=0,2*Pi,[t*cos(t),t*sin(t)],1)", "spiral", "spiral"),
                 ),
                 helpFn = "ploth",
             ),
             key(
-                "p3", "plot(", "plot", "plot", "ASCII",
-                alts = listOf(alt("plot(x=-10,10,", "plot(x)", "plot"), alt("ploth(", "ploth")),
+                "p3", "plot(", "text plot", "plot", "ASCII",
+                alts = listOf(alt("plot(x=-10,10,", "plot x", "plot"), alt("ploth(", "hi-res", "ploth")),
                 helpFn = "plot",
             ),
             key(
-                "p4", "plothraw(", "raw", "plothraw", "X,Y",
-                alts = listOf(alt("plothraw(", "plothraw"), alt("plotpoints(", "plotpoints"), alt("plotlines(", "plotlines")),
+                "p4", "plothraw(", "XY data", "plothraw", "X,Y",
+                alts = listOf(alt("plothraw(", "XY data", "plothraw"), alt("plotpoints(", "points", "plotpoints"), alt("plotlines(", "lines", "plotlines")),
                 helpFn = "plothraw",
             ),
             key(
-                "p5", "plotrecth(", "recth", "plotrecth", "·",
+                "p5", "plotrecth(", "window", "plotrecth", "draw", "plotdraw",
                 alts = listOf(
-                    alt("plotdraw(", "plotdraw"),
-                    alt("plotinit(", "plotinit"),
-                    alt("plotbox(", "plotbox"),
-                    alt("plotpoints(", "plotpoints"),
-                    alt("plotlines(", "plotlines"),
+                    alt("plotdraw(", "draw", "plotdraw"),
+                    alt("plotinit(", "new window", "plotinit"),
+                    alt("plotbox(", "box", "plotbox"),
+                    alt("plotpoints(", "points", "plotpoints"),
+                    alt("plotlines(", "lines", "plotlines"),
                 ),
                 helpFn = "plotrecth",
             ),
-            key("p6", "plotinit(", "init", "plotinit", helpFn = "plotinit"),
-            key("p7", "plotmove(", "move", "plotmove", helpFn = "plotmove"),
+            key("p6", "plotinit(", "new window", "plotinit", helpFn = "plotinit"),
+            key("p7", "plotmove(", "pen move", "plotmove", helpFn = "plotmove"),
             key("p8", "plotlines(", "lines", "plotlines", helpFn = "plotlines"),
             key("p9", "plotpoints(", "points", "plotpoints", helpFn = "plotpoints"),
             key("p10", "plotdraw(", "draw", "plotdraw", helpFn = "plotdraw"),
@@ -296,8 +296,8 @@ object KeypadLayouts {
         val keys = if (tab == "fx") {
             functionPages.getValue("basic") + listOf(
                 fn("f6", "cos"), fn("f7", "tan"), fn("f8", "exp", "e\u02e3"),
-                fn("f9", "abs", "|x|"), fn("f10", "floor", "\u230ax\u230b"),
-                fn("f11", "ceil", "\u2308x\u2309"), fn("f12", "round"), fn("f13", "log1p"),
+                fn("f9", "abs", "|x|"), fn("f10", "floor"),
+                fn("f11", "ceil"), fn("f12", "round"), fn("f13", "log1p"),
                 fn("f14", "gcd"), fn("f15", "lcm"), fn("f16", "binomial", "nCr"),
                 key("f17", ",", ",", kind = KeyKind.CTRL),
             )

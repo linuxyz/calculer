@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.view.InputDevice
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -63,9 +68,15 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -162,55 +173,57 @@ fun CalculerScreen(viewModel: SessionViewModel) {
             } else if (landscape) {
                 Box(Modifier.weight(1f).fillMaxWidth().testTag("landscape_display")) {
                     Column(Modifier.fillMaxSize()) {
-                        HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 72.dp))
+                        Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 72.dp)) {
+                            HistoryTape(state, viewModel, Modifier.fillMaxSize())
+                            val hidePad = state.keyboardCollapsed ||
+                                (hardwareKeyboard && state.settings.bluetoothAutoHide && !state.keyboardForcedVisible)
+                            if (hidePad) {
+                                KeyboardTogglePill(
+                                    label = state.strings.keyboardShow,
+                                    alignEnd = state.keyboardDockRight,
+                                    onClick = {
+                                        viewModel.setKeyboardCollapsed(false)
+                                        viewModel.setKeyboardForcedVisible(true)
+                                    },
+                                )
+                            } else {
+                                var containerSize by remember { mutableStateOf(IntSize.Zero) }
+                                var panelSize by remember { mutableStateOf(IntSize.Zero) }
+                                val roomX = (containerSize.width - panelSize.width).coerceAtLeast(0).toFloat()
+                                val roomY = (containerSize.height - panelSize.height).coerceAtLeast(0).toFloat()
+                                val anchorX = if (state.keyboardDockRight) roomX else 0f
+                                val anchorY = roomY / 2f
+                                val minX = -anchorX
+                                val maxX = roomX - anchorX
+                                val minY = -anchorY
+                                val maxY = roomY - anchorY
+                                LaunchedEffect(minX, maxX, minY, maxY) {
+                                    kbOffsetX = kbOffsetX.coerceIn(minX, maxX)
+                                    kbOffsetY = kbOffsetY.coerceIn(minY, maxY)
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxSize().padding(8.dp)
+                                        .onSizeChanged { containerSize = it },
+                                    contentAlignment = AbsoluteAlignment.TopLeft,
+                                ) {
+                                    FloatingKeyboardPanel(
+                                        state = state,
+                                        viewModel = viewModel,
+                                        tabs = tabs,
+                                        pagerState = pagerState,
+                                        offsetX = anchorX + kbOffsetX.coerceIn(minX, maxX),
+                                        offsetY = anchorY + kbOffsetY.coerceIn(minY, maxY),
+                                        onSizeChanged = { panelSize = it },
+                                        onDrag = { dx, dy ->
+                                            kbOffsetX = (kbOffsetX.coerceIn(minX, maxX) + dx).coerceIn(minX, maxX)
+                                            kbOffsetY = (kbOffsetY.coerceIn(minY, maxY) + dy).coerceIn(minY, maxY)
+                                        },
+                                        tabId = ::tabId,
+                                    )
+                                }
+                            }
+                        }
                         InputBar(state, viewModel)
-                    }
-                    val hidePad = state.keyboardCollapsed ||
-                        (hardwareKeyboard && state.settings.bluetoothAutoHide && !state.keyboardForcedVisible)
-                    if (hidePad) {
-                        KeyboardTogglePill(
-                            label = state.strings.keyboardShow,
-                            alignEnd = state.keyboardDockRight,
-                            onClick = {
-                                viewModel.setKeyboardCollapsed(false)
-                                viewModel.setKeyboardForcedVisible(true)
-                            },
-                        )
-                    } else {
-                        var containerSize by remember { mutableStateOf(IntSize.Zero) }
-                        var panelSize by remember { mutableStateOf(IntSize.Zero) }
-                        val roomX = (containerSize.width - panelSize.width).coerceAtLeast(0).toFloat()
-                        val roomY = (containerSize.height - panelSize.height).coerceAtLeast(0).toFloat()
-                        val anchorX = if (state.keyboardDockRight) roomX else 0f
-                        val anchorY = roomY / 2f
-                        val minX = -anchorX
-                        val maxX = roomX - anchorX
-                        val minY = -anchorY
-                        val maxY = roomY - anchorY
-                        LaunchedEffect(minX, maxX, minY, maxY) {
-                            kbOffsetX = kbOffsetX.coerceIn(minX, maxX)
-                            kbOffsetY = kbOffsetY.coerceIn(minY, maxY)
-                        }
-                        Box(
-                            modifier = Modifier.fillMaxSize().padding(8.dp)
-                                .onSizeChanged { containerSize = it },
-                            contentAlignment = AbsoluteAlignment.TopLeft,
-                        ) {
-                            FloatingKeyboardPanel(
-                                state = state,
-                                viewModel = viewModel,
-                                tabs = tabs,
-                                pagerState = pagerState,
-                                offsetX = anchorX + kbOffsetX.coerceIn(minX, maxX),
-                                offsetY = anchorY + kbOffsetY.coerceIn(minY, maxY),
-                                onSizeChanged = { panelSize = it },
-                                onDrag = { dx, dy ->
-                                    kbOffsetX = (kbOffsetX.coerceIn(minX, maxX) + dx).coerceIn(minX, maxX)
-                                    kbOffsetY = (kbOffsetY.coerceIn(minY, maxY) + dy).coerceIn(minY, maxY)
-                                },
-                                tabId = ::tabId,
-                            )
-                        }
                     }
                 }
             } else {
@@ -377,7 +390,7 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
                 onClick = { viewModel.openHelp() },
             )
             CalculerIconButton(
-                painter = painterResource(R.drawable.ic_menu),
+                painter = painterResource(R.drawable.ic_settings),
                 contentDescription = strings.settingsCd,
                 tag = "settings_button",
                 selected = state.settingsOpen,
@@ -428,8 +441,14 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             .padding(10.dp)
             .testTag("history_card"),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            card.ref?.let { ResultBadge(it, latest, state.strings.currentPrefix) }
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            card.ref?.let {
+                ResultBadge(it, latest) { viewModel.insertHistoryRef(card) }
+            }
             Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (state.userMode == UserMode.PRO) {
                 Text(
@@ -440,16 +459,26 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                     modifier = Modifier.testTag("pro_meta"),
                 )
             }
-            Text(
-                text = state.strings.expandBtn,
-                color = palette.accent,
+            Box(
                 modifier = Modifier
                     .padding(start = 8.dp)
+                    .fillMaxHeight()
+                    .widthIn(min = 32.dp)
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { viewModel.expand(card) }
                     .testTag("expand_card"),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_expand),
+                    contentDescription = state.strings.expandBtn,
+                    tint = palette.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
+        val hidePlotBounds = card.result.ok && card.result.hasPlot() && state.userMode != UserMode.PRO
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -457,7 +486,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
         ) {
             if (grid != null && state.exactMode) {
                 MatrixView(grid, large = false)
-            } else {
+            } else if (!hidePlotBounds) {
                 val text = when {
                     !card.result.ok -> card.result.displayText()
                     !state.exactMode -> card.result.approx.ifBlank { card.result.displayText() }
@@ -491,18 +520,22 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
 }
 
 @Composable
-private fun ResultBadge(ref: String, latest: Boolean, currentPrefix: String) {
+private fun ResultBadge(ref: String, latest: Boolean, onClick: (() -> Unit)? = null) {
     val palette = LocalCalculerPalette.current
+    val shape = RoundedCornerShape(6.dp)
     Text(
-        text = if (latest) "$currentPrefix $ref" else ref,
+        text = ref,
         color = if (latest) palette.accent else palette.textSecondary,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         modifier = Modifier
-            .background(if (latest) palette.accentBg else palette.elevated, RoundedCornerShape(6.dp))
-            .border(1.dp, if (latest) palette.accent else palette.borderDefault, RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(shape)
+            .background(if (latest) palette.accentBg else palette.elevated, shape)
+            .border(1.dp, if (latest) palette.accent else palette.borderDefault, shape)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 28.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag(if (latest) "latest_ref" else "history_ref"),
     )
 }
@@ -512,32 +545,101 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val matrixSize = if (large) (tokens.resultSize.value + 4f).sp else tokens.resultSize
-    Row(
+    val columnGap = if (large) 16.dp else 10.dp
+    val minCell = if (large) 56.dp else 32.dp
+    val bracketWidth = if (large) 14.dp else 10.dp
+    val density = LocalDensity.current
+    val rows = grid.size
+    val cols = grid.maxOfOrNull { it.size } ?: 0
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .testTag("matrix_view"),
     ) {
-        Text("[", color = palette.textSecondary, fontFamily = CalculerMathFontFamily, fontSize = matrixSize)
-        Column {
-            grid.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(if (large) 16.dp else 10.dp)) {
-                    row.forEach { cell ->
+        SubcomposeLayout { constraints ->
+            val gapPx = columnGap.roundToPx()
+            val minPx = minCell.roundToPx()
+            val bracketPx = with(density) { bracketWidth.roundToPx() }
+            val placeables = Array(rows) { row ->
+                Array(cols) { col ->
+                    val cell = grid[row].getOrNull(col).orEmpty()
+                    subcompose("cell-$row-$col") {
                         Text(
                             MathOutput.forDisplay(cell),
                             color = tokens.resultColor,
                             fontFamily = CalculerMathFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = matrixSize,
-                            modifier = Modifier.widthIn(min = if (large) 56.dp else 32.dp),
+                            modifier = Modifier.widthIn(min = minCell).testTag("matrix_cell_${row}_$col"),
                         )
-                    }
+                    }.first().measure(Constraints())
                 }
             }
+            val colWidths = IntArray(cols) { col ->
+                maxOf(minPx, (0 until rows).maxOf { row -> placeables[row][col].width })
+            }
+            val rowHeights = IntArray(rows) { row ->
+                (0 until cols).maxOf { col -> placeables[row][col].height }
+            }
+            val gridWidth = colWidths.sum() + gapPx * (cols - 1).coerceAtLeast(0)
+            val gridHeight = rowHeights.sum().coerceAtLeast(1)
+            val bracketHeight = with(density) { gridHeight.toDp() }
+            val left = subcompose("bracket-left") {
+                MatrixBracket(
+                    left = true,
+                    color = palette.textSecondary,
+                    modifier = Modifier.width(bracketWidth).height(bracketHeight),
+                )
+            }.first().measure(Constraints.fixed(bracketPx, gridHeight))
+            val right = subcompose("bracket-right") {
+                MatrixBracket(
+                    left = false,
+                    color = palette.textSecondary,
+                    modifier = Modifier.width(bracketWidth).height(bracketHeight),
+                )
+            }.first().measure(Constraints.fixed(bracketPx, gridHeight))
+            val width = left.width + gridWidth + right.width
+            layout(width.coerceAtLeast(constraints.minWidth), gridHeight.coerceAtLeast(constraints.minHeight)) {
+                left.placeRelative(0, 0)
+                var y = 0
+                for (row in 0 until rows) {
+                    var x = left.width
+                    for (col in 0 until cols) {
+                        val placeable = placeables[row][col]
+                        val dx = x + (colWidths[col] - placeable.width) / 2
+                        val dy = y + (rowHeights[row] - placeable.height) / 2
+                        placeable.placeRelative(dx, dy)
+                        x += colWidths[col] + gapPx
+                    }
+                    y += rowHeights[row]
+                }
+                right.placeRelative(left.width + gridWidth, 0)
+            }
         }
-        Text("]", color = palette.textSecondary, fontFamily = CalculerMathFontFamily, fontSize = matrixSize)
+    }
+}
+
+@Composable
+private fun MatrixBracket(left: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val stroke = 2.2.dp.toPx()
+        val inset = 1.5.dp.toPx()
+        val path = Path()
+        if (left) {
+            path.moveTo(size.width - inset, inset)
+            path.lineTo(inset, inset)
+            path.lineTo(inset, size.height - inset)
+            path.lineTo(size.width - inset, size.height - inset)
+        } else {
+            path.moveTo(inset, inset)
+            path.lineTo(size.width - inset, inset)
+            path.lineTo(size.width - inset, size.height - inset)
+            path.lineTo(inset, size.height - inset)
+        }
+        drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Square))
     }
 }
 
@@ -561,8 +663,8 @@ private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
                 cursorBrush = SolidColor(if (state.helpOpen) androidx.compose.ui.graphics.Color.Transparent else palette.accent),
                 allowSystemIme = state.alphaKeyboard && !state.helpOpen,
                 modifier = Modifier.weight(1f),
+                onEvaluate = { if (!state.running) viewModel.evaluate() },
             )
-            CalculerFilledButton("=", "evaluate_button", enabled = !state.running, onClick = { if (!state.running) viewModel.evaluate() })
         }
         state.parameterHint?.takeUnless { state.helpOpen }?.let { hint ->
             ParameterHintBar(hint)
@@ -656,7 +758,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        card.ref?.let { ResultBadge(it, state.latest?.id == card.id, state.strings.currentPrefix) }
+                        card.ref?.let { ResultBadge(it, state.latest?.id == card.id) }
                         Text(
                             headerTitle,
                             color = palette.textSecondary,
@@ -686,23 +788,23 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .testTag("plot_footer"),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        CalculerTonalButton(state.strings.zoomIn, "zoom_in") {
+                        CalculerTonalButton(state.strings.zoomIn, "zoom_in", Modifier.weight(1f), compact = true) {
                             applyPlotTransform(plotScale * 1.25f, plotOffset)
                         }
-                        CalculerTonalButton(state.strings.zoomOut, "zoom_out") {
+                        CalculerTonalButton(state.strings.zoomOut, "zoom_out", Modifier.weight(1f), compact = true) {
                             applyPlotTransform(plotScale / 1.25f, plotOffset)
                         }
-                        CalculerTonalButton(state.strings.zoomFit, "zoom_fit") {
+                        CalculerTonalButton(state.strings.zoomFit, "zoom_fit", Modifier.weight(1f), compact = true) {
                             applyPlotTransform(1f, Offset.Zero)
                         }
-                        CalculerOutlinedButton(state.strings.exportPng, "export_png") {
+                        CalculerOutlinedButton(state.strings.exportPng, "export_png", Modifier.weight(1f), compact = true) {
                             PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = true)
                         }
-                        CalculerFilledButton(state.strings.exportSvg, "export_svg") {
+                        CalculerFilledButton(state.strings.exportSvg, "export_svg", Modifier.weight(1f), compact = true) {
                             PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = false)
                         }
                     }
@@ -883,17 +985,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                         }
                     },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    CalculerFilterChip(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
-                    CalculerFilterChip("PARI/GP", referenceOnly, "help_cat_reference") { viewModel.setHelpCategory("reference") }
-                    pack?.categories?.forEach { category ->
-                        CalculerFilterChip(
-                            category.label.forLanguage(language),
-                            state.helpCategory == category.id,
-                            "help_cat_${category.id}",
-                        ) { viewModel.setHelpCategory(category.id) }
-                    }
-                }
+                HelpCategoryChips(state, viewModel, pack, language, referenceOnly)
             }
             LazyColumn(
                 modifier = Modifier.weight(1f).background(tokens.codeBg).padding(10.dp),
@@ -915,6 +1007,36 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HelpCategoryChips(
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    pack: local.paricalc.examples.ExamplePack?,
+    language: String,
+    referenceOnly: Boolean,
+) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 132.dp)
+            .verticalScroll(rememberScrollState())
+            .testTag("help_categories"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        CalculerFilterChip(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
+        CalculerFilterChip("PARI/GP", referenceOnly, "help_cat_reference") { viewModel.setHelpCategory("reference") }
+        pack?.categories?.forEach { category ->
+            CalculerFilterChip(
+                category.label.forLanguage(language),
+                state.helpCategory == category.id,
+                "help_cat_${category.id}",
+            ) { viewModel.setHelpCategory(category.id) }
         }
     }
 }

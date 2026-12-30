@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.absoluteOffset
@@ -64,7 +66,14 @@ fun FloatingKeyboardPanel(
     val view = LocalView.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val dragBy by rememberUpdatedState(onDrag)
-    Column(
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val keyHeight = when {
+            maxHeight >= 360.dp -> 44.dp
+            maxHeight >= 320.dp -> 42.dp
+            else -> 40.dp
+        }
+        val pagerHeight = keyHeight * 5 + 28.dp
+        Column(
         modifier = Modifier
             .absoluteOffset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
             .onSizeChanged(onSizeChanged)
@@ -110,7 +119,7 @@ fun FloatingKeyboardPanel(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(208.dp),
+                    .height(pagerHeight),
                 verticalAlignment = Alignment.Top,
             ) {
                 MathKeyboard(
@@ -123,11 +132,12 @@ fun FloatingKeyboardPanel(
                     haptic = state.settings.haptic,
                     onInsert = viewModel::insertToken,
                     onOpenHelp = viewModel::openHelp,
-                    keyHeight = 36.dp,
+                    keyHeight = keyHeight,
                     compact = true,
                     labelMode = state.settings.keypadLabels,
                 )
             }
+        }
         }
     }
 }
@@ -161,7 +171,7 @@ private fun MiniChip(text: String, tag: String, onClick: () -> Unit) {
     Text(
         text = text,
         color = palette.textSecondary,
-        style = LocalTextStyle.current.copy(fontSize = 10.sp),
+        style = LocalTextStyle.current.copy(fontSize = 12.sp),
         maxLines = 1,
         modifier = Modifier
             .background(palette.surface, RoundedCornerShape(8.dp))

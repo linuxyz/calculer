@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -86,7 +87,7 @@ internal fun KeypadCategoryBar(
             val selected = tab == selectedTab
             Box(
                 modifier = Modifier.weight(labelWidth + paddingWeight)
-                    .heightIn(min = if (compact) 32.dp else 40.dp)
+                    .heightIn(min = if (compact) 36.dp else 40.dp)
                     .clip(shape)
                     .background(if (selected) colors.primary else palette.surface)
                     .border(1.dp, if (selected) colors.primary else palette.borderSubtle, shape)
@@ -118,7 +119,7 @@ fun CalculerIconButton(
     val palette = LocalCalculerPalette.current
     Box(
         modifier = Modifier
-            .size(width = 36.dp, height = 48.dp)
+            .size(48.dp)
             .clip(RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(tag)
@@ -217,6 +218,7 @@ fun CalculerFilledButton(
     tag: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     Button(
@@ -224,8 +226,9 @@ fun CalculerFilledButton(
         enabled = enabled,
         modifier = modifier.heightIn(min = 40.dp).testTag(tag),
         shape = RoundedCornerShape(12.dp),
+        contentPadding = if (compact) PaddingValues(horizontal = 6.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding,
     ) {
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -234,14 +237,16 @@ fun CalculerTonalButton(
     text: String,
     tag: String,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 40.dp).testTag(tag),
         shape = RoundedCornerShape(12.dp),
+        contentPadding = if (compact) PaddingValues(horizontal = 6.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding,
     ) {
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -250,14 +255,16 @@ fun CalculerOutlinedButton(
     text: String,
     tag: String,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 40.dp).testTag(tag),
         shape = RoundedCornerShape(12.dp),
+        contentPadding = if (compact) PaddingValues(horizontal = 6.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding,
     ) {
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
