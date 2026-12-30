@@ -7,6 +7,7 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,12 +17,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
@@ -36,6 +44,7 @@ fun CalculatorInputField(
     cursorBrush: SolidColor,
     allowSystemIme: Boolean,
     modifier: Modifier = Modifier,
+    onEvaluate: () -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -51,13 +60,26 @@ fun CalculatorInputField(
             onValueChange = onValueChange,
             textStyle = textStyle,
             cursorBrush = cursorBrush,
-            keyboardOptions = KeyboardOptions(showKeyboardOnFocus = allowSystemIme),
+            keyboardOptions = KeyboardOptions(
+                showKeyboardOnFocus = allowSystemIme,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onEvaluate() }, onGo = { onEvaluate() }),
             modifier = modifier
                 .heightIn(min = 28.dp, max = 88.dp)
                 .focusRequester(focusRequester)
                 .onFocusChanged { focus ->
                     if (focus.isFocused && !allowSystemIme) {
                         hideIme()
+                    }
+                }
+                .onPreviewKeyEvent { event ->
+                    val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
+                    if (enter && event.type == KeyEventType.KeyDown && !event.isShiftPressed) {
+                        onEvaluate()
+                        true
+                    } else {
+                        false
                     }
                 }
                 .testTag("gp_input"),

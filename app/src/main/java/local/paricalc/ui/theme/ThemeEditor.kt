@@ -276,7 +276,7 @@ private fun PreviewKey(
         contentAlignment = Alignment.Center,
     ) {
         if (hint) {
-            Text("·", color = tokens.palette.textTertiary, fontSize = 8.sp, modifier = Modifier.align(Alignment.TopEnd).padding(end = 3.dp, top = 1.dp))
+            Text("nextprime", color = tokens.cornerHint, fontSize = 8.sp, modifier = Modifier.align(Alignment.TopEnd).padding(end = 3.dp, top = 1.dp))
         }
         Text(
             label,

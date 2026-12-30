@@ -1,5 +1,14 @@
 # Changes
 
+## Main calculator UI polish
+
+- Keep `=` on the math keypad and hardware/IME Enter; the input bar no longer repeats an `=` button, and Stop stays visible while a calculation is running.
+- Result cards show `%n` only. The latest card is marked with an accent border and highlighted badge, tapping `%n` inserts that reference, and the expand control sits on the same row at the badge height.
+- Fullscreen plot actions stay on one compact row so PNG/SVG remain fully visible on a 411 dp phone. Toolbar Docs, Help, and Settings use 48 dp targets, and Settings uses the standard gear icon.
+- Landscape floating keys, category tabs, and Dock/Collapse chips are larger, and the floating keyboard stays above the input bar.
+- Matrix cards share column widths and draw tall spanning brackets. Inline plot cards hide the PARI bounding-box vector in Calculator mode, and plots follow Light/Dark theme colors.
+- `ƒx` labels `floor` and `ceil` separately from `|x|`. Plot keys use readable names, Algebra assigns with `=`, corner hints meet WCAG AA contrast, placeholder `·` hints are gone, and Help category chips wrap.
+
 ## App icon
 
 - Use a recognizable calculator silhouette with a display and keypad for adaptive, themed, and legacy launcher icons.

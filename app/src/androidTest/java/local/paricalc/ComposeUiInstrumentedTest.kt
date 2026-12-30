@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -82,13 +83,15 @@ class ComposeUiInstrumentedTest {
 
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
-        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("evaluate_button").assertDoesNotExist()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
-        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("%1")
+        composeRule.onNodeWithText("Current", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("result_text", useUnmergedTree = true).assertIsDisplayed()
 
         composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
@@ -123,7 +126,7 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("top_bar").assertIsDisplayed()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)/x)")
-        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }

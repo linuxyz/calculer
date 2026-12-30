@@ -9,6 +9,8 @@ import local.paricalc.theme.ThemeJson
 import local.paricalc.theme.ThemePolarity
 import local.paricalc.theme.ThemePresets
 import local.paricalc.theme.UiTheme
+import local.paricalc.ui.theme.contrastRatio
+import local.paricalc.ui.theme.toTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -169,5 +171,14 @@ class UiThemeTest {
         assertEquals("Invalid JSON; theme was not imported", Strings.of("en").themeImportInvalid)
         assertTrue(Strings.of("zh-CN").themeImportInvalid.isNotBlank())
         assertTrue(Strings.of("fr").themeImportPartial.isNotBlank())
+    }
+
+    @Test
+    fun cornerHintContrastMeetsWcagAaOnPresetFunctionKeys() {
+        ThemePresets.all.forEach { preset ->
+            val tokens = preset.toTokens()
+            val ratio = contrastRatio(tokens.cornerHint, tokens.functionBg)
+            assertTrue("${preset.id} corner hint contrast $ratio", ratio >= 4.5f)
+        }
     }
 }

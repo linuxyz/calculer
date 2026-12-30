@@ -8,17 +8,17 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 
 ## Features
 
-- Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Calculator / GP Pro lives in Settings
+- Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Evaluate with the keypad `=` key or Enter. Calculator / GP Pro lives in Settings
 - Edge-to-edge layout that keeps the top bar below the status bar and the keypad flush above the navigation bar
-- History tape of `%n` result cards; latest `%n` is highlighted; Pro mode shows PARI type and elapsed time. Result glyphs use the bundled STIX Two Math font
-- 2D matrix rendering and a fullscreen result viewer with insert/copy
-- High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards
-- Fullscreen plot viewer with clipped viewport, clamped pinch-zoom and pan, Zoom +, Zoom −, Fit, and PNG/SVG export through the Android share sheet
+- History tape of `%n` result cards; latest `%n` is highlighted by accent styling; tap `%n` to insert that reference. Pro mode shows PARI type and elapsed time. Result glyphs use the bundled STIX Two Math font
+- 2D matrix rendering with aligned columns and tall spanning brackets, plus a fullscreen result viewer with insert/copy
+- High-resolution PARI plots (`ploth`, `plotrecth`, `plotdraw`, …) captured as SVG and drawn inline on `%n` cards with theme-aware colors. Calculator mode hides the raw bounding-box vector
+- Fullscreen plot viewer with clipped viewport, clamped pinch-zoom and pan, and a compact Zoom + / Zoom − / Fit / PNG / SVG footer that stays fully on screen
 - Custom five-row math keyboard: `Basic` has numbers and arithmetic; `ƒx` groups common scientific functions. `NumTh`, `Algebra`, `Matrix`, and `Plot` keep their own shortcuts. On every page except `Basic`, `…` toggles the upper four rows between keys and a scrollable offline list of functions with descriptions from the PARI manual. Tap a function to insert it. Long-press Backspace to clear input; `abc` switches to the system keyboard
 - Settings can switch keypad labels between math symbols and GP function names; keys still insert PARI/GP syntax
 - When the cursor is inside a function call, a single-line parameter hint highlights the active argument; the input bar stays empty otherwise
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
-- Landscape layout: full-height scrollable display plus a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
+- Landscape layout: scrollable display and input bar stay clear of a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
 - Contextual `? <fn>` action when the cursor is on a known PARI function
 - Offline `?` help includes signatures and descriptions from the bundled PARI/GP manual and runnable examples. Submit `?function` in the calculator or search by function name in Help

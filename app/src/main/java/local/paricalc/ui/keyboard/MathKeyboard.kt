@@ -70,6 +70,7 @@ import local.paricalc.i18n.UiStrings
 import local.paricalc.settings.KeypadLabelMode
 import local.paricalc.ui.theme.LocalCalculerPalette
 import local.paricalc.ui.theme.LocalCalculerTheme
+import local.paricalc.ui.theme.withMinimumContrast
 import kotlin.math.roundToInt
 
 data class PopupHelp(
@@ -460,7 +461,11 @@ private fun KeyCap(
         if (corner != null) {
             Text(
                 text = corner,
-                color = if (key.kind == KeyKind.EQ) tokens.actionText else palette.textTertiary,
+                color = if (key.kind == KeyKind.EQ) {
+                    tokens.actionText.withMinimumContrast(bg, 4.5f)
+                } else {
+                    tokens.cornerHint.withMinimumContrast(bg, 4.5f)
+                },
                 fontSize = 14.sp,
                 fontFamily = keyFont,
                 modifier = Modifier

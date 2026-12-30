@@ -62,6 +62,11 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_b1").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_f10").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_f11").assertIsDisplayed()
+        composeRule.onNodeWithText("|x|").assertIsDisplayed()
+        composeRule.onNodeWithText("floor").assertIsDisplayed()
+        composeRule.onNodeWithText("ceil").assertIsDisplayed()
         assertTrue("Changing categories must not move the tabs", initialTabs == assertFixedCategoryTabs("tab_"))
         capture("11_fx_keypad.png")
         composeRule.onNodeWithTag("tab_nt").performClick()
@@ -74,6 +79,11 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("key_p1").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_p1").assertIsDisplayed()
+        composeRule.onNodeWithText("curve").assertIsDisplayed()
+        composeRule.onNodeWithText("XY data").assertIsDisplayed()
+        composeRule.onNodeWithText("window").assertIsDisplayed()
+        composeRule.onNodeWithText("new window").assertIsDisplayed()
+        composeRule.onNodeWithText("pen move").assertIsDisplayed()
         composeRule.onNodeWithTag("key_p23").assertIsDisplayed()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         capture("10_plot_keypad.png")
@@ -113,8 +123,19 @@ class EmulatorScreenshotTest {
         evaluate("factor(2^64 + 1)", expectedCards = 1)
         evaluate("[1, 2; 3, 4]^2", expectedCards = 2)
         composeRule.onAllNodesWithTag("history_card")[0].assertIsDisplayed()
+        composeRule.onNodeWithTag("evaluate_button").assertDoesNotExist()
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).performScrollTo()
-        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("%2")
+        composeRule.onNodeWithText("Current", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("matrix_view", useUnmergedTree = true).assertIsDisplayed()
+        val latestBadge = composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val expandersAfterEval = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
+        val latestExpand = expandersAfterEval[expandersAfterEval.fetchSemanticsNodes().lastIndex].fetchSemanticsNode().boundsInWindow
+        assertTrue(
+            "Expand control must share the %n badge row and height",
+            kotlin.math.abs(latestExpand.center.y - latestBadge.center.y) <= 2f &&
+                kotlin.math.abs(latestExpand.height - latestBadge.height) <= 4f,
+        )
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("01_portrait_calculator.png")
@@ -125,6 +146,11 @@ class EmulatorScreenshotTest {
         }
         composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).performScrollTo()
         composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("[-3.000000000000000000", substring = true).assertDoesNotExist()
+        assertTrue(
+            "Inline plot cards should hide the PARI bounding-box vector in Calculator mode",
+            composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size == 1,
+        )
         composeRule.waitForIdle()
         capture("02_plot_inline.png")
 
@@ -136,6 +162,12 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("zoom_out").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_fit").assertIsDisplayed()
         composeRule.onNodeWithTag("export_svg").assertIsDisplayed()
+        composeRule.onNodeWithTag("export_png").assertIsDisplayed()
+        val screenWidth = composeRule.activity.window.decorView.width.toFloat()
+        val svgBounds = composeRule.onNodeWithTag("export_svg").fetchSemanticsNode().boundsInWindow
+        val pngBounds = composeRule.onNodeWithTag("export_png").fetchSemanticsNode().boundsInWindow
+        assertTrue("SVG export must stay fully inside the screen: right=${svgBounds.right} screen=$screenWidth", svgBounds.right <= screenWidth + 0.5f && svgBounds.left >= 0f)
+        assertTrue("PNG export must stay fully inside the screen: right=${pngBounds.right} screen=$screenWidth", pngBounds.right <= screenWidth + 0.5f && pngBounds.left >= 0f)
         composeRule.waitForIdle()
         capture("03_plot_zoom_overlay.png")
         composeRule.onNodeWithTag("zoom_close").performClick()
@@ -220,13 +252,18 @@ class EmulatorScreenshotTest {
         assertTrue("Help header must be 36 dp tall", kotlin.math.abs(headerBounds.height - 36f * density) <= 1f)
         assertTrue("Help search should be no more than 32 dp tall", helpSearchBounds.height <= 32f * density + 1f)
         assertTrue("Close should be on the title row", titleBounds.right <= closeBounds.left && titleBounds.center.y in closeBounds.top..closeBounds.bottom)
+        composeRule.onNodeWithTag("help_categories").assertIsDisplayed()
+        val numberTheory = composeRule.onNodeWithTag("help_cat_number_theory").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val helpOverlay = composeRule.onNodeWithTag("help_overlay").fetchSemanticsNode().boundsInWindow
+        assertTrue("Number theory chip must stay fully visible", numberTheory.right <= helpOverlay.right + 1f && numberTheory.left >= helpOverlay.left - 1f)
+        composeRule.onNodeWithText("Number theory").assertIsDisplayed()
         composeRule.waitForIdle()
         capture("06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
 
         composeRule.onNodeWithTag("gp_input").performTextReplacement("?ploth")
-        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("help_search").assertTextEquals("ploth")
         val plothReference = composeRule.onNodeWithTag("help_reference_ploth", useUnmergedTree = true)
@@ -362,7 +399,9 @@ class EmulatorScreenshotTest {
         val brandBounds = composeRule.onNodeWithTag("app_brand").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val settingsInset = topBarBounds.right - settingsBounds.right
         val expectedInset = 6f * density
-        assertTrue("Settings must be compact yet fully visible", settingsBounds.width + 1f >= 36f * density && settingsBounds.height + 1f >= 48f * density)
+        assertTrue("Settings must keep a 48 dp touch target", settingsBounds.width + 1f >= 48f * density && settingsBounds.height + 1f >= 48f * density)
+        assertTrue("Docs must keep a 48 dp touch target", docsBounds.width + 1f >= 48f * density && docsBounds.height + 1f >= 48f * density)
+        assertTrue("Help must keep a 48 dp touch target", helpBounds.width + 1f >= 48f * density && helpBounds.height + 1f >= 48f * density)
         assertTrue("Toolbar actions should be grouped tightly", kotlin.math.abs(helpBounds.left - docsBounds.right) <= 1f)
         assertTrue("Toolbar actions should be grouped tightly", kotlin.math.abs(settingsBounds.left - helpBounds.right) <= 1f)
         assertTrue(
@@ -403,7 +442,7 @@ class EmulatorScreenshotTest {
 
     private fun evaluate(expression: String, expectedCards: Int) {
         composeRule.onNodeWithTag("gp_input").performTextReplacement(expression)
-        composeRule.onNodeWithTag("evaluate_button").performClick()
+        composeRule.onNodeWithTag("key_k44").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().size >= expectedCards
         }

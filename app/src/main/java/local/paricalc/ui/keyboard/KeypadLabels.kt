@@ -17,10 +17,13 @@ object KeypadLabels {
     }
 
     fun cornerHint(key: KeyDef, mode: KeypadLabelMode): String? {
-        val hint = key.cornerHint ?: return null
-        return when (mode) {
-            KeypadLabelMode.SYMBOLS -> key.symbolCornerHint ?: hint
-            KeypadLabelMode.FUNCTIONS -> key.functionCornerHint ?: hint
-        }
+        val hint = when (mode) {
+            KeypadLabelMode.SYMBOLS -> key.symbolCornerHint ?: key.cornerHint
+            KeypadLabelMode.FUNCTIONS -> key.functionCornerHint ?: key.cornerHint
+        }?.trim().orEmpty()
+        if (hint.isNotEmpty() && hint != "·") return hint
+        val primary = keyLabel(key, mode, latestRef = "")
+        val fallback = key.alts.firstOrNull()?.let { altLabel(it, mode) }?.trim().orEmpty()
+        return fallback.takeIf { it.isNotEmpty() && it != primary }
     }
 }

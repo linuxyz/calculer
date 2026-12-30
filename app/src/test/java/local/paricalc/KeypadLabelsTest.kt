@@ -47,6 +47,45 @@ class KeypadLabelsTest {
         assertTrue(plot[4].alts.any { it.insert == "plotbox(" })
         assertTrue(plot[4].alts.any { it.insert == "plotpoints(" })
         assertTrue(plot[4].alts.any { it.insert == "plotlines(" })
+        assertEquals("plot", KeypadLabels.keyLabel(plot[0], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("curve", KeypadLabels.keyLabel(plot[1], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("parametric", KeypadLabels.keyLabel(plot[1], KeypadLabelMode.FUNCTIONS, "%1"))
+        assertEquals("XY data", KeypadLabels.keyLabel(plot[3], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("window", KeypadLabels.keyLabel(plot[4], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("new window", KeypadLabels.keyLabel(plot[5], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("pen move", KeypadLabels.keyLabel(plot[6], KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("hi-res", KeypadLabels.cornerHint(plot[0], KeypadLabelMode.SYMBOLS))
+    }
+
+    @Test
+    fun floorCeilAbsAndAlgebraAssignStayReadable() {
+        val fx = KeypadLayouts.rows("fx").flatten()
+        val abs = fx.single { it.id == "f9" }
+        val floor = fx.single { it.id == "f10" }
+        val ceil = fx.single { it.id == "f11" }
+        assertEquals("|x|", KeypadLabels.keyLabel(abs, KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("floor", KeypadLabels.keyLabel(floor, KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("ceil", KeypadLabels.keyLabel(ceil, KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("floor", KeypadLabels.keyLabel(floor, KeypadLabelMode.FUNCTIONS, "%1"))
+        assertEquals("ceil", KeypadLabels.keyLabel(ceil, KeypadLabelMode.FUNCTIONS, "%1"))
+
+        val assign = KeypadLayouts.functionPages.getValue("algebra").single { it.id == "a21" }
+        assertEquals("=", assign.insert)
+        assertEquals("=", KeypadLabels.keyLabel(assign, KeypadLabelMode.SYMBOLS, "%1"))
+        assertEquals("=", KeypadLabels.keyLabel(assign, KeypadLabelMode.FUNCTIONS, "%1"))
+    }
+
+    @Test
+    fun cornerHintsNeverUsePlaceholderDots() {
+        val keys = listOf("basic", "fx", "nt", "algebra", "matrix", "plot").flatMap { KeypadLayouts.rows(it).flatten() }
+        keys.forEach { key ->
+            listOf(KeypadLabelMode.SYMBOLS, KeypadLabelMode.FUNCTIONS).forEach { mode ->
+                val hint = KeypadLabels.cornerHint(key, mode)
+                assertTrue("${key.id} $mode still uses a placeholder dot", hint != "·")
+            }
+        }
+        val factor = KeypadLayouts.functionPages.getValue("nt").first { it.id == "n1" }
+        assertEquals("factorint", KeypadLabels.cornerHint(factor, KeypadLabelMode.SYMBOLS))
     }
 
     @Test
