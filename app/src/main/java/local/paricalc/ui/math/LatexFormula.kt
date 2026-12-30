@@ -82,8 +82,8 @@ fun LatexFormula(
     val box = remember(node, color, fontPx, measurer, density) {
         MathLayout(measurer, color, density).measure(node, fontPx)
     }
-    val widthDp = with(density) { box.width.toDp() }
-    val heightDp = with(density) { box.height.toDp() }
+    val widthDp = with(density) { (box.width + 2f).toDp() }
+    val heightDp = with(density) { (box.height + 4f).toDp() }
     Box(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
@@ -134,7 +134,7 @@ private class MathLayout(
         val boxes = children.map { measure(it, fontPx) }
         val baseline = boxes.maxOf { it.baseline }
         val descent = boxes.maxOf { it.height - it.baseline }
-        val gap = fontPx * 0.04f
+        val gap = fontPx * 0.08f
         val width = boxes.sumOf { it.width.toDouble() }.toFloat() + gap * (boxes.size - 1).coerceAtLeast(0)
         val height = baseline + descent
         return MathBox(width, height, baseline) { x, y ->
@@ -168,9 +168,9 @@ private class MathLayout(
         val inner = fontPx * 0.92f
         val num = measure(frac.numerator, inner)
         val den = measure(frac.denominator, inner)
-        val pad = fontPx * 0.18f
-        val bar = max(1.2f, fontPx * 0.06f)
-        val gap = fontPx * 0.12f
+        val pad = fontPx * 0.22f
+        val bar = max(2f, fontPx * 0.08f)
+        val gap = fontPx * 0.16f
         val width = max(num.width, den.width) + pad * 2
         val height = num.height + gap + bar + gap + den.height
         val baseline = num.height + gap + bar / 2f + fontPx * 0.28f

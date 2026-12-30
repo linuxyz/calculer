@@ -390,7 +390,8 @@ class EmulatorScreenshotTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().size >= 3
         }
-        composeRule.onAllNodesWithTag("history_card")[0].performScrollTo()
+        val cards = composeRule.onAllNodesWithTag("history_card")
+        cards[cards.fetchSemanticsNodes().lastIndex].performScrollTo()
         composeRule.waitForIdle()
         capture("17_latex_formulas.png")
 
