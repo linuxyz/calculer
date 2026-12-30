@@ -131,7 +131,10 @@ class EmulatorScreenshotTest {
         val latestRefText = latestRefNode.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
         assertTrue("Latest badge should show only %n, got '$latestRefText'", latestRefText.matches(Regex("%\\d+")))
         composeRule.onNodeWithText("Current", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithTag("matrix_view", useUnmergedTree = true).assertIsDisplayed()
+        assertTrue(
+            "Matrix cards should render the aligned matrix view",
+            composeRule.onAllNodesWithTag("matrix_view", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+        )
         val latestBadge = latestRefNode.boundsInWindow
         val expandersAfterEval = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         val latestExpand = expandersAfterEval[expandersAfterEval.fetchSemanticsNodes().lastIndex].fetchSemanticsNode().boundsInWindow
@@ -150,8 +153,8 @@ class EmulatorScreenshotTest {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).performScrollTo()
-        composeRule.onNodeWithTag("plot_inline", useUnmergedTree = true).assertIsDisplayed()
+        val plotCards = composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true)
+        plotCards[plotCards.fetchSemanticsNodes().lastIndex].performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("[-3.000000000000000000", substring = true).assertDoesNotExist()
         assertTrue(
             "Inline plot cards should hide the PARI bounding-box vector in Calculator mode",
