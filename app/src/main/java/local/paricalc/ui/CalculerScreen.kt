@@ -76,6 +76,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -547,25 +548,77 @@ fun MatrixView(grid: List<List<String>>, large: Boolean) {
     val columnGap = if (large) 16.dp else 10.dp
     val minCell = if (large) 56.dp else 32.dp
     val bracketWidth = if (large) 14.dp else 10.dp
-    Row(
+    val density = LocalDensity.current
+    val rows = grid.size
+    val cols = grid.maxOfOrNull { it.size } ?: 0
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .border(1.dp, palette.borderSubtle, RoundedCornerShape(4.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp)
-            .height(IntrinsicSize.Min)
             .testTag("matrix_view"),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        MatrixBracket(left = true, color = palette.textSecondary, modifier = Modifier.width(bracketWidth).fillMaxHeight())
-        MatrixGrid(
-            grid = grid,
-            color = tokens.resultColor,
-            fontSize = matrixSize,
-            columnGap = columnGap,
-            minCell = minCell,
-        )
-        MatrixBracket(left = false, color = palette.textSecondary, modifier = Modifier.width(bracketWidth).fillMaxHeight())
+        SubcomposeLayout { constraints ->
+            val gapPx = columnGap.roundToPx()
+            val minPx = minCell.roundToPx()
+            val bracketPx = with(density) { bracketWidth.roundToPx() }
+            val placeables = Array(rows) { row ->
+                Array(cols) { col ->
+                    val cell = grid[row].getOrNull(col).orEmpty()
+                    subcompose("cell-$row-$col") {
+                        Text(
+                            MathOutput.forDisplay(cell),
+                            color = tokens.resultColor,
+                            fontFamily = CalculerMathFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = matrixSize,
+                            modifier = Modifier.widthIn(min = minCell).testTag("matrix_cell_${row}_$col"),
+                        )
+                    }.first().measure(Constraints())
+                }
+            }
+            val colWidths = IntArray(cols) { col ->
+                maxOf(minPx, (0 until rows).maxOf { row -> placeables[row][col].width })
+            }
+            val rowHeights = IntArray(rows) { row ->
+                (0 until cols).maxOf { col -> placeables[row][col].height }
+            }
+            val gridWidth = colWidths.sum() + gapPx * (cols - 1).coerceAtLeast(0)
+            val gridHeight = rowHeights.sum().coerceAtLeast(1)
+            val bracketHeight = with(density) { gridHeight.toDp() }
+            val left = subcompose("bracket-left") {
+                MatrixBracket(
+                    left = true,
+                    color = palette.textSecondary,
+                    modifier = Modifier.width(bracketWidth).height(bracketHeight),
+                )
+            }.first().measure(Constraints.fixed(bracketPx, gridHeight))
+            val right = subcompose("bracket-right") {
+                MatrixBracket(
+                    left = false,
+                    color = palette.textSecondary,
+                    modifier = Modifier.width(bracketWidth).height(bracketHeight),
+                )
+            }.first().measure(Constraints.fixed(bracketPx, gridHeight))
+            val width = left.width + gridWidth + right.width
+            layout(width.coerceAtLeast(constraints.minWidth), gridHeight.coerceAtLeast(constraints.minHeight)) {
+                left.placeRelative(0, 0)
+                var y = 0
+                for (row in 0 until rows) {
+                    var x = left.width
+                    for (col in 0 until cols) {
+                        val placeable = placeables[row][col]
+                        val dx = x + (colWidths[col] - placeable.width) / 2
+                        val dy = y + (rowHeights[row] - placeable.height) / 2
+                        placeable.placeRelative(dx, dy)
+                        x += colWidths[col] + gapPx
+                    }
+                    y += rowHeights[row]
+                }
+                right.placeRelative(left.width + gridWidth, 0)
+            }
+        }
     }
 }
 
@@ -587,59 +640,6 @@ private fun MatrixBracket(left: Boolean, color: androidx.compose.ui.graphics.Col
             path.lineTo(inset, size.height - inset)
         }
         drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Square))
-    }
-}
-
-@Composable
-private fun MatrixGrid(
-    grid: List<List<String>>,
-    color: androidx.compose.ui.graphics.Color,
-    fontSize: androidx.compose.ui.unit.TextUnit,
-    columnGap: androidx.compose.ui.unit.Dp,
-    minCell: androidx.compose.ui.unit.Dp,
-) {
-    val rows = grid.size
-    val cols = grid.maxOfOrNull { it.size } ?: 0
-    SubcomposeLayout { constraints ->
-        val gapPx = columnGap.roundToPx()
-        val minPx = minCell.roundToPx()
-        val placeables = Array(rows) { row ->
-            Array(cols) { col ->
-                val cell = grid[row].getOrNull(col).orEmpty()
-                subcompose("cell-$row-$col") {
-                    Text(
-                        MathOutput.forDisplay(cell),
-                        color = color,
-                        fontFamily = CalculerMathFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = fontSize,
-                        modifier = Modifier.widthIn(min = minCell).testTag("matrix_cell_${row}_$col"),
-                    )
-                }.first().measure(Constraints())
-            }
-        }
-        val colWidths = IntArray(cols) { col ->
-            maxOf(minPx, (0 until rows).maxOf { row -> placeables[row][col].width })
-        }
-        val rowHeights = IntArray(rows) { row ->
-            (0 until cols).maxOf { col -> placeables[row][col].height }
-        }
-        val width = colWidths.sum() + gapPx * (cols - 1).coerceAtLeast(0)
-        val height = rowHeights.sum()
-        layout(width.coerceAtLeast(constraints.minWidth), height.coerceAtLeast(constraints.minHeight)) {
-            var y = 0
-            for (row in 0 until rows) {
-                var x = 0
-                for (col in 0 until cols) {
-                    val placeable = placeables[row][col]
-                    val dx = x + (colWidths[col] - placeable.width) / 2
-                    val dy = y + (rowHeights[row] - placeable.height) / 2
-                    placeable.placeRelative(dx, dy)
-                    x += colWidths[col] + gapPx
-                }
-                y += rowHeights[row]
-            }
-        }
     }
 }
 
