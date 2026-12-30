@@ -204,9 +204,88 @@ jobs:
           path: emulator-screenshots/*.png
           if-no-files-found: warn
 
+  emulator-pixel11:
+    name: Instrumented tests on Pixel 11 emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Resolve Pixel 11 profile and system image
+        id: pixel11
+        run: bash scripts/ci-pixel11-prepare.sh
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v7
+        with:
+          name: app-debug-apk
+          path: ci-apks
+
+      - name: Download debug androidTest APK
+        uses: actions/download-artifact@v7
+        with:
+          name: app-debug-androidTest-apk
+          path: ci-apks
+
+      - name: Run Pixel 11 instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.pixel11.outputs.api_level }}
+          target: ${{ steps.pixel11.outputs.target }}
+          arch: x86_64
+          profile: ${{ steps.pixel11.outputs.profile }}
+          ram-size: 4096M
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          pre-emulator-launch-script: bash scripts/ci-pixel11-prelaunch.sh
+          script: OUTPUT_FILE=emulator-test-output-pixel11.txt SCREENSHOT_DIR=emulator-screenshots-pixel11 bash scripts/ci-emulator.sh
+
+      - name: Record Pixel 11 device metrics
+        if: always()
+        run: |
+          {
+            echo "## Pixel 11 emulator runtime"
+            echo
+            echo "- Profile source: \`${{ steps.pixel11.outputs.profile_source }}\`"
+            echo "- Image: \`${{ steps.pixel11.outputs.image }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Pixel 11 instrumented test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-reports-pixel11
+          path: |
+            emulator-test-output-pixel11.txt
+          if-no-files-found: ignore
+
+      - name: Upload Pixel 11 emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-screenshots-pixel11
+          path: emulator-screenshots-pixel11/*.png
+          if-no-files-found: warn
+
   publish:
     name: Publish APK to GitHub Releases
-    needs: [build, emulator]
+    needs: [build, emulator, emulator-pixel11]
     if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:

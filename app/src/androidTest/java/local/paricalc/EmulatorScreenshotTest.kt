@@ -1,8 +1,6 @@
 package local.paricalc
 
 import android.content.pm.ActivityInfo
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
@@ -25,13 +23,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class EmulatorScreenshotTest {
@@ -70,7 +65,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithText("floor").assertIsDisplayed()
         composeRule.onNodeWithText("ceil").assertIsDisplayed()
         assertTrue("Changing categories must not move the tabs", initialTabs == assertFixedCategoryTabs("tab_"))
-        capture("11_fx_keypad.png")
+        captureEmulatorScreenshot(composeRule, "11_fx_keypad.png")
         composeRule.onNodeWithTag("tab_nt").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("key_n1").fetchSemanticsNodes().isNotEmpty()
@@ -88,7 +83,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithText("pen move").assertIsDisplayed()
         composeRule.onNodeWithTag("key_p23").assertIsDisplayed()
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
-        capture("10_plot_keypad.png")
+        captureEmulatorScreenshot(composeRule, "10_plot_keypad.png")
         val beforeCatalog = catalogFooterBounds()
         composeRule.onNodeWithTag("key_catalog").performClick()
         composeRule.onNodeWithTag("keypad_catalog").assertIsDisplayed()
@@ -103,7 +98,7 @@ class EmulatorScreenshotTest {
         catalogSearch.performTextReplacement("no_such_pari_function")
         composeRule.onNodeWithTag("catalog_ploth").assertDoesNotExist()
         catalogSearch.performTextReplacement("ploth")
-        capture("12_plot_catalog.png")
+        captureEmulatorScreenshot(composeRule, "12_plot_catalog.png")
         composeRule.onNodeWithTag("catalog_ploth").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("param_hint").fetchSemanticsNodes().isNotEmpty()
@@ -146,7 +141,7 @@ class EmulatorScreenshotTest {
         )
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("01_portrait_calculator.png")
+        captureEmulatorScreenshot(composeRule, "01_portrait_calculator.png")
 
         val resultTextsBeforePlot = composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size
         evaluate("ploth(x=-3,3,sin(x)/x)", expectedCards = 3)
@@ -161,15 +156,15 @@ class EmulatorScreenshotTest {
             composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().size == resultTextsBeforePlot,
         )
         composeRule.waitForIdle()
-        capture("02_plot_inline.png")
+        captureEmulatorScreenshot(composeRule, "02_plot_inline.png")
 
         val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_scrim").assertIsDisplayed()
-        composeRule.onNodeWithTag("zoom_in").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_in").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("zoom_out").assertIsDisplayed()
-        composeRule.onNodeWithTag("zoom_fit").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_fit").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("export_svg").assertIsDisplayed()
         composeRule.onNodeWithTag("export_png").assertIsDisplayed()
         val screenWidth = composeRule.activity.window.decorView.width.toFloat()
@@ -178,7 +173,7 @@ class EmulatorScreenshotTest {
         assertTrue("SVG export must stay fully inside the screen: right=${svgBounds.right} screen=$screenWidth", svgBounds.right <= screenWidth + 0.5f && svgBounds.left >= 0f)
         assertTrue("PNG export must stay fully inside the screen: right=${pngBounds.right} screen=$screenWidth", pngBounds.right <= screenWidth + 0.5f && pngBounds.left >= 0f)
         composeRule.waitForIdle()
-        capture("03_plot_zoom_overlay.png")
+        captureEmulatorScreenshot(composeRule, "03_plot_zoom_overlay.png")
         composeRule.onNodeWithTag("zoom_close").performClick()
 
         composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -206,13 +201,13 @@ class EmulatorScreenshotTest {
         assertTrue(composeRule.onAllNodesWithTag("dock_right").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())
         composeRule.waitForIdle()
-        capture("04_landscape_floating_keyboard.png")
+        captureEmulatorScreenshot(composeRule, "04_landscape_floating_keyboard.png")
         composeRule.onNodeWithTag("land_tab_plot").assertIsDisplayed().performClick()
         val landscapeFooter = catalogFooterBounds()
         composeRule.onNodeWithTag("key_catalog").performClick()
         composeRule.onNodeWithTag("catalog_search").assertIsDisplayed()
         assertTrue("Landscape footer must keep its size with the catalog open", landscapeFooter == catalogFooterBounds())
-        capture("04c_landscape_catalog.png")
+        captureEmulatorScreenshot(composeRule, "04c_landscape_catalog.png")
         composeRule.onNodeWithTag("key_catalog").performClick()
         composeRule.onNodeWithTag("catalog_search").assertDoesNotExist()
         assertTrue("Landscape footer must keep its size after closing the catalog", landscapeFooter == catalogFooterBounds())
@@ -230,7 +225,7 @@ class EmulatorScreenshotTest {
         assertTrue("Dragging keeps the entire handle visible", movedHandle.width >= initialHandle.width - 1f)
         assertTrue("Dragging keeps the entire handle visible", movedHandle.height >= initialHandle.height - 1f)
         assertTrue("The handle moved", movedHandle.center != initialHandle.center)
-        capture("04b_landscape_keyboard_at_edge.png")
+        captureEmulatorScreenshot(composeRule, "04b_landscape_keyboard_at_edge.png")
 
         composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -248,7 +243,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("docs_insert").assertIsDisplayed()
         composeRule.onNodeWithTag("docs_editor").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("05_document_manager.png")
+        captureEmulatorScreenshot(composeRule, "05_document_manager.png")
         composeRule.onNodeWithTag("docs_close").performClick()
 
         composeRule.onNodeWithTag("help_button").performClick()
@@ -267,7 +262,7 @@ class EmulatorScreenshotTest {
         assertTrue("Number theory chip must stay fully visible", numberTheory.right <= helpOverlay.right + 1f && numberTheory.left >= helpOverlay.left - 1f)
         composeRule.onNodeWithTag("help_cat_number_theory").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("06_help_examples.png")
+        captureEmulatorScreenshot(composeRule, "06_help_examples.png")
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
 
@@ -283,7 +278,7 @@ class EmulatorScreenshotTest {
         }
         plothReference.performScrollTo()
         composeRule.waitForIdle()
-        capture("13_pari_reference.png")
+        captureEmulatorScreenshot(composeRule, "13_pari_reference.png")
         plothReference.assertIsDisplayed()
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("")
@@ -306,7 +301,7 @@ class EmulatorScreenshotTest {
             assertInlineSetting(precisionLabel, "precision_19")
             composeRule.onNodeWithTag("settings_back").performScrollTo()
             composeRule.onNodeWithText(title).assertIsDisplayed()
-            capture(filename)
+            captureEmulatorScreenshot(composeRule, filename)
             composeRule.onNodeWithTag("settings_back").performClick()
             assertFixedCategoryTabs("tab_")
             composeRule.onNodeWithTag("settings_button").performClick()
@@ -318,7 +313,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("licenses_open").performScrollTo()
         composeRule.onNodeWithTag("licenses_open").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("07_settings.png")
+        captureEmulatorScreenshot(composeRule, "07_settings.png")
         composeRule.onNodeWithTag("licenses_open").performClick()
         composeRule.onNodeWithTag("licenses_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("license_pari").assertIsDisplayed()
@@ -342,7 +337,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("theme_import").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_paste_json").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("08_theme_editor.png")
+        captureEmulatorScreenshot(composeRule, "08_theme_editor.png")
         composeRule.onNodeWithTag("theme_section_display").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_input_font").performScrollTo()
         composeRule.onNodeWithTag("theme_input_font").assertIsDisplayed()
@@ -368,7 +363,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("09_dark_theme_applied.png")
+        captureEmulatorScreenshot(composeRule, "09_dark_theme_applied.png")
     }
 
     @Test
@@ -393,7 +388,7 @@ class EmulatorScreenshotTest {
         val cards = composeRule.onAllNodesWithTag("history_card")
         cards[cards.fetchSemanticsNodes().lastIndex].performScrollTo()
         composeRule.waitForIdle()
-        capture("17_latex_formulas.png")
+        captureEmulatorScreenshot(composeRule, "17_latex_formulas.png")
 
         val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
@@ -403,7 +398,7 @@ class EmulatorScreenshotTest {
         }
         composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true)[0].assertIsDisplayed()
         composeRule.waitForIdle()
-        capture("18_latex_fullscreen.png")
+        captureEmulatorScreenshot(composeRule, "18_latex_fullscreen.png")
         composeRule.onNodeWithTag("zoom_close").performClick()
     }
 
@@ -494,60 +489,5 @@ class EmulatorScreenshotTest {
             count >= expectedCards && count > before
         }
         composeRule.waitForIdle()
-    }
-
-    private fun capture(filename: String) {
-        composeRule.waitForIdle()
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        Thread.sleep(300)
-        val bitmap = captureActivityBitmap()
-        assertTrue("Screenshot $filename was blank", hasVisiblePixels(bitmap))
-        val activity = composeRule.activity
-        val dirs = listOfNotNull(
-            File("/sdcard/Download/calculer-screenshots"),
-            activity.getExternalFilesDir("screenshots"),
-            File(activity.filesDir, "screenshots"),
-        )
-        dirs.forEach { dir ->
-            dir.mkdirs()
-            FileOutputStream(File(dir, filename)).use { output ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-            }
-        }
-        bitmap.recycle()
-    }
-
-    private fun captureActivityBitmap(): Bitmap {
-        val activity = composeRule.activity
-        lateinit var bitmap: Bitmap
-        composeRule.runOnUiThread {
-            val view = activity.window.decorView
-            bitmap = Bitmap.createBitmap(
-                view.width.coerceAtLeast(1),
-                view.height.coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888,
-            )
-            view.draw(Canvas(bitmap))
-        }
-        return bitmap
-    }
-
-    private fun hasVisiblePixels(bitmap: Bitmap): Boolean {
-        val stepX = (bitmap.width / 24).coerceAtLeast(1)
-        val stepY = (bitmap.height / 24).coerceAtLeast(1)
-        var visible = 0
-        var y = 0
-        while (y < bitmap.height) {
-            var x = 0
-            while (x < bitmap.width) {
-                if (bitmap.getPixel(x, y) and 0x00FFFFFF != 0) {
-                    visible += 1
-                    if (visible >= 8) return true
-                }
-                x += stepX
-            }
-            y += stepY
-        }
-        return false
     }
 }

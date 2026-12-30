@@ -68,7 +68,7 @@ Debug APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。Release 构建
 
 最新一次成功的 `main` CI 构建：[ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest)。
 
-GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、Debug APK、androidTest APK 与 `assembleRelease`），以及 Pixel 6 配置（420 dpi）的 x86_64 KVM 模拟器任务（安装构建任务产出的同一组 Debug APK，运行界面仪器测试、用真实 JNI 引擎核对示例，并上传截图）。若配置了 `ANDROID_KEYSTORE_BASE64`，CI 会签署 Release APK、用 `apksigner` 校验，并发布 `calculer-release.apk`（或 `calculer-<tag>-release.apk`）与 `SHA256SUMS.txt`。若未配置密钥库，CI 仍会构建未签名 Release APK 以验证 R8，并发布 debug 签名的回退包。
+GitHub Actions 包含构建任务（原生测试、JVM 单元测试、lint、Debug APK、androidTest APK 与 `assembleRelease`），以及两个并行的 x86_64 KVM 模拟器任务，均安装构建任务产出的同一组 Debug APK：Pixel 6（API 30，420 dpi）与 Pixel 11（1080×2424，420 dpi，可用的最新 Google APIs / AOSP 系统镜像）。两项任务都会运行界面交互仪器测试、用真实 JNI 引擎核对示例，并分别上传截图（`emulator-screenshots` 与 `emulator-screenshots-pixel11`）。若配置了 `ANDROID_KEYSTORE_BASE64`，CI 会签署 Release APK、用 `apksigner` 校验，并发布 `calculer-release.apk`（或 `calculer-<tag>-release.apk`）与 `SHA256SUMS.txt`。若未配置密钥库，CI 仍会构建未签名 Release APK 以验证 R8，并发布 debug 签名的回退包。
 
 ## 许可
 

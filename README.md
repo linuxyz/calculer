@@ -68,7 +68,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Release
 
 Latest successful `main` CI build: [ci-latest](https://github.com/linuxyz/calculer/releases/tag/ci-latest).
 
-GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, androidTest APK, and `assembleRelease`) and an x86_64 KVM emulator job on a Pixel 6 profile (420 dpi) that installs those exact debug APKs, executes instrumented UI tests, checks examples against the real JNI engine, and uploads screenshots. When `ANDROID_KEYSTORE_BASE64` is configured, CI signs the release APK, verifies it with `apksigner`, and publishes `calculer-release.apk` (or `calculer-<tag>-release.apk`) plus `SHA256SUMS.txt`. If the keystore secret is absent, CI still builds an unsigned release APK for R8 verification and publishes the debug-signed fallback.
+GitHub Actions runs a build job (native tests, JVM unit tests, lint, debug APK, androidTest APK, and `assembleRelease`) and two parallel x86_64 KVM emulator jobs that install those exact debug APKs: Pixel 6 (API 30, 420 dpi) and Pixel 11 (1080×2424, 420 dpi, newest available Google APIs / AOSP image). Both jobs execute instrumented UI interaction tests, check examples against the real JNI engine, and upload screenshots (`emulator-screenshots` and `emulator-screenshots-pixel11`). When `ANDROID_KEYSTORE_BASE64` is configured, CI signs the release APK, verifies it with `apksigner`, and publishes `calculer-release.apk` (or `calculer-<tag>-release.apk`) plus `SHA256SUMS.txt`. If the keystore secret is absent, CI still builds an unsigned release APK for R8 verification and publishes the debug-signed fallback.
 
 ## License
 
