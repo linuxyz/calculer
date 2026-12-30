@@ -397,7 +397,10 @@ class EmulatorScreenshotTest {
         val expanders = composeRule.onAllNodesWithTag("expand_card", useUnmergedTree = true)
         expanders[expanders.fetchSemanticsNodes().lastIndex].performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
-        composeRule.onNodeWithTag("result_latex", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithTag("result_latex", useUnmergedTree = true)[0].assertIsDisplayed()
         composeRule.waitForIdle()
         capture("18_latex_fullscreen.png")
         composeRule.onNodeWithTag("zoom_close").performClick()
