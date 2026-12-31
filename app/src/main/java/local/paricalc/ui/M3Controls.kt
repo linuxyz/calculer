@@ -152,7 +152,7 @@ fun CalculerSegmentedControl(
     val iconReservePx = with(density) { 26.dp.toPx() }
     val horizontalPaddingPx = with(density) { 16.dp.toPx() }
     val measuredWidth = options.maxOf { (_, label) ->
-        measurer.measure(label, style, maxLines = 1, softWrap = false).size.width +
+        measurer.measure(label, style, maxLines = 1).size.width +
             iconReservePx + horizontalPaddingPx
     } * options.size
     val wrapWidth = with(density) { ceil(measuredWidth.toDouble()).toFloat().toDp() }
@@ -174,7 +174,6 @@ fun CalculerSegmentedControl(
                     label,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    softWrap = false,
                     style = style,
                 )
             }
