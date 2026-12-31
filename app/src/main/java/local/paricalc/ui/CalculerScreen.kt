@@ -1082,10 +1082,10 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
             CalculerTonalButton(strings.backBtn, "settings_back", onClick = viewModel::closeSettings)
         }
         SettingsGroup(strings.secUiTheme) {
-            SettingsOptionRow(strings.lblAppearanceMode) {
+            SettingsOptionRow(strings.lblAppearanceMode, stacked = true) {
                 CalculerSegmentedControl(
                     options = listOf(
-                        "theme_system" to strings.themeFollowSystem,
+                        "theme_system" to strings.themeSystem,
                         "theme_light" to strings.themeLight,
                         "theme_dark" to strings.themeDark,
                     ),
@@ -1094,7 +1094,6 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                         ThemeMode.LIGHT -> "theme_light"
                         ThemeMode.DARK -> "theme_dark"
                     },
-                    fillMaxWidth = false,
                     onSelect = { tag ->
                         viewModel.setTheme(
                             when (tag) {
@@ -1146,22 +1145,20 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                     onSelect = { tag -> viewModel.setUserMode(if (tag == "mode_pro") UserMode.PRO else UserMode.BASIC) },
                 )
             }
-            SettingsOptionRow(strings.lblPrecision) {
+            SettingsOptionRow(strings.lblPrecision, stacked = true) {
                 CalculerSegmentedControl(
                     options = listOf(19, 38, 100, 500).map { "precision_$it" to "$it" },
                     selectedTag = "precision_${s.precision}",
-                    fillMaxWidth = false,
                     onSelect = { tag ->
                         val digits = tag.removePrefix("precision_").toIntOrNull() ?: return@CalculerSegmentedControl
                         viewModel.updateSettings { it.copy(precision = digits) }
                     },
                 )
             }
-            SettingsOptionRow(strings.lblStack) {
+            SettingsOptionRow(strings.lblStack, stacked = true) {
                 CalculerSegmentedControl(
                     options = listOf(64, 256, 512).map { "stack_$it" to "${it}M" },
                     selectedTag = "stack_${s.parisizeMaxMb}",
-                    fillMaxWidth = false,
                     onSelect = { tag ->
                         val mb = tag.removePrefix("stack_").toIntOrNull() ?: return@CalculerSegmentedControl
                         viewModel.updateSettings { it.copy(parisizeMaxMb = mb) }
@@ -1214,7 +1211,7 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
                     .testTag("init_gp_editor"),
             )
             CalculerSwitchRow(strings.lblPersist, s.persistSession, "toggle_persist") { on -> viewModel.updateSettings { it.copy(persistSession = on) } }
-            SettingsOptionRow(strings.lblStartupDoc) {
+            SettingsOptionRow(strings.lblStartupDoc, scrollControls = true) {
                 CalculerFilterChip(strings.startupBlank, s.startupFile.isBlank(), "startup_blank") { viewModel.updateSettings { it.copy(startupFile = "") } }
                 state.examples?.scripts?.forEach { script ->
                     CalculerFilterChip(script.file.substringAfterLast('/'), s.startupFile == script.file, "startup_${script.file}") {

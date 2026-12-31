@@ -10,7 +10,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -23,6 +28,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -298,7 +304,8 @@ class EmulatorScreenshotTest {
                 else -> "Language" to "Precision \\p"
             }
             assertInlineSetting(languageLabel, "language_picker")
-            assertInlineSetting(precisionLabel, "precision_19")
+            assertStackedSetting(precisionLabel, "precision_19")
+            assertSettingsControlsUnclipped(tag)
             composeRule.onNodeWithTag("settings_back").performScrollTo()
             composeRule.onNodeWithText(title).assertIsDisplayed()
             captureEmulatorScreenshot(composeRule, filename)
@@ -308,6 +315,8 @@ class EmulatorScreenshotTest {
         }
         composeRule.onNodeWithTag("language_picker").performScrollTo().performClick()
         composeRule.onNodeWithTag("lang_system").performClick()
+        composeRule.onNodeWithTag("settings_back").performScrollTo()
+        assertSettingsControlsUnclipped(currentSettingsLanguageTag())
         composeRule.onNodeWithTag("settings_about").performScrollTo()
         composeRule.onNodeWithTag("settings_about").assertIsDisplayed()
         composeRule.onNodeWithTag("licenses_open").performScrollTo()
@@ -459,6 +468,106 @@ class EmulatorScreenshotTest {
         assertTrue("$controlTag should be centered on the label row", labelBounds.center.y in controlBounds.top..controlBounds.bottom)
     }
 
+    private fun assertStackedSetting(label: String, controlTag: String) {
+        val control = composeRule.onNodeWithTag(controlTag).performScrollTo().assertIsDisplayed()
+        val controlBounds = control.fetchSemanticsNode().boundsInWindow
+        val labelBounds = composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        assertTrue("$controlTag should sit below $label", labelBounds.bottom <= controlBounds.top + 2f)
+    }
+
+    private fun assertSettingsControlsUnclipped(languageTag: String) {
+        val labels = when (languageTag) {
+            "lang_zh" -> SettingsAuditLabels(
+                appearance = "外观模式",
+                appearanceOptions = listOf("theme_system" to "系统", "theme_light" to "浅色", "theme_dark" to "深色"),
+                language = "界面语言",
+                mode = "模式",
+                modeOptions = listOf("mode_calc" to "计算器", "mode_pro" to "GP 专业"),
+                precision = "精度 \\p",
+                stack = "栈上限",
+                angle = "普通模式角度制",
+                keypad = "键盘标签",
+                keypadOptions = listOf("keypad_symbols" to "符号", "keypad_functions" to "函数名"),
+            )
+            "lang_fr" -> SettingsAuditLabels(
+                appearance = "Apparence",
+                appearanceOptions = listOf("theme_system" to "Système", "theme_light" to "Clair", "theme_dark" to "Sombre"),
+                language = "Langue",
+                mode = "Mode",
+                modeOptions = listOf("mode_calc" to "Calculatrice", "mode_pro" to "GP Pro"),
+                precision = "Précision \\p",
+                stack = "Pile max",
+                angle = "Unité d'angle (Base)",
+                keypad = "Libellés du clavier",
+                keypadOptions = listOf("keypad_symbols" to "Symboles", "keypad_functions" to "Fonctions"),
+            )
+            else -> SettingsAuditLabels(
+                appearance = "Appearance",
+                appearanceOptions = listOf("theme_system" to "System", "theme_light" to "Light", "theme_dark" to "Dark"),
+                language = "Language",
+                mode = "Mode",
+                modeOptions = listOf("mode_calc" to "Calculator", "mode_pro" to "GP Pro"),
+                precision = "Precision \\p",
+                stack = "Max stack",
+                angle = "Basic-mode angle unit",
+                keypad = "Keypad labels",
+                keypadOptions = listOf("keypad_symbols" to "Symbols", "keypad_functions" to "Functions"),
+            )
+        }
+        assertStackedSetting(labels.appearance, "theme_system")
+        labels.appearanceOptions.forEach { (tag, text) -> assertUnclippedSegment(tag, text) }
+        assertInlineSetting(labels.language, "language_picker")
+        assertInlineSetting(labels.mode, "mode_calc")
+        labels.modeOptions.forEach { (tag, text) -> assertUnclippedSegment(tag, text) }
+        assertStackedSetting(labels.precision, "precision_19")
+        listOf("19", "38", "100", "500").forEach { digits ->
+            assertUnclippedSegment("precision_$digits", digits)
+        }
+        assertStackedSetting(labels.stack, "stack_64")
+        listOf("64M", "256M", "512M").forEach { label ->
+            assertUnclippedSegment("stack_${label.removeSuffix("M")}", label)
+        }
+        assertInlineSetting(labels.angle, "angle_rad")
+        assertUnclippedSegment("angle_rad", "RAD")
+        assertUnclippedSegment("angle_deg", "DEG")
+        assertInlineSetting(labels.keypad, "keypad_symbols")
+        labels.keypadOptions.forEach { (tag, text) -> assertUnclippedSegment(tag, text) }
+        composeRule.onNodeWithTag("toggle_haptic").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("toggle_autopair").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("toggle_bt").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun assertUnclippedSegment(tag: String, expected: String) {
+        val control = composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        control.assertTextEquals(expected)
+        val panelBounds = composeRule.onNodeWithTag("settings_panel").fetchSemanticsNode().boundsInWindow
+        val controlBounds = control.fetchSemanticsNode().boundsInWindow
+        assertTrue(
+            "$tag must stay inside Settings without horizontal clipping: $controlBounds vs $panelBounds",
+            controlBounds.left + 0.5f >= panelBounds.left && controlBounds.right <= panelBounds.right + 0.5f,
+        )
+        val textNode = composeRule.onNode(
+            hasText(expected) and hasAnyAncestor(hasTestTag(tag)),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        textNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(layouts) }
+        assertTrue("$tag should expose a text layout for '$expected'", layouts.isNotEmpty())
+        val textBounds = textNode.fetchSemanticsNode().boundsInWindow
+        val layout = layouts.minBy { kotlin.math.abs(it.size.width - textBounds.width) }
+        val firstGlyph = layout.getBoundingBox(0)
+        val lastGlyph = layout.getBoundingBox(expected.lastIndex)
+        assertFalse("'$expected' must not ellipsize in $tag", layout.isLineEllipsized(0))
+        assertTrue(
+            "'$expected' glyphs must stay inside the $tag text layout: first=$firstGlyph last=$lastGlyph size=${layout.size}",
+            firstGlyph.left >= -1.5f && lastGlyph.right <= layout.size.width + 1.5f,
+        )
+        assertTrue(
+            "'$expected' glyphs must stay inside $tag: $textBounds vs $controlBounds",
+            textBounds.left + 0.5f >= controlBounds.left && textBounds.right <= controlBounds.right + 0.5f,
+        )
+    }
+
     private fun assertKeypadSitsAboveNavBar() {
         composeRule.waitForIdle()
         val activity = composeRule.activity
@@ -522,6 +631,12 @@ class EmulatorScreenshotTest {
             ?.joinToString("") { it.text }
             .orEmpty()
 
+    private fun currentSettingsLanguageTag(): String = when {
+        composeRule.onAllNodesWithText("设置").fetchSemanticsNodes().isNotEmpty() -> "lang_zh"
+        composeRule.onAllNodesWithText("Réglages").fetchSemanticsNodes().isNotEmpty() -> "lang_fr"
+        else -> "lang_en"
+    }
+
     private fun evaluate(expression: String) {
         val beforeRef = latestRefLabel()
         composeRule.onNodeWithTag("gp_input").performTextReplacement(expression)
@@ -533,3 +648,16 @@ class EmulatorScreenshotTest {
         composeRule.waitForIdle()
     }
 }
+
+private data class SettingsAuditLabels(
+    val appearance: String,
+    val appearanceOptions: List<Pair<String, String>>,
+    val language: String,
+    val mode: String,
+    val modeOptions: List<Pair<String, String>>,
+    val precision: String,
+    val stack: String,
+    val angle: String,
+    val keypad: String,
+    val keypadOptions: List<Pair<String, String>>,
+)
