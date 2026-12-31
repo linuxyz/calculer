@@ -6,13 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 import local.paricalc.KeypadTab
 import local.paricalc.i18n.UiStrings
 import local.paricalc.ui.theme.LocalCalculerPalette
@@ -143,19 +145,37 @@ fun CalculerSegmentedControl(
     fillMaxWidth: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier) {
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val segmentPadding = PaddingValues(horizontal = 8.dp)
+    val iconReservePx = with(density) { 26.dp.toPx() }
+    val horizontalPaddingPx = with(density) { 16.dp.toPx() }
+    val measuredWidth = options.maxOf { (_, label) ->
+        measurer.measure(label, style, maxLines = 1, softWrap = false).size.width +
+            iconReservePx + horizontalPaddingPx
+    } * options.size
+    val wrapWidth = with(density) { ceil(measuredWidth.toDouble()).toFloat().toDp() }
+    val rowModifier = if (fillMaxWidth) {
+        modifier.fillMaxWidth()
+    } else {
+        modifier.widthIn(min = wrapWidth).width(wrapWidth)
+    }
+    SingleChoiceSegmentedButtonRow(modifier = rowModifier) {
         options.forEachIndexed { index, (tag, label) ->
             SegmentedButton(
                 selected = selectedTag == tag,
                 onClick = { onSelect(tag) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                 modifier = Modifier.testTag(tag),
+                contentPadding = segmentPadding,
             ) {
                 Text(
                     label,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelLarge,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    style = style,
                 )
             }
         }
@@ -291,29 +311,46 @@ fun CalculerTextButton(
 @Composable
 fun SettingsOptionRow(
     label: String,
+    stacked: Boolean = false,
+    scrollControls: Boolean = false,
     control: @Composable () -> Unit,
 ) {
     val palette = LocalCalculerPalette.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val controlWidth = maxWidth * 0.72f
-        Row(
+    if (stacked) {
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 label,
                 color = palette.textPrimary,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
             )
+            control()
+        }
+        return
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = palette.textPrimary,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        if (scrollControls) {
             Row(
-                modifier = Modifier.widthIn(max = controlWidth).horizontalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1.2f, fill = false).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 control()
             }
+        } else {
+            control()
         }
     }
 }

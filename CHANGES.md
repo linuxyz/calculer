@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0
+
+- Settings keeps compact two-option controls, switches, and the language menu on the same row as their labels. Appearance, precision, and max stack use a full-width segmented row under the label, with compact System / Light / Dark appearance names, so option text stays fully visible in English, 简体中文, and Français on a phone-width screen.
+- Eligible PARI/GP results render as typeset LaTeX formulas on `%n` cards and in the fullscreen viewer. Plain integers, reals, and matrices stay as text or the aligned matrix view, and Copy still places PARI/GP plain text on the clipboard.
+- Calculator layout keeps `=` on the keypad, `%n`-only result badges, a compact fullscreen plot footer, 48 dp toolbar targets, larger landscape keys, aligned matrix brackets, theme-aware plots, and readable `floor` / `ceil` / Plot labels.
+- CI runs the same instrumented UI tests on Pixel 6 and Pixel 11 emulators and uploads both screenshot sets.
+
 ## Pixel 11 emulator CI
 
 - CI runs instrumented UI interaction tests on a Pixel 11 emulator (1080×2424, 420 dpi) in parallel with the existing Pixel 6 job, reusing the debug APKs from the build job.
