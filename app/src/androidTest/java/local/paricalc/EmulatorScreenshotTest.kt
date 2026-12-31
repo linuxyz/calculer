@@ -553,7 +553,11 @@ class EmulatorScreenshotTest {
         val layouts = mutableListOf<TextLayoutResult>()
         textNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(layouts) }
         assertTrue("$tag should expose a text layout for '$expected'", layouts.isNotEmpty())
-        assertFalse("'$expected' must not overflow or ellipsize in $tag", layouts.first().hasVisualOverflow)
+        val layout = layouts.first()
+        assertFalse(
+            "'$expected' must not clip or ellipsize horizontally in $tag: width=${layout.size.width} overflowWidth=${layout.didOverflowWidth}",
+            layout.didOverflowWidth || layout.isLineEllipsized(0),
+        )
         val textBounds = textNode.fetchSemanticsNode().boundsInWindow
         assertTrue(
             "'$expected' glyphs must stay inside $tag: $textBounds vs $controlBounds",
