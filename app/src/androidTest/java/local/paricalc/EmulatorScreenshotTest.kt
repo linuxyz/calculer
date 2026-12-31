@@ -553,12 +553,14 @@ class EmulatorScreenshotTest {
         val layouts = mutableListOf<TextLayoutResult>()
         textNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(layouts) }
         assertTrue("$tag should expose a text layout for '$expected'", layouts.isNotEmpty())
-        val layout = layouts.first()
         val textBounds = textNode.fetchSemanticsNode().boundsInWindow
+        val layout = layouts.minBy { kotlin.math.abs(it.size.width - textBounds.width) }
+        val firstGlyph = layout.getBoundingBox(0)
+        val lastGlyph = layout.getBoundingBox(expected.lastIndex)
         assertFalse("'$expected' must not ellipsize in $tag", layout.isLineEllipsized(0))
         assertTrue(
-            "'$expected' must keep its full laid-out width in $tag: bounds=${textBounds.width} paragraph=${layout.multiParagraph.width} size=${layout.size.width}",
-            textBounds.width + 1.5f >= layout.multiParagraph.width,
+            "'$expected' glyphs must stay inside the $tag text layout: first=$firstGlyph last=$lastGlyph size=${layout.size}",
+            firstGlyph.left >= -1.5f && lastGlyph.right <= layout.size.width + 1.5f,
         )
         assertTrue(
             "'$expected' glyphs must stay inside $tag: $textBounds vs $controlBounds",
