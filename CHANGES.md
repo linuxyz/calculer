@@ -1,5 +1,12 @@
 # Changes
 
+## Pixel 11 emulator CI
+
+- CI runs instrumented UI interaction tests on a Pixel 11 emulator (1080×2424, 420 dpi) in parallel with the existing Pixel 6 job, reusing the debug APKs from the build job.
+- The Pixel 11 job records the chosen device profile and system image in the workflow summary and uploads screenshots as `emulator-screenshots-pixel11`.
+- Instrumented tests tap the math keypad, switch Basic / ƒx / Plot, open the plot viewer Zoom + / Fit controls, change Light/Dark theme, and use system Back from Settings.
+- Screenshot evaluation waits for the latest `%n` badge to change, and the PARI interrupt test uses a non-terminating loop so both stay deterministic on the Pixel 11 emulator.
+
 ## LaTeX formula results
 
 - Render eligible PARI/GP results as typeset formulas on `%n` cards and in the fullscreen viewer, using libpari `GENtoTeXstr` and the bundled STIX Two Math font. Plain integers, reals, and matrices stay as crisp text or the existing aligned matrix view. Copy still places PARI/GP plain text on the clipboard.
