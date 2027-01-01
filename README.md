@@ -6,6 +6,21 @@ Android calculator powered by the GPL-3.0 [PARI](https://pari.math.u-bordeaux.fr
 
 Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D matrix display, a Gboard-style math keypad, offline `?` help backed by a verified 56-example pack (v1.1.0, 8 categories, 9 `.gp` scripts), real `ploth` SVG plots, a landscape floating keyboard, a `.gp` document manager, and a UI Theme Editor with JSON import/export. Settings cover Follow System / English / 简体中文 / Français. The app is an independent GPL-3.0 project and is not an official PARI/GP product.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/portrait-basic.png" alt="Portrait basic calculation and 2D matrices" width="240" /><br /><sub>Portrait · Basic calculation &amp; 2D matrices</sub></td>
+    <td align="center"><img src="docs/screenshots/portrait-formulas.png" alt="Portrait native LaTeX formulas" width="240" /><br /><sub>Portrait · Native LaTeX formulas</sub></td>
+    <td align="center"><img src="docs/screenshots/portrait-plot.png" alt="Portrait inline ploth SVG plot" width="240" /><br /><sub>Portrait · Inline <code>ploth</code> SVG plot</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/landscape-plot.png" alt="Landscape plot with floating keyboard" width="740" /><br />
+  <sub>Landscape · <code>ploth</code> graph with floating math keyboard</sub>
+</p>
+
 ## Features
 
 - Portrait calculator UI with a plain `Calculer` title, `\p` precision, `EXACT` / `≈`, Stop, Docs, Help, and Settings. Evaluate with the keypad `=` key or Enter. Calculator / GP Pro lives in Settings

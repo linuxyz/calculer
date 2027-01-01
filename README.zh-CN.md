@@ -6,6 +6,21 @@
 
 Calculer 是一款高端 GP 计算器：精确算术、`%n` 历史卡片、二维矩阵显示、Gboard 风格数学键盘、由 56 条已验证示例（v1.1.0，8 个分类、9 个 `.gp` 脚本）驱动的离线 `?` 帮助、真实 `ploth` SVG 绘图、横屏浮动键盘、`.gp` 文档管理，以及支持 JSON 导入导出的界面主题编辑器。设置支持跟随系统 / English / 简体中文 / Français。本应用是独立的 GPL-3.0 项目，并非 PARI/GP 官方产品。
 
+## 界面截屏
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/portrait-basic.png" alt="竖屏基本计算与二维矩阵" width="240" /><br /><sub>竖屏 · 基本计算与二维矩阵</sub></td>
+    <td align="center"><img src="docs/screenshots/portrait-formulas.png" alt="竖屏原生 LaTeX 公式渲染" width="240" /><br /><sub>竖屏 · 原生 LaTeX 公式排版</sub></td>
+    <td align="center"><img src="docs/screenshots/portrait-plot.png" alt="竖屏 ploth 函数绘图" width="240" /><br /><sub>竖屏 · 内联 <code>ploth</code> 矢量绘图</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/landscape-plot.png" alt="横屏绘图与浮动键盘" width="740" /><br />
+  <sub>横屏 · <code>ploth</code> 图像与浮动数学键盘</sub>
+</p>
+
 ## 功能
 
 - 竖屏计算器界面：纯文字 `Calculer` 标题、`\p` 精度、`EXACT` / `≈`、停止、文档、帮助与设置。用键盘 `=` 或 Enter 求值。计算器 / GP 专业模式放在设置中
