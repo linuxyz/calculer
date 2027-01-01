@@ -25,8 +25,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -57,6 +63,12 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     val language = state.languageCode
     val resolver = LocalContext.current.applicationContext.contentResolver
     val enabled = !state.documentBusy
+    var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
+
+    fun requestDiscard(action: () -> Unit) {
+        if (state.documentDirty) pendingDiscard = action else action()
+    }
 
     val openLauncher = rememberLauncherForActivityResult(OpenGpDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -125,13 +137,23 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                DocPill(strings.docsNew, "docs_new", enabled = enabled) { viewModel.newDocument() }
+                DocPill(strings.docsNew, "docs_new", enabled = enabled) {
+                    requestDiscard { viewModel.newDocument() }
+                }
                 DocPill(strings.docsOpen, "docs_open", enabled = enabled) {
-                    openLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
+                    requestDiscard { openLauncher.launch(arrayOf("text/plain", "text/*", "*/*")) }
                 }
                 DocPill(strings.docsSave, "docs_save", enabled = enabled) { saveCurrent() }
                 DocPill(strings.docsSaveAs, "docs_save_as", enabled = enabled) {
                     saveAsLauncher.launch(suggestedName(state.currentDocName))
+                }
+                val canDelete = !state.currentDocBundled &&
+                    state.currentDocUri == null &&
+                    state.userDocuments.any { it.name == state.currentDocName }
+                if (canDelete) {
+                    DocPill(strings.docsDelete, "docs_delete", enabled = enabled) {
+                        pendingDelete = state.currentDocName
+                    }
                 }
                 DocPill(strings.docsExamples, "docs_examples", enabled = enabled) { viewModel.openDocsExamples() }
                 DocPill(strings.docsRun, "docs_run", active = true, enabled = enabled) { viewModel.runDocumentInSession() }
@@ -165,22 +187,25 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                         .padding(8.dp)
                         .testTag("docs_name"),
                 )
+                val editorScroll = rememberScrollState()
+                val editorLineHeight = (tokens.codeSize.value + 5f).sp
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 8.dp)
                         .background(tokens.codeBg, RoundedCornerShape(8.dp))
-                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp)),
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                        .verticalScroll(editorScroll)
+                        .testTag("docs_editor_scroll"),
                 ) {
                     val lines = state.currentDocContent.split('\n')
                     Column(
                         modifier = Modifier
                             .width(36.dp)
-                            .fillMaxHeight()
                             .background(palette.surface)
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 8.dp)
+                            .testTag("docs_line_numbers"),
                         horizontalAlignment = Alignment.End,
                     ) {
                         lines.indices.forEach { index ->
@@ -189,6 +214,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                                 color = palette.textTertiary,
                                 fontFamily = tokens.codeFont,
                                 fontSize = tokens.codeSize,
+                                lineHeight = editorLineHeight,
                                 modifier = Modifier.padding(end = 6.dp),
                             )
                         }
@@ -201,12 +227,11 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                             color = tokens.codeText,
                             fontFamily = tokens.codeFont,
                             fontSize = tokens.codeSize,
-                            lineHeight = (tokens.codeSize.value + 5f).sp,
+                            lineHeight = editorLineHeight,
                         ),
                         cursorBrush = SolidColor(palette.accent),
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
                             .heightIn(min = 160.dp)
                             .padding(8.dp)
                             .testTag("docs_editor"),
@@ -259,7 +284,7 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(palette.surface, RoundedCornerShape(8.dp))
-                                    .clickable { viewModel.openBundledScript(script) }
+                                    .clickable { requestDiscard { viewModel.openBundledScript(script) } }
                                     .padding(10.dp)
                                     .testTag("docs_bundled_$name"),
                             )
@@ -283,22 +308,86 @@ fun DocumentOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                             )
                         }
                         state.userDocuments.forEach { doc ->
-                            Text(
-                                text = doc.name,
-                                color = tokens.codeText,
-                                fontFamily = tokens.codeFont,
-                                fontSize = tokens.codeSize,
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(palette.surface, RoundedCornerShape(8.dp))
-                                    .clickable { viewModel.openUserDocument(doc.name) }
-                                    .padding(10.dp)
-                                    .testTag("docs_user_${doc.name}"),
-                            )
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = doc.name,
+                                    color = tokens.codeText,
+                                    fontFamily = tokens.codeFont,
+                                    fontSize = tokens.codeSize,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { requestDiscard { viewModel.openUserDocument(doc.name) } }
+                                        .padding(vertical = 4.dp)
+                                        .testTag("docs_user_${doc.name}"),
+                                )
+                                Text(
+                                    text = strings.docsDelete,
+                                    color = palette.danger,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .clickable { pendingDelete = doc.name }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .testTag("docs_delete_${doc.name}"),
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+
+        pendingDiscard?.let { action ->
+            AlertDialog(
+                onDismissRequest = { pendingDiscard = null },
+                title = { Text(strings.docsUnsavedTitle) },
+                text = { Text(strings.docsUnsavedMessage) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingDiscard = null
+                            action()
+                        },
+                        modifier = Modifier.testTag("docs_discard_confirm"),
+                    ) { Text(strings.docsDiscard) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { pendingDiscard = null },
+                        modifier = Modifier.testTag("docs_discard_cancel"),
+                    ) { Text(strings.docsCancel) }
+                },
+                modifier = Modifier.testTag("docs_unsaved_dialog"),
+            )
+        }
+        pendingDelete?.let { name ->
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text(strings.docsDeleteConfirmTitle) },
+                text = { Text(strings.docsDeleteConfirm) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingDelete = null
+                            viewModel.deleteDocument(name)
+                        },
+                        modifier = Modifier.testTag("docs_delete_confirm"),
+                    ) { Text(strings.docsDelete) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { pendingDelete = null },
+                        modifier = Modifier.testTag("docs_delete_cancel"),
+                    ) { Text(strings.docsCancel) }
+                },
+                modifier = Modifier.testTag("docs_delete_dialog"),
+            )
         }
     }
 }

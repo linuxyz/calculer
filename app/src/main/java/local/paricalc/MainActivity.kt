@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import local.paricalc.docs.FileGpDocumentStore
 import local.paricalc.docs.GpDocuments
 import local.paricalc.docs.PrefsGpRecentStore
+import local.paricalc.session.FileHistoryStore
 import local.paricalc.examples.AssetReader
 import local.paricalc.examples.ExampleRepository
 import local.paricalc.i18n.DeviceLocale
@@ -43,10 +44,17 @@ class MainActivity : ComponentActivity() {
         val examples = runCatching {
             ExampleRepository(AssetReader { path -> appContext.assets.open(path).bufferedReader().use { it.readText() } }).load()
         }.getOrNull()
+        val historyStore = FileHistoryStore(File(filesDir, "session-history.json"))
+        val persistSession = settingsStore.load().persistSession
+        if (!persistSession) {
+            historyStore.save(emptyList())
+        }
         SessionViewModel.factory(
             session = engine,
             settingsStore = settingsStore,
             examples = examples,
+            persistHistory = { cards -> historyStore.save(cards) },
+            restoredHistory = if (persistSession) historyStore.load() else emptyList(),
             documentStore = FileGpDocumentStore(java.io.File(filesDir, "gpdocs")),
             readAsset = { path -> appContext.assets.open(path).bufferedReader().use { it.readText() } },
             themeStore = themeStore,

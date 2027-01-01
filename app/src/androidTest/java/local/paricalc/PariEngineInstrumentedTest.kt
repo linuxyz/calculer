@@ -85,6 +85,16 @@ class PariEngineInstrumentedTest {
     }
 
     @Test
+    fun twoPlothCallsKeepBothSvgPlots() {
+        val result = engine.evaluate("ploth(x=-3,3,sin(x)); ploth(x=-3,3,cos(x))")
+        assertTrue(result.ok)
+        assertTrue("Expected two SVG plots, got ${result.plotSvgs.size}", result.plotSvgs.size >= 2)
+        result.plotSvgs.take(2).forEach { svg ->
+            assertTrue(local.paricalc.plot.SvgPlotParser.isValidPlotSvg(svg))
+        }
+    }
+
+    @Test
     fun recoversFromDivisionByZero() {
         val error = engine.evaluate("1/0")
         assertFalse(error.ok)

@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
@@ -31,7 +33,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ComposeUiInstrumentedTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val clearHistory = ClearPersistedHistoryRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -341,6 +346,95 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("keypad_tabs").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").assertIsSelected()
+    }
+
+    @Test
+    fun singleLinePlotFullscreenShowsCollapsibleInputBar() {
+        resetSessionHistory()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)/x)")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("plot_code_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("plot_code_toggle").performClick()
+        composeRule.onNodeWithTag("plot_code_block", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_copy_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_edit_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
+    @Test
+    fun multiPlotCardAndViewerCanSwitchPlots() {
+        resetSessionHistory()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("ploth(x=-3,3,sin(x)); ploth(x=-3,3,cos(x))")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("card_plot_switcher", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("plot_index", useUnmergedTree = true).assertTextEquals("1 / 2")
+        composeRule.onNodeWithTag("plot_next", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("plot_index", useUnmergedTree = true).assertTextEquals("2 / 2")
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_plot_switcher").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("zoom_plot_index", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)
+                        ?.joinToString("") { it.text } == "2 / 2"
+                }
+        }
+        composeRule.onNodeWithTag("zoom_plot_index", useUnmergedTree = true).assertTextEquals("2 / 2")
+        composeRule.onNodeWithTag("zoom_plot_prev").performClick()
+        composeRule.onNodeWithTag("zoom_plot_index", useUnmergedTree = true).assertTextEquals("1 / 2")
+        composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
+    @Test
+    fun documentNewGuardsUnsavedEdits() {
+        composeRule.onNodeWithTag("docs_button").performClick()
+        composeRule.onNodeWithTag("docs_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_editor").performTextReplacement("draft script")
+        composeRule.onNodeWithTag("docs_new").performClick()
+        composeRule.onNodeWithTag("docs_unsaved_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("docs_discard_cancel").performClick()
+        composeRule.onNodeWithTag("docs_editor").assertTextEquals("draft script")
+        composeRule.onNodeWithTag("docs_new").performClick()
+        composeRule.onNodeWithTag("docs_discard_confirm").performClick()
+        composeRule.onNodeWithTag("docs_editor").assertTextEquals("")
+        composeRule.onNodeWithTag("docs_close").performClick()
+    }
+
+    @Test
+    fun keypadKeysExposeSpokenContentDescriptions() {
+        composeRule.onNodeWithTag("tab_fx").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_b1").fetchSemanticsNodes().isNotEmpty()
+        }
+        val sqrt = composeRule.onNodeWithTag("key_b1").fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.ContentDescription)
+            ?.joinToString("")
+            .orEmpty()
+        assertTrue("Square-root key needs a spoken label, got '$sqrt'", sqrt.isNotBlank() && sqrt != "√x")
+        composeRule.onNodeWithTag("tab_basic").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("key_k24").fetchSemanticsNodes().isNotEmpty()
+        }
+        val multiply = composeRule.onNodeWithTag("key_k24").fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.ContentDescription)
+            ?.joinToString("")
+            .orEmpty()
+        assertTrue("Multiply key needs a spoken label, got '$multiply'", multiply.isNotBlank() && multiply != "×")
+        val backspace = composeRule.onNodeWithTag("key_k04").fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.ContentDescription)
+            ?.joinToString("")
+            .orEmpty()
+        assertTrue("Backspace key needs a spoken label, got '$backspace'", backspace.isNotBlank() && backspace != "⌫")
     }
 
     private fun selectBasicKeypad() {

@@ -131,6 +131,7 @@ fun MathKeyboard(
                 KeyRow(
                     keys = row,
                     latestRef = latestRef,
+                    strings = strings,
                     popupKey = popupKey,
                     catalogOpen = catalogOpen,
                     keyHeight = keyHeight,
@@ -296,6 +297,7 @@ private fun KeypadCatalog(
 private fun KeyRow(
     keys: List<KeyDef>,
     latestRef: String,
+    strings: UiStrings,
     popupKey: KeyDef?,
     catalogOpen: Boolean,
     keyHeight: androidx.compose.ui.unit.Dp,
@@ -315,6 +317,7 @@ private fun KeyRow(
         KeyCap(
             key = key,
             latestRef = latestRef,
+            strings = strings,
             active = popupKey?.id == key.id,
             catalogSelected = catalogOpen && key.insert == KeypadLayouts.catalogToken,
             modifier = modifier,
@@ -359,6 +362,7 @@ private fun KeyRow(
 private fun KeyCap(
     key: KeyDef,
     latestRef: String,
+    strings: UiStrings,
     active: Boolean,
     catalogSelected: Boolean,
     modifier: Modifier,
@@ -447,8 +451,8 @@ private fun KeyCap(
                 }
             }
             .semantics {
+                contentDescription = KeypadLabels.contentDescription(key, strings, latestRef, labelMode)
                 if (key.insert == KeypadLayouts.catalogToken) {
-                    contentDescription = "PARI/GP"
                     selected = catalogSelected
                 }
                 onClick {
@@ -635,6 +639,9 @@ private fun AlphaPad(strings: UiStrings, onInsert: (String) -> Unit, compact: Bo
                                 waitForUpOrCancellation()
                                 onInsert(insert)
                             }
+                        }
+                        .semantics {
+                            contentDescription = KeypadLabels.alphaContentDescription(label, strings)
                         }
                         .testTag("alpha_$label"),
                     contentAlignment = Alignment.Center,
