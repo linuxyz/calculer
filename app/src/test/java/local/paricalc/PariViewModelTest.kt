@@ -482,7 +482,7 @@ internal class FakePariSession : PariSession {
     private var history = 0L
     var precisionValue = 38
     var lastExpression = ""
-    var dataDir: String? = null
+    var installedDataDir: String? = null
     val calls = mutableListOf<String>()
     private var parisizeMaxMb = 256
 
@@ -543,7 +543,7 @@ internal class FakePariSession : PariSession {
     }
 
     override fun setDataDir(path: String) {
-        dataDir = path
+        installedDataDir = path
         calls += "setDataDir:$path"
     }
 
