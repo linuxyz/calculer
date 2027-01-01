@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.core.view.ViewCompat
@@ -178,6 +179,65 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("gp_input").assertTextEquals("")
         composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertTextEquals("%1")
         composeRule.onNodeWithTag("next_ref").assertTextEquals("%2 =")
+    }
+
+    @Test
+    fun historyCardMenuDeletesCardAndKeepsPariIndex() {
+        selectBasicKeypad()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("history_card").performTouchInput { longClick() }
+        composeRule.onNodeWithTag("card_menu").assertIsDisplayed()
+        composeRule.onNodeWithTag("card_menu_edit").assertIsDisplayed()
+        composeRule.onNodeWithTag("card_menu_copy_result").assertIsDisplayed()
+        composeRule.onNodeWithTag("card_menu_copy_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("card_menu_delete").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("empty_tape").assertIsDisplayed()
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%2 =")
+
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("3 * 7")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertTextEquals("%2")
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%3 =")
+
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_delete").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("zoom_overlay").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("empty_tape").assertIsDisplayed()
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%3 =")
+    }
+
+    @Test
+    fun historyCardMenuCanEditAndClearHistory() {
+        selectBasicKeypad()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("history_card").performTouchInput { longClick() }
+        composeRule.onNodeWithTag("card_menu_edit").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("2 + 2")
+
+        composeRule.onNodeWithTag("history_card").performTouchInput { longClick() }
+        composeRule.onNodeWithTag("card_menu_clear").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("empty_tape").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%2 =")
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("2 + 2")
     }
 
     @Test

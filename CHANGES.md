@@ -1,9 +1,10 @@
 # Changes
 
-## Input, history prompt, and startup data directory
+## Input, history prompt, card actions, and startup data directory
 
 - A failed evaluation keeps the current input text and cursor so the expression can be corrected immediately. Successful evaluations still clear the input bar. The error card remains on the history tape.
-- The input-bar `%n =` prompt follows PARI/GP's real next history index, including after `init.gp`, failed evaluations, and session reset.
+- The input-bar `%n =` prompt follows PARI/GP's real next history index, including after `init.gp`, failed evaluations, deleted cards, cleared history, and session reset.
+- Long-press a history card to Edit, Copy result, Copy input, Delete card, or Clear history. The `%n` header stays `[%n] [input] [expand]` on short cards. The fullscreen viewer also has Delete. These actions change only the displayed tape; PARI's `%n` counter stays intact.
 - Startup `init.gp` runs only after PARI data files are installed and `datadir` is set, so commands such as `ellinit("11a1")` can load `elldata`.
 
 ## Landscape floating keyboard height

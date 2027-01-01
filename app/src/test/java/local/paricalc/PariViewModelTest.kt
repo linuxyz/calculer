@@ -151,6 +151,50 @@ class PariViewModelTest {
     }
 
     @Test
+    fun deletingCardAndClearingHistoryKeepPariNextRef() = runTest(dispatcher) {
+        val persisted = mutableListOf<List<HistoryCard>>()
+        val viewModel = SessionViewModel(
+            FakePariSession(),
+            ioDispatcher = dispatcher,
+            persistHistory = { persisted += it },
+        )
+        viewModel.evaluate("2+2")
+        advanceUntilIdle()
+        viewModel.evaluate("3*7")
+        advanceUntilIdle()
+        viewModel.evaluate("1/0")
+        advanceUntilIdle()
+
+        val first = viewModel.state.value.history.first()
+        val error = viewModel.state.value.history.last()
+        assertEquals("%3", viewModel.state.value.nextRef)
+
+        viewModel.deleteHistoryCard(first)
+        val afterDelete = viewModel.state.value
+        assertEquals(listOf("3*7", "1/0"), afterDelete.history.map { it.input })
+        assertEquals("%2", afterDelete.history.first().ref)
+        assertEquals("%3", afterDelete.nextRef)
+        assertEquals(listOf("3*7", "1/0"), persisted.last().map { it.input })
+
+        viewModel.expand(error)
+        viewModel.deleteHistoryCard(error)
+        assertEquals(null, viewModel.state.value.expandedId)
+        assertEquals(listOf("3*7"), viewModel.state.value.history.map { it.input })
+        assertEquals("%3", viewModel.state.value.nextRef)
+
+        viewModel.clearHistory()
+        val cleared = viewModel.state.value
+        assertTrue(cleared.history.isEmpty())
+        assertEquals("%3", cleared.nextRef)
+        assertTrue(persisted.last().isEmpty())
+
+        viewModel.evaluate("2+2")
+        advanceUntilIdle()
+        assertEquals("%3", viewModel.state.value.history.single().ref)
+        assertEquals("%4", viewModel.state.value.nextRef)
+    }
+
+    @Test
     fun repeatedErrorsHaveSeparateCardIdsAndNoGpReference() = runTest(dispatcher) {
         val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
         for (expression in listOf("2+2", "1/0", "1/0")) {

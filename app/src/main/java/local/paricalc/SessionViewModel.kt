@@ -650,6 +650,27 @@ class SessionViewModel(
         }
     }
 
+    fun deleteHistoryCard(card: HistoryCard) {
+        _state.update { current ->
+            val history = current.history.filterNot { it.id == card.id }
+            persistHistory?.invoke(history)
+            current.copy(
+                history = history,
+                expandedId = current.expandedId.takeIf { it != card.id },
+            )
+        }
+    }
+
+    fun clearHistory() {
+        persistHistory?.invoke(emptyList())
+        _state.update {
+            it.copy(
+                history = emptyList(),
+                expandedId = null,
+            )
+        }
+    }
+
     fun setSystemLocale(tag: String) {
         val next = tag.ifBlank { AppLocale.EN }
         if (_state.value.systemLocaleTag == next) return
