@@ -41,6 +41,7 @@ public:
     void set_parisize_max(long bytes);
     void set_data_dir(const std::string& path);
     long precision() const;
+    long history_index();
     bool stack_clean() const;
     unsigned long stack_watermark() const;
 

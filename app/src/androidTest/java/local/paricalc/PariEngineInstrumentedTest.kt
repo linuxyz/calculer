@@ -2,6 +2,7 @@ package local.paricalc
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import local.paricalc.pari.PariEngine
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -91,6 +92,8 @@ class PariEngineInstrumentedTest {
         val recovered = engine.evaluate("3*7")
         assertTrue(recovered.ok)
         assertTrue(recovered.output.contains("21"))
+        assertTrue(error.historyIndex == recovered.historyIndex - 1)
+        assertEquals(recovered.historyIndex, engine.historyIndex())
     }
 
     @Test

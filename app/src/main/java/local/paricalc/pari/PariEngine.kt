@@ -53,6 +53,11 @@ class PariEngine : PariSession {
         return nativePrecision()
     }
 
+    override fun historyIndex(): Long {
+        ensureInit()
+        return nativeHistoryIndex()
+    }
+
     private external fun nativeInit()
     private external fun nativeVersion(): String
     private external fun nativeEvaluate(expr: String): EvalResult
@@ -62,6 +67,7 @@ class PariEngine : PariSession {
     private external fun nativeSetParisizeMax(bytes: Long)
     private external fun nativeSetDataDir(path: String)
     private external fun nativePrecision(): Int
+    private external fun nativeHistoryIndex(): Long
 
     companion object {
         init {

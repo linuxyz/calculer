@@ -158,6 +158,29 @@ class ComposeUiInstrumentedTest {
     }
 
     @Test
+    fun failedEvaluationKeepsInputAndNextHistoryPrompt() {
+        selectBasicKeypad()
+        composeRule.onNodeWithTag("next_ref").assertIsDisplayed().assertTextEquals("%1 =")
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("1/0")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("1/0")
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%1 =")
+        composeRule.onNodeWithTag("history_card").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag("latest_ref").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("gp_input").assertTextEquals("")
+        composeRule.onNodeWithTag("latest_ref", useUnmergedTree = true).assertTextEquals("%1")
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%2 =")
+    }
+
+    @Test
     fun keypadDigitsEvaluate() {
         selectBasicKeypad()
         composeRule.onNodeWithTag("key_k32").performClick() // 2

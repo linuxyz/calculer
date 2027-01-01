@@ -810,7 +810,9 @@ private fun InputBar(
                 color = palette.textTertiary,
                 fontFamily = tokens.inputFont,
                 fontSize = 12.sp,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .testTag("next_ref"),
             )
             Spacer(Modifier.width(8.dp))
             Box(

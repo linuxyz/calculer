@@ -9,4 +9,5 @@ interface PariSession {
     fun setParisizeMax(bytes: Long) {}
     fun setDataDir(path: String) {}
     fun precision(): Int = 38
+    fun historyIndex(): Long = 0
 }

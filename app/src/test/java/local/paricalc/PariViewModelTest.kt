@@ -1,5 +1,7 @@
 package local.paricalc
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -53,6 +55,7 @@ class PariViewModelTest {
         assertEquals("2 + 2", state.history[0].input)
         assertEquals("%1", state.history[0].ref)
         assertEquals("4", state.history[0].result.displayText())
+        assertEquals("%2", state.nextRef)
     }
 
     @Test
@@ -66,7 +69,85 @@ class PariViewModelTest {
         val state = viewModel.state.value
         assertEquals(1, state.history.size)
         assertFalse(state.history[0].result.ok)
+        assertEquals("1/0", state.input.text)
         assertTrue(state.status.contains("division by zero") || state.history[0].result.displayText().contains("division by zero"))
+        assertEquals("%1", state.nextRef)
+    }
+
+    @Test
+    fun failedEvaluationPreservesInputTextAndCursor() = runTest(dispatcher) {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.onInputValueChange(TextFieldValue("1/0", TextRange(1)))
+        viewModel.evaluate()
+        advanceUntilIdle()
+
+        val failed = viewModel.state.value
+        assertEquals("1/0", failed.input.text)
+        assertEquals(1, failed.input.selection.start)
+        assertEquals(1, failed.input.selection.end)
+        assertEquals("%1", failed.nextRef)
+        assertEquals(1, failed.history.size)
+        assertFalse(failed.history[0].result.ok)
+
+        viewModel.onInputChange("2 + 2")
+        viewModel.evaluate()
+        advanceUntilIdle()
+
+        val succeeded = viewModel.state.value
+        assertEquals("", succeeded.input.text)
+        assertEquals("%2", succeeded.nextRef)
+        assertEquals("%1", succeeded.history.last().ref)
+    }
+
+    @Test
+    fun nextRefFollowsPariHistoryAfterInitGpAndErrors() = runTest(dispatcher) {
+        val settings = InMemorySettingsStore(AppSettings(loadInitGp = true, initGp = "2+2"))
+        val viewModel = SessionViewModel(FakePariSession(), settingsStore = settings, ioDispatcher = dispatcher)
+        advanceUntilIdle()
+        assertEquals("%2", viewModel.state.value.nextRef)
+        assertTrue(viewModel.state.value.history.isEmpty())
+
+        viewModel.onInputChange("1/0")
+        viewModel.evaluate()
+        advanceUntilIdle()
+        assertEquals("%2", viewModel.state.value.nextRef)
+        assertEquals("1/0", viewModel.state.value.input.text)
+
+        viewModel.onInputChange("3*7")
+        viewModel.evaluate()
+        advanceUntilIdle()
+        assertEquals("%2", viewModel.state.value.history.last().ref)
+        assertEquals("%3", viewModel.state.value.nextRef)
+        assertEquals("", viewModel.state.value.input.text)
+    }
+
+    @Test
+    fun startupRunsInitGpOnlyAfterDataDirIsReady() = runTest(dispatcher) {
+        val session = FakePariSession()
+        val settings = InMemorySettingsStore(
+            AppSettings(loadInitGp = true, initGp = "ellinit(\"11a1\")"),
+        )
+        val viewModel = SessionViewModel(
+            session,
+            settingsStore = settings,
+            ioDispatcher = dispatcher,
+            deferEngineStart = true,
+        )
+        advanceUntilIdle()
+        assertEquals(0, session.evaluateCalls)
+        assertTrue(session.calls.none { it.startsWith("evaluate:") })
+
+        session.setDataDir("/data/pari")
+        viewModel.startEngine()
+        viewModel.startEngine()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("setDataDir:/data/pari", "evaluate:ellinit(\"11a1\")"),
+            session.calls.filter { it.startsWith("setDataDir:") || it.startsWith("evaluate:") },
+        )
+        assertEquals(1, session.evaluateCalls)
+        assertEquals("%2", viewModel.state.value.nextRef)
     }
 
     @Test
@@ -81,6 +162,7 @@ class PariViewModelTest {
         assertEquals(3, state.history.map { it.id }.toSet().size)
         assertEquals(listOf("%1", null, null), state.history.map { it.ref })
         assertEquals("%1", state.latestRef)
+        assertEquals("%2", state.nextRef)
     }
 
     @Test
@@ -96,6 +178,7 @@ class PariViewModelTest {
         assertTrue(session.resetCalled)
         assertTrue(viewModel.state.value.history.isEmpty())
         assertEquals("Session reset", viewModel.state.value.status)
+        assertEquals("%1", viewModel.state.value.nextRef)
     }
 
     @Test
@@ -355,6 +438,8 @@ internal class FakePariSession : PariSession {
     private var history = 0L
     var precisionValue = 38
     var lastExpression = ""
+    var dataDir: String? = null
+    val calls = mutableListOf<String>()
     private var parisizeMaxMb = 256
 
     override fun version(): String = "PARI/GP 2.19.1"
@@ -362,6 +447,7 @@ internal class FakePariSession : PariSession {
     override fun evaluate(expr: String): EvalResult {
         evaluateCalls += 1
         lastExpression = expr
+        calls += "evaluate:$expr"
         return if (expr.contains("/0") || expr == "1/0") {
             EvalResult(
                 ok = false,
@@ -411,4 +497,11 @@ internal class FakePariSession : PariSession {
             reset()
         }
     }
+
+    override fun setDataDir(path: String) {
+        dataDir = path
+        calls += "setDataDir:$path"
+    }
+
+    override fun historyIndex(): Long = history
 }

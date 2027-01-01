@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -119,11 +120,12 @@ data class SessionUiState(
     val themeSection: String = "global",
     val licensesOpen: Boolean = false,
     val systemLocaleTag: String = AppLocale.EN,
+    val nextPariHistoryIndex: Long = 1L,
 ) {
     val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
     val latestRef: String get() = history.lastOrNull { it.ref != null }?.ref ?: "%"
-    val nextRef: String get() = "%${(latest?.id ?: 0L) + 1L}"
+    val nextRef: String get() = "%$nextPariHistoryIndex"
     val resolvedLanguage: String get() = AppLocale.resolvePreference(settings.language, systemLocaleTag)
     val languageCode: String get() = AppLocale.languageCode(resolvedLanguage)
     val strings: UiStrings get() = Strings.of(resolvedLanguage)
@@ -145,6 +147,7 @@ class SessionViewModel(
     private val readUri: (String) -> String = { "" },
     systemLocaleTag: String = AppLocale.EN,
     private val documentDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val deferEngineStart: Boolean = false,
 ) : ViewModel() {
     val pariHelp: List<PariHelpEntry> by lazy {
         runCatching { readAsset("pari/keypad-catalog.tsv") }.getOrDefault("")
@@ -174,14 +177,31 @@ class SessionViewModel(
         ),
     )
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
+    private val engineStart = CompletableDeferred<Unit>()
 
     init {
-        viewModelScope.launch(ioDispatcher) {
-            val version = runCatching { session.version() }.getOrDefault("")
-            applyEngineSettings(_state.value.settings)
-            _state.update { it.copy(version = version, precision = session.precision()) }
-            maybeLoadStartup(_state.value.settings)
+        if (!deferEngineStart) {
+            engineStart.complete(Unit)
         }
+        viewModelScope.launch {
+            engineStart.await()
+            withContext(ioDispatcher) {
+                val version = runCatching { session.version() }.getOrDefault("")
+                applyEngineSettings(_state.value.settings)
+                _state.update {
+                    it.copy(
+                        version = version,
+                        precision = session.precision(),
+                        nextPariHistoryIndex = nextHistoryIndex(),
+                    )
+                }
+                maybeLoadStartup(_state.value.settings)
+            }
+        }
+    }
+
+    fun startEngine() {
+        engineStart.complete(Unit)
     }
 
     fun onInputChange(value: String) {
@@ -229,8 +249,9 @@ class SessionViewModel(
         }
         val prepared = prepareExpression(expr)
         _state.update { it.copy(running = true, status = it.strings.evaluating) }
-        viewModelScope.launch(ioDispatcher) {
-            val result = session.evaluate(prepared)
+        viewModelScope.launch {
+            engineStart.await()
+            val result = withContext(ioDispatcher) { session.evaluate(prepared) }
             val card = HistoryCard(
                 id = nextHistoryId++,
                 input = expr,
@@ -241,11 +262,12 @@ class SessionViewModel(
                 persistHistory?.invoke(history)
                 current.copy(
                     running = false,
-                    input = TextFieldValue(""),
+                    input = if (result.ok) TextFieldValue("") else current.input,
                     status = if (!result.ok) result.displayText() else "",
                     history = history,
-                    contextFunction = null,
-                    parameterHint = null,
+                    contextFunction = if (result.ok) null else current.contextFunction,
+                    parameterHint = if (result.ok) null else current.parameterHint,
+                    nextPariHistoryIndex = nextHistoryIndex(result),
                 )
             }
         }
@@ -271,19 +293,23 @@ class SessionViewModel(
         if (_state.value.running) {
             session.interrupt()
         }
-        viewModelScope.launch(ioDispatcher) {
-            session.reset()
-            applyEngineSettings(_state.value.settings)
-            persistHistory?.invoke(emptyList())
-            _state.update {
-                it.copy(
-                    history = emptyList(),
-                    input = TextFieldValue(""),
-                    status = "Session reset",
-                    running = false,
-                    expandedId = null,
-                    parameterHint = null,
-                )
+        viewModelScope.launch {
+            engineStart.await()
+            withContext(ioDispatcher) {
+                session.reset()
+                applyEngineSettings(_state.value.settings)
+                persistHistory?.invoke(emptyList())
+                _state.update {
+                    it.copy(
+                        history = emptyList(),
+                        input = TextFieldValue(""),
+                        status = "Session reset",
+                        running = false,
+                        expandedId = null,
+                        parameterHint = null,
+                        nextPariHistoryIndex = 1L,
+                    )
+                }
             }
         }
     }
@@ -642,20 +668,24 @@ class SessionViewModel(
                 userMode = if (next.userMode == StoredUserMode.PRO) UserMode.PRO else UserMode.BASIC,
             )
         }
-        viewModelScope.launch(ioDispatcher) {
-            applyEngineSettings(next)
-            if (stackSizeChanged) {
-                persistHistory?.invoke(emptyList())
-                _state.update {
-                    it.copy(
-                        history = emptyList(),
-                        expandedId = null,
-                        status = "Session reset",
-                        precision = session.precision(),
-                    )
+        viewModelScope.launch {
+            engineStart.await()
+            withContext(ioDispatcher) {
+                applyEngineSettings(next)
+                if (stackSizeChanged) {
+                    persistHistory?.invoke(emptyList())
+                    _state.update {
+                        it.copy(
+                            history = emptyList(),
+                            expandedId = null,
+                            status = "Session reset",
+                            precision = session.precision(),
+                            nextPariHistoryIndex = 1L,
+                        )
+                    }
+                } else {
+                    _state.update { it.copy(precision = session.precision()) }
                 }
-            } else {
-                _state.update { it.copy(precision = session.precision()) }
             }
         }
     }
@@ -914,7 +944,8 @@ class SessionViewModel(
 
     private fun maybeLoadStartup(settings: AppSettings) {
         if (settings.loadInitGp && settings.initGp.isNotBlank()) {
-            session.evaluate(settings.initGp)
+            val initResult = session.evaluate(settings.initGp)
+            _state.update { it.copy(nextPariHistoryIndex = nextHistoryIndex(initResult)) }
         }
         if (settings.startupFile.isBlank()) {
             return
@@ -930,8 +961,16 @@ class SessionViewModel(
             result = result,
         )
         _state.update { current ->
-            current.copy(history = boundHistory(current.history + card))
+            current.copy(
+                history = boundHistory(current.history + card),
+                nextPariHistoryIndex = nextHistoryIndex(result),
+            )
         }
+    }
+
+    private fun nextHistoryIndex(result: EvalResult? = null): Long {
+        val last = result?.historyIndex ?: session.historyIndex()
+        return (last + 1L).coerceAtLeast(1L)
     }
 
     private fun readStartupScript(startupFile: String): String {
@@ -1065,6 +1104,7 @@ class SessionViewModel(
             recentStore: GpRecentStore = InMemoryGpRecentStore(),
             readUri: (String) -> String = { "" },
             systemLocaleTag: String = AppLocale.EN,
+            deferEngineStart: Boolean = false,
         ): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -1081,6 +1121,7 @@ class SessionViewModel(
                         recentStore = recentStore,
                         readUri = readUri,
                         systemLocaleTag = systemLocaleTag,
+                        deferEngineStart = deferEngineStart,
                     ) as T
                 }
             }

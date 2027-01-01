@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 GpDocuments.readText(appContext.contentResolver, Uri.parse(raw))
             },
             systemLocaleTag = DeviceLocale.primaryTag(this),
+            deferEngineStart = true,
         )
     }
 
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
         val pariEngine = engine
         lifecycleScope.launch(PariDispatchers.engine) {
             installPariData(appContext, pariEngine)
+            viewModel.startEngine()
         }
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()

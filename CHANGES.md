@@ -1,5 +1,11 @@
 # Changes
 
+## Input, history prompt, and startup data directory
+
+- A failed evaluation keeps the current input text and cursor so the expression can be corrected immediately. Successful evaluations still clear the input bar. The error card remains on the history tape.
+- The input-bar `%n =` prompt follows PARI/GP's real next history index, including after `init.gp`, failed evaluations, and session reset.
+- Startup `init.gp` runs only after PARI data files are installed and `datadir` is set, so commands such as `ellinit("11a1")` can load `elldata`.
+
 ## Landscape floating keyboard height
 
 - The landscape floating keyboard uses a compact drag handle instead of Dock / Collapse chips. Hide and restore stay on the input-bar keyboard button.

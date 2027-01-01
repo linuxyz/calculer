@@ -32,10 +32,17 @@ int main() {
     expect(contains(engine.version(), "2.19.1") || contains(engine.version(), "2.19"),
            "PARI version is 2.19.x: " + engine.version());
 
+    expect(engine.history_index() == 0, "fresh session history index is 0");
+
     PariEvalResult add = engine.evaluate("2 + 2");
     expect(add.ok, "2 + 2 succeeds");
     expect(contains(add.output, "4"), "2 + 2 prints 4, got: " + add.output);
     expect(add.history_index == 1, "first result is %1");
+    expect(engine.history_index() == 1, "history index is 1 after first success");
+
+    PariEvalResult failed = engine.evaluate("1/0");
+    expect(!failed.ok, "1/0 fails");
+    expect(engine.history_index() == 1, "failed evaluation does not advance history");
 
     PariEvalResult factor = engine.evaluate("factor(2^64 + 1)");
     expect(factor.ok, "factor(2^64 + 1) succeeds");
@@ -149,6 +156,7 @@ int main() {
     expect(after_reset.ok && contains(after_reset.output, "4"),
            "engine works after reset");
     expect(after_reset.history_index == 1, "reset clears history");
+    expect(engine.history_index() == 1, "history index is 1 after reset and 2+2");
 
     PariEvalResult plot = engine.evaluate("ploth(x=-3,3,sin(x)/x)");
     expect(plot.ok, "ploth(x=-3,3,sin(x)/x) succeeds: " + plot.error);
