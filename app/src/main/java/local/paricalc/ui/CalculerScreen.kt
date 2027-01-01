@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -467,14 +468,25 @@ private fun HistoryTape(state: SessionUiState, viewModel: SessionViewModel, modi
 private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val latest = state.latest?.id == card.id
     val grid = card.result.matrixGrid()
+    var menuOpen by remember(card.id) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(16.dp))
-            .clickable(enabled = card.ref != null) { viewModel.insertHistoryRef(card) }
+            .combinedClickable(
+                onClick = { if (card.ref != null) viewModel.insertHistoryRef(card) },
+                onLongClick = {
+                    HapticHelper.longPress(view, state.settings.haptic)
+                    menuOpen = true
+                },
+                onLongClickLabel = state.strings.cardActionsCd,
+            )
             .padding(10.dp)
             .testTag("history_card"),
     ) {
@@ -560,6 +572,79 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             )
         }
     }
+        HistoryCardMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            card = card,
+            state = state,
+            viewModel = viewModel,
+            onCopyResult = { copyPlainText(context, card.ref ?: "result", card.result.displayText()) },
+            onCopyInput = { copyPlainText(context, "input", card.input) },
+        )
+    }
+}
+
+@Composable
+private fun HistoryCardMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    card: HistoryCard,
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    onCopyResult: () -> Unit,
+    onCopyInput: () -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("card_menu"),
+    ) {
+        DropdownMenuItem(
+            text = { Text(state.strings.editInputBtn) },
+            onClick = {
+                onDismiss()
+                viewModel.loadHistoryInput(card)
+            },
+            modifier = Modifier.testTag("card_menu_edit"),
+        )
+        DropdownMenuItem(
+            text = { Text(state.strings.copyResultBtn) },
+            onClick = {
+                onDismiss()
+                onCopyResult()
+            },
+            modifier = Modifier.testTag("card_menu_copy_result"),
+        )
+        DropdownMenuItem(
+            text = { Text(state.strings.copyInputBtn) },
+            onClick = {
+                onDismiss()
+                onCopyInput()
+            },
+            modifier = Modifier.testTag("card_menu_copy_input"),
+        )
+        DropdownMenuItem(
+            text = { Text(state.strings.deleteCardBtn) },
+            onClick = {
+                onDismiss()
+                viewModel.deleteHistoryCard(card)
+            },
+            modifier = Modifier.testTag("card_menu_delete"),
+        )
+        DropdownMenuItem(
+            text = { Text(state.strings.clearHistoryBtn) },
+            onClick = {
+                onDismiss()
+                viewModel.clearHistory()
+            },
+            modifier = Modifier.testTag("card_menu_clear"),
+        )
+    }
+}
+
+private fun copyPlainText(context: Context, label: String, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
 @Composable
@@ -810,7 +895,9 @@ private fun InputBar(
                 color = palette.textTertiary,
                 fontFamily = tokens.inputFont,
                 fontSize = 12.sp,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .testTag("next_ref"),
             )
             Spacer(Modifier.width(8.dp))
             Box(
@@ -1001,13 +1088,16 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     Modifier.fillMaxWidth().padding(10.dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    CalculerOutlinedButton(state.strings.copyBtn, "zoom_copy", onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText(card.ref, card.result.displayText()))
+                    CalculerOutlinedButton(state.strings.deleteCardBtn, "zoom_delete", compact = true, onClick = {
+                        viewModel.deleteHistoryCard(card)
+                    })
+                    Spacer(Modifier.width(8.dp))
+                    CalculerOutlinedButton(state.strings.copyBtn, "zoom_copy", compact = true, onClick = {
+                        copyPlainText(context, card.ref ?: "result", card.result.displayText())
                     })
                     card.ref?.let { ref ->
                         Spacer(Modifier.width(8.dp))
-                        CalculerFilledButton("${state.strings.insertRef} $ref", "zoom_insert", onClick = {
+                        CalculerFilledButton("${state.strings.insertRef} $ref", "zoom_insert", compact = true, onClick = {
                             viewModel.insertHistoryRef(card)
                             viewModel.closeExpand()
                         })
@@ -1032,10 +1122,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                             state = state,
                             expanded = plotCodeOpen,
                             onToggle = { plotCodeOpen = !plotCodeOpen },
-                            onCopy = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("input", card.input))
-                            },
+                            onCopy = { copyPlainText(context, "input", card.input) },
                             onEdit = { viewModel.loadHistoryInput(card) },
                         )
                     }
@@ -1081,10 +1168,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                         onOpen = null,
                         modifier = Modifier.fillMaxWidth().testTag("zoom_input"),
                         showActions = true,
-                        onCopy = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("input", card.input))
-                        },
+                        onCopy = { copyPlainText(context, "input", card.input) },
                         onEdit = { viewModel.loadHistoryInput(card) },
                     )
                     Spacer(Modifier.height(14.dp))

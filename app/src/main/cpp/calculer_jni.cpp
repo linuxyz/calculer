@@ -145,3 +145,8 @@ extern "C" JNIEXPORT jint JNICALL
 Java_local_paricalc_pari_PariEngine_nativePrecision(JNIEnv*, jobject) {
     return static_cast<jint>(engine().precision());
 }
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_local_paricalc_pari_PariEngine_nativeHistoryIndex(JNIEnv*, jobject) {
+    return static_cast<jlong>(engine().history_index());
+}

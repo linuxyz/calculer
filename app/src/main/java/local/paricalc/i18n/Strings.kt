@@ -160,6 +160,10 @@ data class UiStrings(
     val keyboardMinimizeCd: String,
     val keyboardRestoreCd: String,
     val zoomInputLabel: String,
+    val cardActionsCd: String,
+    val copyResultBtn: String,
+    val deleteCardBtn: String,
+    val clearHistoryBtn: String,
 )
 
 object Strings {
@@ -329,6 +333,10 @@ object Strings {
         keyboardMinimizeCd = "收起键盘",
         keyboardRestoreCd = "展开键盘",
         zoomInputLabel = "输入",
+        cardActionsCd = "卡片操作",
+        copyResultBtn = "复制结果",
+        deleteCardBtn = "删除卡片",
+        clearHistoryBtn = "清空历史",
     )
 
     private val EN = UiStrings(
@@ -491,6 +499,10 @@ object Strings {
         keyboardMinimizeCd = "Hide keyboard",
         keyboardRestoreCd = "Show keyboard",
         zoomInputLabel = "Input",
+        cardActionsCd = "Card actions",
+        copyResultBtn = "Copy result",
+        deleteCardBtn = "Delete card",
+        clearHistoryBtn = "Clear history",
     )
 
     private val FR = UiStrings(
@@ -653,5 +665,9 @@ object Strings {
         keyboardMinimizeCd = "Masquer le clavier",
         keyboardRestoreCd = "Afficher le clavier",
         zoomInputLabel = "Entrée",
+        cardActionsCd = "Actions de la carte",
+        copyResultBtn = "Copier le résultat",
+        deleteCardBtn = "Supprimer la carte",
+        clearHistoryBtn = "Effacer l'historique",
     )
 }

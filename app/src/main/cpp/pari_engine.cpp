@@ -280,7 +280,7 @@ struct PariEngine::Impl {
     std::atomic<bool> stack_clean{true};
     std::atomic<unsigned long> stack_watermark{0};
 
-    enum class Job { None, Eval, Reset, Configure, Quit };
+    enum class Job { None, Eval, Reset, Configure, History, Quit };
     Job job = Job::None;
     std::string pending_expr;
     PariEvalResult pending_result;
@@ -607,6 +607,9 @@ struct PariEngine::Impl {
                     apply_defaults();
                 }
                 result.ok = true;
+            } else if (current == Job::History) {
+                result.ok = true;
+                result.history_index = initialized ? static_cast<long>(pari_nb_hist()) : 0;
             }
 
             lock.lock();
@@ -735,4 +738,9 @@ void PariEngine::set_data_dir(const std::string& path) {
 
 long PariEngine::precision() const {
     return impl_->current_precision;
+}
+
+long PariEngine::history_index() {
+    start();
+    return impl_->submit(Impl::Job::History, "").history_index;
 }
