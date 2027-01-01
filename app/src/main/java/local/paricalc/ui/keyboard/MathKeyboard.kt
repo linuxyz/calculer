@@ -112,9 +112,9 @@ fun MathKeyboard(
             .fillMaxWidth()
             .fillMaxHeight()
             .background(palette.bg)
-            .padding(if (compact) 6.dp else 10.dp)
+            .padding(if (compact) 4.dp else 10.dp)
             .testTag("math_keyboard"),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp),
     ) {
         if (alpha) {
             AlphaPad(
@@ -202,7 +202,7 @@ fun MathKeyboard(
             } else {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp),
                 ) {
                     rows.dropLast(1).forEach { row -> renderRow(row) }
                 }
@@ -396,6 +396,7 @@ private fun KeyCap(
     val label = KeypadLabels.keyLabel(key, labelMode, latestRef)
     val corner = KeypadLabels.cornerHint(key, labelMode)
     val keyFont = tokens.keyboardFont
+    val tight = compact && keyHeight < 36.dp
 
     Box(
         modifier = modifier
@@ -466,11 +467,11 @@ private fun KeyCap(
                 } else {
                     tokens.cornerHint.withMinimumContrast(bg, 4.5f)
                 },
-                fontSize = 14.sp,
+                fontSize = if (tight) 10.sp else 14.sp,
                 fontFamily = keyFont,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 1.dp, end = if (compact) 3.dp else 4.dp),
+                    .padding(top = if (tight) 0.dp else 1.dp, end = if (compact) 3.dp else 4.dp),
             )
         }
         val baseSize = when (key.kind) {
@@ -491,7 +492,13 @@ private fun KeyCap(
             modifier = Modifier.padding(
                 start = if (compact) 2.dp else 4.dp,
                 end = if (compact) 2.dp else 4.dp,
-                top = if (corner == null) 0.dp else if (compact) 13.dp else 15.dp,
+                top = when {
+                    corner == null -> 0.dp
+                    tight -> 8.dp
+                    compact -> 13.dp
+                    else -> 15.dp
+                },
+                bottom = if (tight) 1.dp else 0.dp,
             ),
         )
     }

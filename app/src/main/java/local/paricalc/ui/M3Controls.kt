@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -62,6 +63,8 @@ internal fun KeypadTab.label(strings: UiStrings): String = when (this) {
     KeypadTab.PLOT -> strings.tabPlot
 }
 
+internal val CompactKeypadCategoryBarHeight = 30.dp
+
 @Composable
 internal fun KeypadCategoryBar(
     tabs: List<KeypadTab>,
@@ -80,7 +83,7 @@ internal fun KeypadCategoryBar(
     val tagPrefix = if (compact) "land_" else ""
     Row(
         modifier = modifier.fillMaxWidth().testTag("${tagPrefix}keypad_tabs")
-            .padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 6.dp),
+            .padding(horizontal = 8.dp, vertical = if (compact) 1.dp else 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (tab in tabs) {
@@ -89,7 +92,7 @@ internal fun KeypadCategoryBar(
             val selected = tab == selectedTab
             Box(
                 modifier = Modifier.weight(labelWidth + paddingWeight)
-                    .heightIn(min = if (compact) 36.dp else 40.dp)
+                    .then(if (compact) Modifier.height(28.dp) else Modifier.heightIn(min = 40.dp))
                     .clip(shape)
                     .background(if (selected) colors.primary else palette.surface)
                     .border(1.dp, if (selected) colors.primary else palette.borderSubtle, shape)
