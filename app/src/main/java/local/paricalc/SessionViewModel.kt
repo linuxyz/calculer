@@ -52,6 +52,7 @@ data class HistoryCard(
     val id: Long,
     val input: String,
     val result: EvalResult,
+    val fromRestoredSession: Boolean = false,
 ) {
     val ref: String? get() = result.historyIndex.takeIf { result.ok && it > 0 }?.let { "%$it" }
 
@@ -98,6 +99,7 @@ data class SessionUiState(
     val userDocuments: List<GpDocument> = emptyList(),
     val currentDocName: String = "untitled.gp",
     val currentDocContent: String = "",
+    val savedDocContent: String = "",
     val currentDocBundled: Boolean = false,
     val currentDocUri: String? = null,
     val documentBusy: Boolean = false,
@@ -121,11 +123,13 @@ data class SessionUiState(
     val licensesOpen: Boolean = false,
     val systemLocaleTag: String = AppLocale.EN,
     val nextPariHistoryIndex: Long = 1L,
+    val expandedPlotIndex: Int = 0,
 ) {
     val themeCatalog: List<UiTheme> get() = ThemeCatalog.allThemes(customThemes)
     val latest: HistoryCard? get() = history.lastOrNull()
     val latestRef: String get() = history.lastOrNull { it.ref != null }?.ref ?: "%"
     val nextRef: String get() = "%$nextPariHistoryIndex"
+    val documentDirty: Boolean get() = currentDocContent != savedDocContent
     val resolvedLanguage: String get() = AppLocale.resolvePreference(settings.language, systemLocaleTag)
     val languageCode: String get() = AppLocale.languageCode(resolvedLanguage)
     val strings: UiStrings get() = Strings.of(resolvedLanguage)
@@ -160,11 +164,16 @@ class SessionViewModel(
         examples?.knownFunctions().orEmpty() + pariHelp.map { it.name }
     }
     private val loadedSettings = settingsStore.load()
-    private var nextHistoryId = (restoredHistory.maxOfOrNull { it.id } ?: 0L) + 1L
+    private val initialHistory = if (loadedSettings.persistSession) {
+        boundHistory(restoredHistory.map { it.copy(fromRestoredSession = true) })
+    } else {
+        emptyList()
+    }
+    private var nextHistoryId = (initialHistory.maxOfOrNull { it.id } ?: 0L) + 1L
     private val _state = MutableStateFlow(
         SessionUiState(
             version = "",
-            history = boundHistory(restoredHistory),
+            history = initialHistory,
             settings = loadedSettings,
             precision = loadedSettings.precision,
             userMode = if (loadedSettings.userMode == StoredUserMode.PRO) UserMode.PRO else UserMode.BASIC,
@@ -259,7 +268,7 @@ class SessionViewModel(
             )
             _state.update { current ->
                 val history = boundHistory(current.history + card)
-                persistHistory?.invoke(history)
+                persistHistoryIfEnabled(history)
                 current.copy(
                     running = false,
                     input = if (result.ok) TextFieldValue("") else current.input,
@@ -298,7 +307,7 @@ class SessionViewModel(
             withContext(ioDispatcher) {
                 session.reset()
                 applyEngineSettings(_state.value.settings)
-                persistHistory?.invoke(emptyList())
+                persistHistoryNow(emptyList())
                 _state.update {
                     it.copy(
                         history = emptyList(),
@@ -306,6 +315,7 @@ class SessionViewModel(
                         status = "Session reset",
                         running = false,
                         expandedId = null,
+                        expandedPlotIndex = 0,
                         parameterHint = null,
                         nextPariHistoryIndex = 1L,
                     )
@@ -626,16 +636,38 @@ class SessionViewModel(
         _state.update { it.copy(customThemes = cleaned) }
     }
 
-    fun expand(card: HistoryCard) {
-        _state.update { it.copy(expandedId = card.id, helpOpen = false, settingsOpen = false) }
+    fun expand(card: HistoryCard, plotIndex: Int = 0) {
+        val count = card.result.plotSvgs.size
+        val index = if (count <= 0) 0 else plotIndex.coerceIn(0, count - 1)
+        _state.update {
+            it.copy(
+                expandedId = card.id,
+                expandedPlotIndex = index,
+                helpOpen = false,
+                settingsOpen = false,
+            )
+        }
     }
 
     fun closeExpand() {
-        _state.update { it.copy(expandedId = null) }
+        _state.update { it.copy(expandedId = null, expandedPlotIndex = 0) }
+    }
+
+    fun setExpandedPlotIndex(index: Int) {
+        val card = _state.value.history.find { it.id == _state.value.expandedId } ?: return
+        val count = card.result.plotSvgs.size
+        if (count <= 0) return
+        _state.update { it.copy(expandedPlotIndex = index.coerceIn(0, count - 1)) }
     }
 
     fun insertHistoryRef(card: HistoryCard, asValue: Boolean = false) {
-        val value = if (asValue) card.result.displayText() else card.ref ?: return
+        val useValue = asValue || card.fromRestoredSession
+        val value = if (useValue) {
+            card.result.raw.ifBlank { card.result.displayText() }
+        } else {
+            card.ref ?: return
+        }
+        if (value.isBlank()) return
         insertAtCursor(value)
     }
 
@@ -644,6 +676,7 @@ class SessionViewModel(
         _state.update {
             it.copy(
                 expandedId = null,
+                expandedPlotIndex = 0,
                 keyboardCollapsed = false,
                 keyboardForcedVisible = true,
             )
@@ -653,20 +686,22 @@ class SessionViewModel(
     fun deleteHistoryCard(card: HistoryCard) {
         _state.update { current ->
             val history = current.history.filterNot { it.id == card.id }
-            persistHistory?.invoke(history)
+            persistHistoryIfEnabled(history)
             current.copy(
                 history = history,
                 expandedId = current.expandedId.takeIf { it != card.id },
+                expandedPlotIndex = if (current.expandedId == card.id) 0 else current.expandedPlotIndex,
             )
         }
     }
 
     fun clearHistory() {
-        persistHistory?.invoke(emptyList())
+        persistHistoryNow(emptyList())
         _state.update {
             it.copy(
                 history = emptyList(),
                 expandedId = null,
+                expandedPlotIndex = 0,
             )
         }
     }
@@ -678,9 +713,10 @@ class SessionViewModel(
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        val previousStackSize = _state.value.settings.parisizeMaxMb
-        val next = transform(_state.value.settings)
-        val stackSizeChanged = next.parisizeMaxMb != previousStackSize
+        val previous = _state.value.settings
+        val next = transform(previous)
+        val stackSizeChanged = next.parisizeMaxMb != previous.parisizeMaxMb
+        val persistChanged = next.persistSession != previous.persistSession
         settingsStore.save(next)
         _state.update {
             it.copy(
@@ -689,16 +725,24 @@ class SessionViewModel(
                 userMode = if (next.userMode == StoredUserMode.PRO) UserMode.PRO else UserMode.BASIC,
             )
         }
+        if (persistChanged) {
+            if (next.persistSession) {
+                persistHistory?.invoke(_state.value.history)
+            } else {
+                persistHistory?.invoke(emptyList())
+            }
+        }
         viewModelScope.launch {
             engineStart.await()
             withContext(ioDispatcher) {
                 applyEngineSettings(next)
                 if (stackSizeChanged) {
-                    persistHistory?.invoke(emptyList())
+                    persistHistoryNow(emptyList())
                     _state.update {
                         it.copy(
                             history = emptyList(),
                             expandedId = null,
+                            expandedPlotIndex = 0,
                             status = "Session reset",
                             precision = session.precision(),
                             nextPariHistoryIndex = 1L,
@@ -749,6 +793,7 @@ class SessionViewModel(
             it.copy(
                 currentDocName = "untitled.gp",
                 currentDocContent = "",
+                savedDocContent = "",
                 currentDocBundled = false,
                 currentDocUri = null,
                 documentError = null,
@@ -764,6 +809,7 @@ class SessionViewModel(
             it.copy(
                 currentDocName = doc.name,
                 currentDocContent = doc.content,
+                savedDocContent = doc.content,
                 currentDocBundled = false,
                 currentDocUri = null,
                 docsOpen = true,
@@ -778,6 +824,7 @@ class SessionViewModel(
             it.copy(
                 currentDocName = name,
                 currentDocContent = content,
+                savedDocContent = content,
                 currentDocBundled = false,
                 currentDocUri = uri,
                 docsExamplesOpen = false,
@@ -824,6 +871,7 @@ class SessionViewModel(
             it.copy(
                 currentDocName = script.file.substringAfterLast('/'),
                 currentDocContent = content,
+                savedDocContent = content,
                 currentDocBundled = true,
                 currentDocUri = null,
                 docsOpen = true,
@@ -845,7 +893,10 @@ class SessionViewModel(
         _state.update {
             it.copy(
                 currentDocName = saved.name,
+                currentDocContent = saved.content,
+                savedDocContent = saved.content,
                 currentDocBundled = false,
+                currentDocUri = null,
                 userDocuments = documentStore.listUserDocuments(),
             )
         }
@@ -856,6 +907,7 @@ class SessionViewModel(
         _state.update {
             it.copy(
                 currentDocName = name,
+                savedDocContent = it.currentDocContent,
                 currentDocBundled = false,
                 currentDocUri = uri,
                 recentDocuments = recentStore.list(),
@@ -865,13 +917,18 @@ class SessionViewModel(
 
     fun deleteDocument(name: String = _state.value.currentDocName) {
         documentStore.delete(name)
+        val current = _state.value
+        val deletingCurrent = current.currentDocUri == null &&
+            !current.currentDocBundled &&
+            current.currentDocName == name
         _state.update {
             it.copy(
                 userDocuments = documentStore.listUserDocuments(),
-                currentDocName = "untitled.gp",
-                currentDocContent = "",
-                currentDocBundled = false,
-                currentDocUri = null,
+                currentDocName = if (deletingCurrent) "untitled.gp" else it.currentDocName,
+                currentDocContent = if (deletingCurrent) "" else it.currentDocContent,
+                savedDocContent = if (deletingCurrent) "" else it.savedDocContent,
+                currentDocBundled = if (deletingCurrent) false else it.currentDocBundled,
+                currentDocUri = if (deletingCurrent) null else it.currentDocUri,
             )
         }
     }
@@ -982,11 +1039,23 @@ class SessionViewModel(
             result = result,
         )
         _state.update { current ->
+            val history = boundHistory(current.history + card)
+            persistHistoryIfEnabled(history)
             current.copy(
-                history = boundHistory(current.history + card),
+                history = history,
                 nextPariHistoryIndex = nextHistoryIndex(result),
             )
         }
+    }
+
+    private fun persistHistoryIfEnabled(history: List<HistoryCard>) {
+        if (_state.value.settings.persistSession) {
+            persistHistoryNow(history)
+        }
+    }
+
+    private fun persistHistoryNow(history: List<HistoryCard>) {
+        persistHistory?.invoke(history)
     }
 
     private fun nextHistoryIndex(result: EvalResult? = null): Long {

@@ -36,7 +36,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EmulatorScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val clearHistory = ClearPersistedHistoryRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test

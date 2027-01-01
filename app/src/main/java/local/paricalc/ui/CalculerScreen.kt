@@ -84,6 +84,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -109,6 +111,7 @@ import local.paricalc.pari.MathOutput
 import local.paricalc.ui.math.FormulaResult
 import local.paricalc.settings.AppLanguage
 import local.paricalc.plot.PlotExport
+import local.paricalc.plot.PlotSelection
 import local.paricalc.settings.KeypadLabelMode
 import local.paricalc.ui.docs.DocumentOverlay
 import local.paricalc.ui.keyboard.MathKeyboard
@@ -480,7 +483,11 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             .background(if (latest) palette.elevated else palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, if (latest) palette.accent else palette.borderSubtle, RoundedCornerShape(16.dp))
             .combinedClickable(
-                onClick = { if (card.ref != null) viewModel.insertHistoryRef(card) },
+                onClick = {
+                    if (card.ref != null || (card.fromRestoredSession && card.result.ok)) {
+                        viewModel.insertHistoryRef(card)
+                    }
+                },
                 onLongClick = {
                     HapticHelper.longPress(view, state.settings.haptic)
                     menuOpen = true
@@ -561,15 +568,31 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                 )
             }
         }
-        card.result.plotSvgs.firstOrNull()?.let { svg ->
+        val plots = card.result.plotSvgs
+        if (plots.isNotEmpty()) {
+            var plotIndex by remember(card.id, plots.size) { mutableStateOf(0) }
+            val selectedPlot = plots[PlotSelection.clamp(plotIndex, plots.size)]
             PlotThumbnail(
-                svg = svg,
+                svg = selectedPlot,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(148.dp)
                     .padding(top = 8.dp)
-                    .clickable { viewModel.expand(card) },
+                    .clickable { viewModel.expand(card, plotIndex) },
             )
+            if (plots.size > 1) {
+                PlotSwitcher(
+                    index = plotIndex,
+                    count = plots.size,
+                    strings = state.strings,
+                    onPrevious = { plotIndex = PlotSelection.previous(plotIndex, plots.size) },
+                    onNext = { plotIndex = PlotSelection.next(plotIndex, plots.size) },
+                    prevTag = "plot_prev",
+                    nextTag = "plot_next",
+                    indexTag = "plot_index",
+                    modifier = Modifier.padding(top = 6.dp).testTag("card_plot_switcher"),
+                )
+            }
         }
     }
         HistoryCardMenu(
@@ -1008,15 +1031,17 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     val context = LocalContext.current
-    val plotSvg = card.result.plotSvgs.firstOrNull()
+    val plots = card.result.plotSvgs
+    val plotIndex = PlotSelection.clamp(state.expandedPlotIndex, plots.size)
+    val plotSvg = plots.getOrNull(plotIndex)
     val headerTitle = remember(card.input) {
         card.input.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
     }
-    var plotScale by remember(card.id) { mutableFloatStateOf(1f) }
-    var plotOffset by remember(card.id) { mutableStateOf(Offset.Zero) }
+    var plotScale by remember(card.id, plotIndex) { mutableFloatStateOf(1f) }
+    var plotOffset by remember(card.id, plotIndex) { mutableStateOf(Offset.Zero) }
     var viewport by remember(card.id) { mutableStateOf(Size.Zero) }
     var plotCodeOpen by remember(card.id) { mutableStateOf(false) }
-    val showPlotCodeBar = plotSvg != null && card.prefersStackedInputHeader()
+    val showPlotCodeBar = plotSvg != null
     fun applyPlotTransform(scale: Float, offset: Offset) {
         plotScale = scale.coerceIn(0.5f, 8f)
         val (x, y) = PlotTransform.clampOffset(offset.x, offset.y, plotScale, viewport.width, viewport.height)
@@ -1077,10 +1102,10 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                             applyPlotTransform(1f, Offset.Zero)
                         }
                         CalculerOutlinedButton(state.strings.exportPng, "export_png", Modifier.weight(1f), compact = true) {
-                            PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = true)
+                            plotSvg?.let { PlotExport.share(context, it, "calculer-${card.ref ?: card.id}", asPng = true) }
                         }
                         CalculerFilledButton(state.strings.exportSvg, "export_svg", Modifier.weight(1f), compact = true) {
-                            PlotExport.share(context, plotSvg, "calculer-${card.ref ?: card.id}", asPng = false)
+                            plotSvg?.let { PlotExport.share(context, it, "calculer-${card.ref ?: card.id}", asPng = false) }
                         }
                     }
                 }
@@ -1095,7 +1120,7 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     CalculerOutlinedButton(state.strings.copyBtn, "zoom_copy", compact = true, onClick = {
                         copyPlainText(context, card.ref ?: "result", card.result.displayText())
                     })
-                    card.ref?.let { ref ->
+                    card.ref?.takeUnless { card.fromRestoredSession }?.let { ref ->
                         Spacer(Modifier.width(8.dp))
                         CalculerFilledButton("${state.strings.insertRef} $ref", "zoom_insert", compact = true, onClick = {
                             viewModel.insertHistoryRef(card)
@@ -1126,6 +1151,23 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                             onEdit = { viewModel.loadHistoryInput(card) },
                         )
                     }
+                    if (plots.size > 1) {
+                        PlotSwitcher(
+                            index = plotIndex,
+                            count = plots.size,
+                            strings = state.strings,
+                            onPrevious = { viewModel.setExpandedPlotIndex(PlotSelection.previous(plotIndex, plots.size)) },
+                            onNext = { viewModel.setExpandedPlotIndex(PlotSelection.next(plotIndex, plots.size)) },
+                            prevTag = "zoom_plot_prev",
+                            nextTag = "zoom_plot_next",
+                            indexTag = "zoom_plot_index",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface)
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .testTag("zoom_plot_switcher"),
+                        )
+                    }
                     Box(
                         Modifier
                             .weight(1f)
@@ -1137,14 +1179,16 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                             }
                             .testTag("plot_zoom_area"),
                     ) {
-                        InteractivePlotCanvas(
-                            svg = plotSvg,
-                            scale = plotScale,
-                            offset = plotOffset,
-                            onTransform = { zoom, pan ->
-                                applyPlotTransform(plotScale * zoom, plotOffset + pan)
-                            },
-                        )
+                        plotSvg?.let { svg ->
+                            InteractivePlotCanvas(
+                                svg = svg,
+                                scale = plotScale,
+                                offset = plotOffset,
+                                onTransform = { zoom, pan ->
+                                    applyPlotTransform(plotScale * zoom, plotOffset + pan)
+                                },
+                            )
+                        }
                     }
                 }
             } else {
@@ -1194,6 +1238,56 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlotSwitcher(
+    index: Int,
+    count: Int,
+    strings: local.paricalc.i18n.UiStrings,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    prevTag: String,
+    nextTag: String,
+    indexTag: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalCalculerPalette.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onPrevious)
+                .semantics { contentDescription = strings.plotPrevCd }
+                .testTag(prevTag),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("<", color = palette.accent, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        }
+        Text(
+            PlotSelection.label(index, count),
+            color = palette.textSecondary,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 12.dp).testTag(indexTag),
+        )
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onNext)
+                .semantics { contentDescription = strings.plotNextCd }
+                .testTag(nextTag),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(">", color = palette.accent, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
     }
 }
