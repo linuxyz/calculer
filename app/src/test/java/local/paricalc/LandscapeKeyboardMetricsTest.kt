@@ -16,15 +16,22 @@ class LandscapeKeyboardMetricsTest {
         val metrics = landscapeKeyboardMetrics(maxHeight)
         assertTrue(metrics.keyHeight >= LandscapeMinKeyHeight)
         assertTrue(metrics.keyHeight <= LandscapeMaxKeyHeight)
-        assertEquals(metrics.keyHeight * 5 + 28.dp, metrics.pagerHeight)
+        assertEquals(metrics.keyHeight * 5 + 20.dp, metrics.pagerHeight)
         assertTrue(LandscapeKeyboardChromeHeight + metrics.pagerHeight <= maxHeight)
         assertTrue(metrics.keyHeight >= 24.dp)
+    }
+
+    @Test
+    fun shortPixelLandscapeKeepsKeysAtLeastTwentyFourDp() {
+        val metrics = landscapeKeyboardMetrics(192.dp)
+        assertTrue(metrics.keyHeight >= 24.dp)
+        assertTrue(LandscapeKeyboardChromeHeight + metrics.pagerHeight <= 192.dp)
     }
 
     @Test
     fun tallLandscapeCapsKeysAtMaximumHeight() {
         val metrics = landscapeKeyboardMetrics(480.dp)
         assertEquals(LandscapeMaxKeyHeight, metrics.keyHeight)
-        assertEquals(LandscapeMaxKeyHeight * 5 + 28.dp, metrics.pagerHeight)
+        assertEquals(LandscapeMaxKeyHeight * 5 + 20.dp, metrics.pagerHeight)
     }
 }

@@ -45,9 +45,9 @@ import local.paricalc.ui.theme.LocalCalculerPalette
 import local.paricalc.ui.theme.LocalCalculerTheme
 import kotlin.math.roundToInt
 
-internal val LandscapeDragHandleHeight = 16.dp
+internal val LandscapeDragHandleHeight = 14.dp
 internal val LandscapeKeyboardChromeHeight = LandscapeDragHandleHeight + CompactKeypadCategoryBarHeight
-internal val LandscapeKeyboardVerticalGaps = 28.dp
+internal val LandscapeKeyboardVerticalGaps = 20.dp
 internal val LandscapeMinKeyHeight = 28.dp
 internal val LandscapeMaxKeyHeight = 44.dp
 

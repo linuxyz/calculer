@@ -112,9 +112,9 @@ fun MathKeyboard(
             .fillMaxWidth()
             .fillMaxHeight()
             .background(palette.bg)
-            .padding(if (compact) 6.dp else 10.dp)
+            .padding(if (compact) 4.dp else 10.dp)
             .testTag("math_keyboard"),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp),
     ) {
         if (alpha) {
             AlphaPad(
@@ -202,7 +202,7 @@ fun MathKeyboard(
             } else {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp),
                 ) {
                     rows.dropLast(1).forEach { row -> renderRow(row) }
                 }
