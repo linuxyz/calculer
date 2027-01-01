@@ -2,7 +2,7 @@
 
 ## Plots, documents, session restore, and keypad accessibility
 
-- Result cards and the fullscreen plot viewer keep every SVG from a multi-plot evaluation. When a card has more than one plot, a compact `< 1 / N >` switcher selects the visible plot; single-plot cards stay unchanged. The viewer resets zoom and pan per plot and exports the plot currently on screen.
+- Result cards and the fullscreen plot viewer keep every SVG from a multi-plot evaluation. When a card has more than one plot, a compact `< 1 / N >` switcher selects the visible plot; expanding the card opens that selected plot. Single-plot cards stay unchanged. The viewer resets zoom and pan per plot and exports the plot currently on screen.
 - The `.gp` Document Manager can delete a saved app-private script after a confirmation dialog. New, Open, and bundled example loads ask before discarding unsaved edits. The line-number column and editor share one vertical scroll so numbers stay aligned with their lines.
 - Every fullscreen plot card, including a single-line `ploth(...)`, shows the collapsible input bar with Copy input and Edit input.
 - Settings **Persist history & %n** now saves bounded history cards to app-private storage and restores them on the next launch without re-running the scripts. Tapping a restored card inserts the saved result value instead of a stale `%n` reference. Turning the setting off or clearing history removes the saved file.

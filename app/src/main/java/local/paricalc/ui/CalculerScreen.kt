@@ -476,6 +476,9 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
     val latest = state.latest?.id == card.id
     val grid = card.result.matrixGrid()
     var menuOpen by remember(card.id) { mutableStateOf(false) }
+    val plots = card.result.plotSvgs
+    var plotIndex by remember(card.id, plots.size) { mutableStateOf(0) }
+    val selectedPlotIndex = PlotSelection.clamp(plotIndex, plots.size)
     Box(Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier
@@ -514,7 +517,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                     if (state.userMode == UserMode.PRO) {
                         ProMeta(card)
                     }
-                    ExpandCardButton(card, state, viewModel)
+                    ExpandCardButton(card, state, viewModel, plotIndex = selectedPlotIndex)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -522,7 +525,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                 input = card.input,
                 strings = state.strings,
                 previewLines = HistoryCard.CARD_INPUT_PREVIEW_LINES,
-                onOpen = { viewModel.expand(card) },
+                onOpen = { viewModel.expand(card, selectedPlotIndex) },
                 modifier = Modifier.fillMaxWidth().testTag("card_input_code"),
             )
         } else {
@@ -538,7 +541,7 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                 if (state.userMode == UserMode.PRO) {
                     ProMeta(card)
                 }
-                ExpandCardButton(card, state, viewModel, fillHeight = true)
+                ExpandCardButton(card, state, viewModel, plotIndex = selectedPlotIndex, fillHeight = true)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -568,17 +571,15 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                 )
             }
         }
-        val plots = card.result.plotSvgs
         if (plots.isNotEmpty()) {
-            var plotIndex by remember(card.id, plots.size) { mutableStateOf(0) }
-            val selectedPlot = plots[PlotSelection.clamp(plotIndex, plots.size)]
+            val selectedPlot = plots[selectedPlotIndex]
             PlotThumbnail(
                 svg = selectedPlot,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(148.dp)
                     .padding(top = 8.dp)
-                    .clickable { viewModel.expand(card, plotIndex) },
+                    .clickable { viewModel.expand(card, selectedPlotIndex) },
             )
             if (plots.size > 1) {
                 PlotSwitcher(
@@ -687,6 +688,7 @@ private fun ExpandCardButton(
     card: HistoryCard,
     state: SessionUiState,
     viewModel: SessionViewModel,
+    plotIndex: Int = 0,
     fillHeight: Boolean = false,
 ) {
     val palette = LocalCalculerPalette.current
@@ -696,7 +698,7 @@ private fun ExpandCardButton(
             .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.heightIn(min = 32.dp))
             .widthIn(min = 32.dp)
             .clip(RoundedCornerShape(6.dp))
-            .clickable { viewModel.expand(card) }
+            .clickable { viewModel.expand(card, plotIndex) }
             .testTag("expand_card"),
         contentAlignment = Alignment.Center,
     ) {

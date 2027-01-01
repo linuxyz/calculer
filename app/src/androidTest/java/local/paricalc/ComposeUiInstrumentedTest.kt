@@ -376,11 +376,19 @@ class ComposeUiInstrumentedTest {
         }
         composeRule.onNodeWithTag("card_plot_switcher", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("plot_index", useUnmergedTree = true).assertTextEquals("1 / 2")
-        composeRule.onNodeWithTag("plot_next").performClick()
+        composeRule.onNodeWithTag("plot_next", useUnmergedTree = true).performClick()
         composeRule.onNodeWithTag("plot_index", useUnmergedTree = true).assertTextEquals("2 / 2")
         composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_plot_switcher").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("zoom_plot_index", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)
+                        ?.joinToString("") { it.text } == "2 / 2"
+                }
+        }
         composeRule.onNodeWithTag("zoom_plot_index", useUnmergedTree = true).assertTextEquals("2 / 2")
         composeRule.onNodeWithTag("zoom_plot_prev").performClick()
         composeRule.onNodeWithTag("zoom_plot_index", useUnmergedTree = true).assertTextEquals("1 / 2")

@@ -206,6 +206,7 @@ jobs:
           name: android-test-reports
           path: |
             emulator-test-output.txt
+            emulator-test-output-logcat.txt
           if-no-files-found: ignore
 
       - name: Upload emulator screenshots
@@ -285,6 +286,7 @@ jobs:
           name: android-test-reports-pixel11
           path: |
             emulator-test-output-pixel11.txt
+            emulator-test-output-pixel11-logcat.txt
           if-no-files-found: ignore
 
       - name: Upload Pixel 11 emulator screenshots
