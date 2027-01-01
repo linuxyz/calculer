@@ -43,6 +43,8 @@ class EmulatorScreenshotTest {
     fun capturePhase2PhoneScreenshots() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().assertIsSelected()
+        composeRule.onNodeWithTag("key_k32").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.waitForIdle()
         val imeVisible = ViewCompat.getRootWindowInsets(composeRule.activity.window.decorView)
@@ -203,6 +205,7 @@ class EmulatorScreenshotTest {
         assertFixedCategoryTabs("land_tab_")
         composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_toggle").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("dock_left").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("dock_right").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())

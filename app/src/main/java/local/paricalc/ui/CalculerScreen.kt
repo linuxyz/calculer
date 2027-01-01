@@ -172,12 +172,12 @@ fun CalculerScreen(viewModel: SessionViewModel) {
             } else if (state.settingsOpen) {
                 SettingsPanel(state, viewModel)
             } else if (landscape) {
+                val hidePad = state.keyboardCollapsed ||
+                    (hardwareKeyboard && state.settings.bluetoothAutoHide && !state.keyboardForcedVisible)
                 Box(Modifier.weight(1f).fillMaxWidth().testTag("landscape_display")) {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 72.dp)) {
                             HistoryTape(state, viewModel, Modifier.fillMaxSize())
-                            val hidePad = state.keyboardCollapsed ||
-                                (hardwareKeyboard && state.settings.bluetoothAutoHide && !state.keyboardForcedVisible)
                             if (hidePad) {
                                 KeyboardTogglePill(
                                     label = state.strings.keyboardShow,
@@ -224,46 +224,82 @@ fun CalculerScreen(viewModel: SessionViewModel) {
                                 }
                             }
                         }
-                        InputBar(state, viewModel)
+                        InputBar(
+                            state = state,
+                            viewModel = viewModel,
+                            keyboardExpanded = !hidePad,
+                            onToggleKeyboard = {
+                                if (hidePad) {
+                                    viewModel.setKeyboardCollapsed(false)
+                                    viewModel.setKeyboardForcedVisible(true)
+                                } else {
+                                    collapseKeyboard(state, viewModel, view, keyboardController)
+                                }
+                            },
+                            onInputFocused = {
+                                if (hidePad) {
+                                    viewModel.setKeyboardCollapsed(false)
+                                    viewModel.setKeyboardForcedVisible(true)
+                                }
+                            },
+                        )
                     }
                 }
             } else {
                 HistoryTape(state, viewModel, Modifier.weight(1f).heightIn(min = 96.dp))
-                InputBar(state, viewModel)
-                FunctionTabs(state, tabs) { tab ->
-                    if (state.alphaKeyboard) {
-                        viewModel.exitAlphaKeyboard()
-                        hideSystemIme(view, keyboardController)
+                InputBar(
+                    state = state,
+                    viewModel = viewModel,
+                    keyboardExpanded = !state.keyboardCollapsed,
+                    onToggleKeyboard = {
+                        if (state.keyboardCollapsed) {
+                            viewModel.setKeyboardCollapsed(false)
+                        } else {
+                            collapseKeyboard(state, viewModel, view, keyboardController)
+                        }
+                    },
+                    onInputFocused = {
+                        if (state.keyboardCollapsed) {
+                            viewModel.setKeyboardCollapsed(false)
+                        }
+                    },
+                )
+                if (!state.keyboardCollapsed) {
+                    FunctionTabs(state, tabs) { tab ->
+                        if (state.alphaKeyboard) {
+                            viewModel.exitAlphaKeyboard()
+                            hideSystemIme(view, keyboardController)
+                        }
+                        viewModel.setKeypadTab(tab)
+                        val index = tabs.indexOf(tab)
+                        if (index >= 0) {
+                            pagerScope.launch { pagerState.scrollToPage(index) }
+                        }
                     }
-                    viewModel.setKeypadTab(tab)
-                    val index = tabs.indexOf(tab)
-                    if (index >= 0) {
-                        pagerScope.launch { pagerState.scrollToPage(index) }
-                    }
-                }
-                if (!state.alphaKeyboard) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(keypadPageHeight)
-                            .testTag("keypad_pager"),
-                        verticalAlignment = Alignment.Top,
-                    ) { page ->
-                        MathKeyboard(
-                            tab = tabId(tabs[page]),
-                            latestRef = state.latestRef,
-                            strings = state.strings,
-                            language = state.languageCode,
-                            examples = state.examples,
-                            alpha = false,
-                            haptic = state.settings.haptic,
-                            onInsert = viewModel::insertToken,
-                            onOpenHelp = viewModel::openHelp,
-                            keyHeight = 42.dp,
-                            labelMode = state.settings.keypadLabels,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                    if (!state.alphaKeyboard) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(keypadPageHeight)
+                                .testTag("keypad_pager"),
+                            verticalAlignment = Alignment.Top,
+                        ) { page ->
+                            MathKeyboard(
+                                tab = tabId(tabs[page]),
+                                latestRef = state.latestRef,
+                                strings = state.strings,
+                                language = state.languageCode,
+                                examples = state.examples,
+                                alpha = false,
+                                haptic = state.settings.haptic,
+                                onInsert = viewModel::insertToken,
+                                onOpenHelp = viewModel::openHelp,
+                                keyHeight = 42.dp,
+                                labelMode = state.settings.keypadLabels,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
@@ -442,40 +478,48 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
             .padding(10.dp)
             .testTag("history_card"),
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            card.ref?.let {
-                ResultBadge(it, latest) { viewModel.insertHistoryRef(card) }
-            }
-            Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-            if (state.userMode == UserMode.PRO) {
-                Text(
-                    "${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
-                    color = palette.textTertiary,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.testTag("pro_meta"),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .fillMaxHeight()
-                    .widthIn(min = 32.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable { viewModel.expand(card) }
-                    .testTag("expand_card"),
-                contentAlignment = Alignment.Center,
+        val stackedInput = card.prefersStackedInputHeader()
+        if (stackedInput) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_expand),
-                    contentDescription = state.strings.expandBtn,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
+                card.ref?.let {
+                    ResultBadge(it, latest) { viewModel.insertHistoryRef(card) }
+                } ?: Spacer(Modifier.weight(1f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (state.userMode == UserMode.PRO) {
+                        ProMeta(card)
+                    }
+                    ExpandCardButton(card, state, viewModel)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            HistoryInputCode(
+                input = card.input,
+                strings = state.strings,
+                previewLines = HistoryCard.CARD_INPUT_PREVIEW_LINES,
+                onOpen = { viewModel.expand(card) },
+                modifier = Modifier.fillMaxWidth().testTag("card_input_code"),
+            )
+        } else {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                card.ref?.let {
+                    ResultBadge(it, latest) { viewModel.insertHistoryRef(card) }
+                }
+                Text(card.input, color = palette.textSecondary, fontFamily = tokens.resultFont, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (state.userMode == UserMode.PRO) {
+                    ProMeta(card)
+                }
+                ExpandCardButton(card, state, viewModel, fillHeight = true)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -514,6 +558,107 @@ private fun ResultCard(card: HistoryCard, state: SessionUiState, viewModel: Sess
                     .padding(top = 8.dp)
                     .clickable { viewModel.expand(card) },
             )
+        }
+    }
+}
+
+@Composable
+private fun ProMeta(card: HistoryCard) {
+    val palette = LocalCalculerPalette.current
+    Text(
+        "${card.result.typeTag()} · ${"%.1f".format(card.result.elapsedMs)} ms",
+        color = palette.textTertiary,
+        fontSize = 10.sp,
+        fontFamily = FontFamily.Monospace,
+        modifier = Modifier.testTag("pro_meta"),
+    )
+}
+
+@Composable
+private fun ExpandCardButton(
+    card: HistoryCard,
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    fillHeight: Boolean = false,
+) {
+    val palette = LocalCalculerPalette.current
+    Box(
+        modifier = Modifier
+            .padding(start = 8.dp)
+            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.heightIn(min = 32.dp))
+            .widthIn(min = 32.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable { viewModel.expand(card) }
+            .testTag("expand_card"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_expand),
+            contentDescription = state.strings.expandBtn,
+            tint = palette.accent,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun HistoryInputCode(
+    input: String,
+    strings: local.paricalc.i18n.UiStrings,
+    previewLines: Int?,
+    onOpen: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    showActions: Boolean = false,
+    onCopy: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+) {
+    val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
+    val lines = input.lines()
+    val truncated = previewLines != null && lines.size > previewLines
+    val visible = if (truncated) lines.take(previewLines!!).joinToString("\n") else input
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.bg, RoundedCornerShape(10.dp))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            visible,
+            color = tokens.codeText,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 12.sp,
+            softWrap = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier),
+        )
+        if (truncated) {
+            Text(
+                strings.moreLinesHint.format(lines.size),
+                color = palette.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .clickable { onOpen?.invoke() }
+                    .testTag("card_input_more"),
+            )
+        }
+        if (showActions) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onCopy != null) {
+                    CalculerOutlinedButton(strings.copyInputBtn, "zoom_copy_input", compact = true, onClick = onCopy)
+                }
+                if (onEdit != null) {
+                    CalculerTonalButton(strings.editInputBtn, "zoom_edit_input", compact = true, onClick = onEdit)
+                }
+            }
         }
     }
 }
@@ -643,27 +788,69 @@ private fun MatrixBracket(left: Boolean, color: androidx.compose.ui.graphics.Col
 }
 
 @Composable
-private fun InputBar(state: SessionUiState, viewModel: SessionViewModel) {
+private fun InputBar(
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    keyboardExpanded: Boolean,
+    onToggleKeyboard: () -> Unit,
+    onInputFocused: () -> Unit,
+) {
     val palette = LocalCalculerPalette.current
     val tokens = LocalCalculerTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.elevated)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("input_bar"),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${state.nextRef} =", color = palette.textTertiary, fontFamily = tokens.inputFont, fontSize = 12.sp)
-            Spacer(Modifier.width(8.dp))
-            CalculatorInputField(
-                value = state.input,
-                onValueChange = viewModel::onInputValueChange,
-                textStyle = TextStyle(color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold),
-                cursorBrush = SolidColor(if (state.helpOpen) androidx.compose.ui.graphics.Color.Transparent else palette.accent),
-                allowSystemIme = state.alphaKeyboard && !state.helpOpen,
-                modifier = Modifier.weight(1f),
-                onEvaluate = { if (!state.running) viewModel.evaluate() },
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                "${state.nextRef} =",
+                color = palette.textTertiary,
+                fontFamily = tokens.inputFont,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp),
             )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (!keyboardExpanded) {
+                            Modifier.clickable(onClick = onInputFocused)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                CalculatorInputField(
+                    value = state.input,
+                    onValueChange = viewModel::onInputValueChange,
+                    textStyle = TextStyle(color = tokens.inputColor, fontFamily = tokens.inputFont, fontSize = tokens.inputSize, fontWeight = FontWeight.SemiBold),
+                    cursorBrush = SolidColor(if (state.helpOpen) androidx.compose.ui.graphics.Color.Transparent else palette.accent),
+                    allowSystemIme = state.alphaKeyboard && !state.helpOpen && keyboardExpanded,
+                    modifier = Modifier.fillMaxWidth(),
+                    onEvaluate = { if (!state.running) viewModel.evaluate() },
+                    onFocused = onInputFocused,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClick = onToggleKeyboard)
+                    .testTag("keyboard_toggle"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(if (keyboardExpanded) R.drawable.ic_keyboard_hide else R.drawable.ic_keyboard),
+                    contentDescription = if (keyboardExpanded) state.strings.keyboardMinimizeCd else state.strings.keyboardRestoreCd,
+                    tint = palette.accent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
         state.parameterHint?.takeUnless { state.helpOpen }?.let { hint ->
             ParameterHintBar(hint)
@@ -741,6 +928,8 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
     var plotScale by remember(card.id) { mutableFloatStateOf(1f) }
     var plotOffset by remember(card.id) { mutableStateOf(Offset.Zero) }
     var viewport by remember(card.id) { mutableStateOf(Size.Zero) }
+    var plotCodeOpen by remember(card.id) { mutableStateOf(false) }
+    val showPlotCodeBar = plotSvg != null && card.prefersStackedInputHeader()
     fun applyPlotTransform(scale: Float, offset: Offset) {
         plotScale = scale.coerceIn(0.5f, 8f)
         val (x, y) = PlotTransform.clampOffset(offset.x, offset.y, plotScale, viewport.width, viewport.height)
@@ -836,24 +1025,40 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                 .testTag("zoom_overlay"),
         ) {
             if (plotSvg != null) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .clipToBounds()
-                        .onSizeChanged { size ->
-                            viewport = Size(size.width.toFloat(), size.height.toFloat())
-                            applyPlotTransform(plotScale, plotOffset)
-                        }
-                        .testTag("plot_zoom_area"),
-                ) {
-                    InteractivePlotCanvas(
-                        svg = plotSvg,
-                        scale = plotScale,
-                        offset = plotOffset,
-                        onTransform = { zoom, pan ->
-                            applyPlotTransform(plotScale * zoom, plotOffset + pan)
-                        },
-                    )
+                Column(Modifier.fillMaxSize()) {
+                    if (showPlotCodeBar) {
+                        PlotCodeBar(
+                            card = card,
+                            state = state,
+                            expanded = plotCodeOpen,
+                            onToggle = { plotCodeOpen = !plotCodeOpen },
+                            onCopy = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("input", card.input))
+                            },
+                            onEdit = { viewModel.loadHistoryInput(card) },
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clipToBounds()
+                            .onSizeChanged { size ->
+                                viewport = Size(size.width.toFloat(), size.height.toFloat())
+                                applyPlotTransform(plotScale, plotOffset)
+                            }
+                            .testTag("plot_zoom_area"),
+                    ) {
+                        InteractivePlotCanvas(
+                            svg = plotSvg,
+                            scale = plotScale,
+                            offset = plotOffset,
+                            onTransform = { zoom, pan ->
+                                applyPlotTransform(plotScale * zoom, plotOffset + pan)
+                            },
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -862,6 +1067,27 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                 ) {
+                    Text(
+                        state.strings.zoomInputLabel,
+                        color = palette.textTertiary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                    HistoryInputCode(
+                        input = card.input,
+                        strings = state.strings,
+                        previewLines = null,
+                        onOpen = null,
+                        modifier = Modifier.fillMaxWidth().testTag("zoom_input"),
+                        showActions = true,
+                        onCopy = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("input", card.input))
+                        },
+                        onEdit = { viewModel.loadHistoryInput(card) },
+                    )
+                    Spacer(Modifier.height(14.dp))
                     val grid = card.result.matrixGrid()
                     val formulaTex = card.result.formulaTex()
                     val showLatex = card.result.ok && !formulaTex.isNullOrBlank() && !card.result.hasPlot()
@@ -884,6 +1110,60 @@ private fun ZoomOverlay(card: HistoryCard, state: SessionUiState, viewModel: Ses
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlotCodeBar(
+    card: HistoryCard,
+    state: SessionUiState,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onCopy: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val palette = LocalCalculerPalette.current
+    val lineCount = card.inputLineCount()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("plot_code_toggle"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                state.strings.plotCodeLines.format(lineCount) + if (expanded) " ▴" else " ▾",
+                color = palette.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (expanded) {
+            HistoryInputCode(
+                input = card.input,
+                strings = state.strings,
+                previewLines = null,
+                onOpen = null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 160.dp)
+                    .verticalScroll(rememberScrollState())
+                    .testTag("plot_code_block"),
+                showActions = true,
+                onCopy = onCopy,
+                onEdit = onEdit,
+            )
         }
     }
 }
@@ -1258,6 +1538,19 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
         Text(title, color = palette.accent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         content()
     }
+}
+
+private fun collapseKeyboard(
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    view: android.view.View,
+    keyboardController: androidx.compose.ui.platform.SoftwareKeyboardController?,
+) {
+    if (state.alphaKeyboard) {
+        viewModel.exitAlphaKeyboard()
+    }
+    hideSystemIme(view, keyboardController)
+    viewModel.setKeyboardCollapsed(true)
 }
 
 private fun hasPhysicalAlphabeticKeyboard(): Boolean {

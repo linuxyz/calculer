@@ -1,5 +1,11 @@
 # Changes
 
+## Main UI: multi-line cards, whole-card viewer, Basic keypad, keyboard minimize
+
+- Fresh launch opens the `Basic` keypad tab. Multi-line or long `%n` cards keep a compact `%n` / metadata / expand row, then show the script in a full-width horizontally scrollable code block capped at five lines, with a tap-to-expand hint when more lines remain.
+- The fullscreen viewer shows the complete input above the result for non-plot cards, with Copy input and Edit input actions. Copy still copies the PARI/GP result, and Insert ref `%n` is unchanged. Multi-line plot cards keep the interactive plot dominant and add a collapsible `Code (N lines)` bar under the title.
+- The input bar grows to about five lines and then scrolls internally. A 40 dp keyboard button on the input bar hides or restores the keypad in portrait and landscape, sharing `keyboardCollapsed` with the landscape floating panel. Portrait collapse hides the category tabs and math keypad so the history tape can use the extra height.
+
 ## 0.2.0
 
 - Settings keeps compact two-option controls, switches, and the language menu on the same row as their labels. Appearance, precision, and max stack use a full-width segmented row under the label, with compact System / Light / Dark appearance names, so option text stays fully visible in English, 简体中文, and Français on a phone-width screen.
