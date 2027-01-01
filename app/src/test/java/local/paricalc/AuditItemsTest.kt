@@ -55,7 +55,6 @@ class AuditItemsTest {
 
     @Test
     fun expandKeepsSelectedPlotIndexForMultiPlotCards() {
-        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
         val card = HistoryCard(
             id = 7,
             input = "ploth(x=-3,3,sin(x)); ploth(x=-3,3,cos(x))",
@@ -67,6 +66,11 @@ class AuditItemsTest {
                 error = null,
                 plotSvgs = listOf("<svg id='a'></svg>", "<svg id='b'></svg>"),
             ),
+        )
+        val viewModel = SessionViewModel(
+            FakePariSession(),
+            ioDispatcher = dispatcher,
+            restoredHistory = listOf(card),
         )
         viewModel.expand(card, plotIndex = 1)
         assertEquals(7L, viewModel.state.value.expandedId)
@@ -113,7 +117,11 @@ class AuditItemsTest {
         assertEquals(original.result.typeTag(), decoded.result.typeTag())
         assertEquals(original.result.elapsedMs, decoded.result.elapsedMs, 0.0)
         assertEquals(original.result.ok, decoded.result.ok)
-        assertTrue(decoded.fromRestoredSession)
+        assertFalse(decoded.fromRestoredSession)
+        val restored = HistoryJson.decode(
+            HistoryJson.encode(listOf(original.copy(fromRestoredSession = true))),
+        ).single()
+        assertTrue(restored.fromRestoredSession)
 
         val file = File.createTempFile("session-history", ".json")
         file.deleteOnExit()
