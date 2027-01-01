@@ -57,6 +57,7 @@ class ComposeUiInstrumentedTest {
 
     @Test
     fun portraitUiEvaluatesHighlightsZoomHelpAndSettings() {
+        resetSessionHistory()
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").assertIsDisplayed()
@@ -160,6 +161,7 @@ class ComposeUiInstrumentedTest {
 
     @Test
     fun failedEvaluationKeepsInputAndNextHistoryPrompt() {
+        resetSessionHistory()
         selectBasicKeypad()
         composeRule.onNodeWithTag("next_ref").assertIsDisplayed().assertTextEquals("%1 =")
         composeRule.onNodeWithTag("gp_input").performTextReplacement("1/0")
@@ -183,6 +185,7 @@ class ComposeUiInstrumentedTest {
 
     @Test
     fun historyCardMenuDeletesCardAndKeepsPariIndex() {
+        resetSessionHistory()
         selectBasicKeypad()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
         composeRule.onNodeWithTag("key_k44").performClick()
@@ -221,6 +224,7 @@ class ComposeUiInstrumentedTest {
 
     @Test
     fun historyCardMenuCanEditAndClearHistory() {
+        resetSessionHistory()
         selectBasicKeypad()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("2 + 2")
         composeRule.onNodeWithTag("key_k44").performClick()
@@ -345,5 +349,20 @@ class ComposeUiInstrumentedTest {
             composeRule.onAllNodesWithTag("key_k32").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("key_k32").assertIsDisplayed()
+    }
+
+    private fun resetSessionHistory() {
+        composeRule.onNodeWithTag("next_ref").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_button").performClick()
+        composeRule.onNodeWithTag("settings_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("reset_button").performScrollTo().performClick()
+        Espresso.pressBack()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithTag("next_ref").assertTextEquals("%1 =")
+                composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isEmpty()
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithTag("next_ref").assertTextEquals("%1 =")
     }
 }
