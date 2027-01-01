@@ -34,7 +34,7 @@ Calculer is a high-end GP calculator: exact arithmetic, `%n` history cards, 2D m
 - Settings can switch keypad labels between math symbols and GP function names; keys still insert PARI/GP syntax
 - When the cursor is inside a function call, a single-line parameter hint highlights the active argument; the input bar stays empty otherwise
 - Gboard-style long-press bubbles: hold, slide, release; edge-clamped; function keys show signature, help, and `?` example jump
-- Landscape layout: scrollable display and input bar stay clear of a draggable, dockable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The input-bar keyboard button and the floating panel Collapse chip share the same collapsed state. The header bar is draggable without a grip icon, and a single Dock toggle shows the opposite side
+- Landscape layout: scrollable display and input bar stay clear of a draggable, semi-transparent floating keyboard that collapses to a pill and auto-hides for a hardware keyboard. The input-bar keyboard button hides or restores the floating panel. A compact top drag handle repositions the keyboard, and the five key rows size themselves to the available landscape height so every row stays visible and tappable
 - `.gp` Document Manager: full-width phone editor with New / Open (system file browser) / Save / Save As / Examples, monospace editor with line numbers, Run in Session, and Insert into Input
 - Contextual `? <fn>` action when the cursor is on a known PARI function
 - Offline `?` help includes signatures and descriptions from the bundled PARI/GP manual and runnable examples. Submit `?function` in the calculator or search by function name in Help

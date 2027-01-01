@@ -203,12 +203,13 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("key_k44").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
         assertFixedCategoryTabs("land_tab_")
-        composeRule.onNodeWithTag("dock_toggle").assertIsDisplayed()
-        composeRule.onNodeWithTag("keyboard_collapse").assertIsDisplayed()
         composeRule.onNodeWithTag("keyboard_toggle").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithTag("dock_toggle").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("keyboard_collapse").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("dock_left").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("dock_right").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("════").fetchSemanticsNodes().isEmpty())
+        assertLandscapeKeysUncrushed()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "04_landscape_floating_keyboard.png")
         composeRule.onNodeWithTag("land_tab_plot").assertIsDisplayed().performClick()
@@ -235,6 +236,18 @@ class EmulatorScreenshotTest {
         assertTrue("Dragging keeps the entire handle visible", movedHandle.height >= initialHandle.height - 1f)
         assertTrue("The handle moved", movedHandle.center != initialHandle.center)
         captureEmulatorScreenshot(composeRule, "04b_landscape_keyboard_at_edge.png")
+        composeRule.onNodeWithTag("keyboard_toggle").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("floating_keyboard").assertDoesNotExist()
+        composeRule.onNodeWithTag("keyboard_toggle").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("floating_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_drag_handle").assertIsDisplayed()
+        assertLandscapeKeysUncrushed()
 
         composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -416,6 +429,33 @@ class EmulatorScreenshotTest {
 
     private fun catalogFooterBounds(): List<Rect> = listOf("key_k40", "key_catalog", "key_k44").map { tag ->
         composeRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+    }
+
+    private fun assertLandscapeKeysUncrushed() {
+        val density = composeRule.activity.resources.displayMetrics.density
+        val keyboardBounds = composeRule.onNodeWithTag("floating_keyboard").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInWindow
+        val minKeyHeight = 24f * density
+        listOf("key_k00", "key_k11", "key_k21", "key_k31", "key_k41").forEach { tag ->
+            val bounds = composeRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            assertTrue(
+                "$tag must keep a tappable height: ${bounds.height} px < $minKeyHeight px",
+                bounds.height + 0.5f >= minKeyHeight,
+            )
+            assertTrue(
+                "$tag must stay fully inside the floating keyboard: $bounds vs $keyboardBounds",
+                bounds.top + 0.5f >= keyboardBounds.top &&
+                    bounds.bottom <= keyboardBounds.bottom + 0.5f &&
+                    bounds.left + 0.5f >= keyboardBounds.left &&
+                    bounds.right <= keyboardBounds.right + 0.5f,
+            )
+        }
+        val rowHeights = listOf("key_k00", "key_k11", "key_k21", "key_k31", "key_k41").map { tag ->
+            composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow.height
+        }
+        val shortest = rowHeights.minOrNull() ?: 0f
+        val tallest = rowHeights.maxOrNull() ?: 0f
+        assertTrue("Landscape key rows must stay evenly sized: $rowHeights", tallest - shortest <= 2f * density)
     }
 
     private fun assertFixedCategoryTabs(tagPrefix: String): List<Rect> {

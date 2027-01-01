@@ -4,12 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +17,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,9 +28,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import local.paricalc.ui.CompactKeypadCategoryBarHeight
 import local.paricalc.ui.hideSystemIme
 import local.paricalc.ui.KeypadCategoryBar
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -46,6 +44,31 @@ import local.paricalc.ui.keyboard.MathKeyboard
 import local.paricalc.ui.theme.LocalCalculerPalette
 import local.paricalc.ui.theme.LocalCalculerTheme
 import kotlin.math.roundToInt
+
+internal val LandscapeDragHandleHeight = 16.dp
+internal val LandscapeKeyboardChromeHeight = LandscapeDragHandleHeight + CompactKeypadCategoryBarHeight
+internal val LandscapeKeyboardVerticalGaps = 28.dp
+internal val LandscapeMinKeyHeight = 28.dp
+internal val LandscapeMaxKeyHeight = 44.dp
+
+internal data class LandscapeKeyboardMetrics(
+    val keyHeight: Dp,
+    val pagerHeight: Dp,
+)
+
+internal fun landscapeKeyboardMetrics(maxHeight: Dp): LandscapeKeyboardMetrics {
+    val budget = (maxHeight - LandscapeKeyboardChromeHeight).coerceAtLeast(0.dp)
+    val rawKeyHeight = ((budget - LandscapeKeyboardVerticalGaps) / 5f)
+        .coerceIn(LandscapeMinKeyHeight, LandscapeMaxKeyHeight)
+    val desiredPagerHeight = rawKeyHeight * 5 + LandscapeKeyboardVerticalGaps
+    val pagerHeight = desiredPagerHeight.coerceAtMost(budget)
+    val keyHeight = if (pagerHeight + 0.01.dp < desiredPagerHeight) {
+        ((pagerHeight - LandscapeKeyboardVerticalGaps) / 5f).coerceAtLeast(0.dp)
+    } else {
+        rawKeyHeight
+    }
+    return LandscapeKeyboardMetrics(keyHeight = keyHeight, pagerHeight = pagerHeight)
+}
 
 @Composable
 fun FloatingKeyboardPanel(
@@ -66,13 +89,14 @@ fun FloatingKeyboardPanel(
     val view = LocalView.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val dragBy by rememberUpdatedState(onDrag)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val keyHeight = when {
-            maxHeight >= 360.dp -> 44.dp
-            maxHeight >= 320.dp -> 42.dp
-            else -> 40.dp
+    val dragModifier = Modifier.pointerInput(Unit) {
+        detectDragGestures { change, drag ->
+            change.consume()
+            dragBy(drag.x, drag.y)
         }
-        val pagerHeight = keyHeight * 5 + 28.dp
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val metrics = landscapeKeyboardMetrics(maxHeight)
         Column(
         modifier = Modifier
             .absoluteOffset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
@@ -83,43 +107,40 @@ fun FloatingKeyboardPanel(
             .border(1.dp, palette.borderStrong, RoundedCornerShape(16.dp))
             .testTag("floating_keyboard"),
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(palette.elevated.copy(alpha = (opacity + 0.04f).coerceAtMost(1f)), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .pointerInput(Unit) {
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        dragBy(drag.x, drag.y)
-                    }
-                }
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .height(LandscapeDragHandleHeight)
+                .background(
+                    palette.elevated.copy(alpha = (opacity + 0.04f).coerceAtMost(1f)),
+                    RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                )
+                .then(dragModifier)
                 .testTag("keyboard_drag_handle"),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.Center,
         ) {
-            Spacer(Modifier.weight(1f))
-            MiniChip(
-                text = if (state.keyboardDockRight) strings.dockLeft else strings.dockRight,
-                tag = "dock_toggle",
-            ) {
-                viewModel.setKeyboardDockRight(!state.keyboardDockRight)
-            }
-            MiniChip(strings.collapseKeyboard, "keyboard_collapse") { viewModel.setKeyboardCollapsed(true) }
+            Box(
+                modifier = Modifier
+                    .width(32.dp)
+                    .height(4.dp)
+                    .background(palette.borderStrong.copy(alpha = 0.72f), RoundedCornerShape(2.dp)),
+            )
         }
-        KeypadCategoryBar(tabs, strings, state.keypadTab, compact = true) { tab ->
-            if (state.alphaKeyboard) {
-                viewModel.exitAlphaKeyboard()
-                hideSystemIme(view, keyboardController)
+        Box(Modifier.fillMaxWidth().then(dragModifier)) {
+            KeypadCategoryBar(tabs, strings, state.keypadTab, compact = true) { tab ->
+                if (state.alphaKeyboard) {
+                    viewModel.exitAlphaKeyboard()
+                    hideSystemIme(view, keyboardController)
+                }
+                viewModel.setKeypadTab(tab)
             }
-            viewModel.setKeypadTab(tab)
         }
         if (!state.alphaKeyboard) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(pagerHeight),
+                    .height(metrics.pagerHeight),
                 verticalAlignment = Alignment.Top,
             ) {
                 MathKeyboard(
@@ -132,7 +153,7 @@ fun FloatingKeyboardPanel(
                     haptic = state.settings.haptic,
                     onInsert = viewModel::insertToken,
                     onOpenHelp = viewModel::openHelp,
-                    keyHeight = keyHeight,
+                    keyHeight = metrics.keyHeight,
                     compact = true,
                     labelMode = state.settings.keypadLabels,
                 )
@@ -163,22 +184,4 @@ fun KeyboardTogglePill(label: String, onClick: () -> Unit, alignEnd: Boolean) {
                 .testTag("keyboard_toggle_pill"),
         )
     }
-}
-
-@Composable
-private fun MiniChip(text: String, tag: String, onClick: () -> Unit) {
-    val palette = LocalCalculerPalette.current
-    Text(
-        text = text,
-        color = palette.textSecondary,
-        style = LocalTextStyle.current.copy(fontSize = 12.sp),
-        maxLines = 1,
-        modifier = Modifier
-            .background(palette.surface, RoundedCornerShape(8.dp))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .testTag(tag),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    )
 }

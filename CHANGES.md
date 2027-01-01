@@ -1,5 +1,10 @@
 # Changes
 
+## Landscape floating keyboard height
+
+- The landscape floating keyboard uses a compact drag handle instead of Dock / Collapse chips. Hide and restore stay on the input-bar keyboard button.
+- Key rows size themselves from the available landscape height so all five rows remain evenly sized, fully visible, and tappable on a short phone screen. Compact keys tighten corner hints and label spacing when a row is shorter than 36 dp.
+
 ## Main UI: multi-line cards, whole-card viewer, Basic keypad, keyboard minimize
 
 - Fresh launch opens the `Basic` keypad tab. Multi-line or long `%n` cards keep a compact `%n` / metadata / expand row, then show the script in a full-width horizontally scrollable code block capped at five lines, with a tap-to-expand hint when more lines remain.
