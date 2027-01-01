@@ -208,6 +208,51 @@ class PariViewModelTest {
     }
 
     @Test
+    fun freshSessionDefaultsToBasicKeypad() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        assertEquals(KeypadTab.BASIC, viewModel.state.value.keypadTab)
+        assertFalse(viewModel.state.value.keyboardCollapsed)
+    }
+
+    @Test
+    fun collapsingKeyboardClearsAbcMode() {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        viewModel.insertToken("__ABC__")
+        assertTrue(viewModel.state.value.alphaKeyboard)
+        viewModel.setKeyboardCollapsed(true)
+        assertTrue(viewModel.state.value.keyboardCollapsed)
+        assertFalse(viewModel.state.value.alphaKeyboard)
+        viewModel.setKeyboardCollapsed(false)
+        assertFalse(viewModel.state.value.keyboardCollapsed)
+        assertTrue(viewModel.state.value.keyboardForcedVisible)
+    }
+
+    @Test
+    fun loadHistoryInputRestoresScriptAndClosesViewer() = runTest(dispatcher) {
+        val viewModel = SessionViewModel(FakePariSession(), ioDispatcher = dispatcher)
+        val script = "a = 2;\nb = 3;\na + b"
+        viewModel.evaluate(script)
+        advanceUntilIdle()
+        val card = viewModel.state.value.history.single()
+        viewModel.expand(card)
+        viewModel.loadHistoryInput(card)
+        assertEquals(script, viewModel.state.value.input.text)
+        assertEquals(null, viewModel.state.value.expandedId)
+        assertFalse(viewModel.state.value.keyboardCollapsed)
+    }
+
+    @Test
+    fun stackedHeaderForMultilineAndLongInput() {
+        val shortCard = HistoryCard(1, "2 + 2", EvalResult(true, false, 1, "4", null, pretty = "4", raw = "4"))
+        val longCard = HistoryCard(2, "factor(2^64 + 1) + eulerphi(97) + nextprime(100)", EvalResult(true, false, 2, "1", null))
+        val multiCard = HistoryCard(3, "a = 1;\nb = 2;\na + b", EvalResult(true, false, 3, "3", null))
+        assertFalse(shortCard.prefersStackedInputHeader())
+        assertTrue(longCard.prefersStackedInputHeader())
+        assertTrue(multiCard.prefersStackedInputHeader())
+        assertEquals(3, multiCard.inputLineCount())
+    }
+
+    @Test
     fun settingsPersistKeypadLabelsAndUserMode() {
         val store = InMemorySettingsStore()
         val viewModel = SessionViewModel(FakePariSession(), settingsStore = store, ioDispatcher = dispatcher)

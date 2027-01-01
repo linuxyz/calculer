@@ -153,6 +153,13 @@ data class UiStrings(
     val licensesTitle: String,
     val licensesOpen: String,
     val secLicenses: String,
+    val moreLinesHint: String,
+    val copyInputBtn: String,
+    val editInputBtn: String,
+    val plotCodeLines: String,
+    val keyboardMinimizeCd: String,
+    val keyboardRestoreCd: String,
+    val zoomInputLabel: String,
 )
 
 object Strings {
@@ -315,6 +322,13 @@ object Strings {
         licensesTitle = "开源许可",
         licensesOpen = "查看开源许可",
         secLicenses = "开源许可",
+        moreLinesHint = "… %d 行",
+        copyInputBtn = "复制输入",
+        editInputBtn = "填入输入栏",
+        plotCodeLines = "代码（%d 行）",
+        keyboardMinimizeCd = "收起键盘",
+        keyboardRestoreCd = "展开键盘",
+        zoomInputLabel = "输入",
     )
 
     private val EN = UiStrings(
@@ -470,6 +484,13 @@ object Strings {
         licensesTitle = "Open Source Licenses",
         licensesOpen = "View open source licenses",
         secLicenses = "Open Source Licenses",
+        moreLinesHint = "… %d lines",
+        copyInputBtn = "Copy input",
+        editInputBtn = "Edit input",
+        plotCodeLines = "Code (%d lines)",
+        keyboardMinimizeCd = "Hide keyboard",
+        keyboardRestoreCd = "Show keyboard",
+        zoomInputLabel = "Input",
     )
 
     private val FR = UiStrings(
@@ -625,5 +646,12 @@ object Strings {
         licensesTitle = "Licences open source",
         licensesOpen = "Voir les licences open source",
         secLicenses = "Licences open source",
+        moreLinesHint = "… %d lignes",
+        copyInputBtn = "Copier l'entrée",
+        editInputBtn = "Modifier",
+        plotCodeLines = "Code (%d lignes)",
+        keyboardMinimizeCd = "Masquer le clavier",
+        keyboardRestoreCd = "Afficher le clavier",
+        zoomInputLabel = "Entrée",
     )
 }

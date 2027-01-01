@@ -3,6 +3,7 @@ package local.paricalc
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -28,6 +29,7 @@ class UiInteractionScreenshotTest {
     fun keypadTabsPlotZoomSettingsHelpAndDocs() {
         composeRule.onNodeWithTag("calculer_root").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithTag("gp_input").performClick()
         assertImeHidden()
 
@@ -117,6 +119,52 @@ class UiInteractionScreenshotTest {
         composeRule.onNodeWithTag("docs_overlay").assertDoesNotExist()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun multilineCardsAndPortraitKeyboardCollapse() {
+        composeRule.onNodeWithTag("tab_basic").assertIsSelected()
+        val script = listOf(
+            "\\\\ multiline demo",
+            "a = 2;",
+            "b = 3;",
+            "c = a + b;",
+            "d = c * 2;",
+            "e = d + 1;",
+            "e",
+        ).joinToString("\n")
+        composeRule.onNodeWithTag("gp_input").performTextReplacement(script)
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("card_input_code", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("card_input_code", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("card_input_more", useUnmergedTree = true).assertIsDisplayed()
+        captureEmulatorScreenshot(composeRule, "27_multiline_card.png")
+
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_input", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.waitForIdle()
+        captureEmulatorScreenshot(composeRule, "28_multiline_zoom.png")
+        composeRule.onNodeWithTag("zoom_close").performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("keyboard_toggle").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("math_keyboard").assertDoesNotExist()
+        composeRule.onNodeWithTag("keypad_tabs").assertDoesNotExist()
+        composeRule.onNodeWithTag("history_list").assertIsDisplayed()
+        composeRule.waitForIdle()
+        captureEmulatorScreenshot(composeRule, "29_portrait_keyboard_collapsed.png")
+        composeRule.onNodeWithTag("keyboard_toggle").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").assertIsSelected()
     }
 
     private fun selectTab(tabTag: String, readyKey: String) {

@@ -6,9 +6,11 @@ import android.content.ContextWrapper
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ fun CalculatorInputField(
     allowSystemIme: Boolean,
     modifier: Modifier = Modifier,
     onEvaluate: () -> Unit = {},
+    onFocused: () -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -66,11 +69,15 @@ fun CalculatorInputField(
             ),
             keyboardActions = KeyboardActions(onDone = { onEvaluate() }, onGo = { onEvaluate() }),
             modifier = modifier
-                .heightIn(min = 28.dp, max = 88.dp)
+                .heightIn(min = 28.dp, max = 128.dp)
+                .verticalScroll(rememberScrollState())
                 .focusRequester(focusRequester)
                 .onFocusChanged { focus ->
-                    if (focus.isFocused && !allowSystemIme) {
-                        hideIme()
+                    if (focus.isFocused) {
+                        onFocused()
+                        if (!allowSystemIme) {
+                            hideIme()
+                        }
                     }
                 }
                 .onPreviewKeyEvent { event ->

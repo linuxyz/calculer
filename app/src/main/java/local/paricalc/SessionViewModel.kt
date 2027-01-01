@@ -53,6 +53,18 @@ data class HistoryCard(
     val result: EvalResult,
 ) {
     val ref: String? get() = result.historyIndex.takeIf { result.ok && it > 0 }?.let { "%$it" }
+
+    fun prefersStackedInputHeader(): Boolean {
+        if (input.contains('\n')) return true
+        return input.length > COMPACT_INPUT_CHARS
+    }
+
+    fun inputLineCount(): Int = input.lineSequence().count().coerceAtLeast(1)
+
+    companion object {
+        const val COMPACT_INPUT_CHARS = 36
+        const val CARD_INPUT_PREVIEW_LINES = 5
+    }
 }
 
 enum class UserMode { BASIC, PRO }
@@ -69,7 +81,7 @@ data class SessionUiState(
     val status: String = "",
     val userMode: UserMode = UserMode.BASIC,
     val exactMode: Boolean = true,
-    val keypadTab: KeypadTab = KeypadTab.NT,
+    val keypadTab: KeypadTab = KeypadTab.BASIC,
     val alphaKeyboard: Boolean = false,
     val settingsOpen: Boolean = false,
     val helpOpen: Boolean = false,
@@ -601,6 +613,17 @@ class SessionViewModel(
         insertAtCursor(value)
     }
 
+    fun loadHistoryInput(card: HistoryCard) {
+        onInputChange(card.input)
+        _state.update {
+            it.copy(
+                expandedId = null,
+                keyboardCollapsed = false,
+                keyboardForcedVisible = true,
+            )
+        }
+    }
+
     fun setSystemLocale(tag: String) {
         val next = tag.ifBlank { AppLocale.EN }
         if (_state.value.systemLocaleTag == next) return
@@ -832,7 +855,13 @@ class SessionViewModel(
     }
 
     fun setKeyboardCollapsed(collapsed: Boolean) {
-        _state.update { it.copy(keyboardCollapsed = collapsed) }
+        _state.update {
+            it.copy(
+                keyboardCollapsed = collapsed,
+                alphaKeyboard = if (collapsed) false else it.alphaKeyboard,
+                keyboardForcedVisible = if (collapsed) it.keyboardForcedVisible else true,
+            )
+        }
     }
 
     fun setKeyboardDockRight(right: Boolean) {

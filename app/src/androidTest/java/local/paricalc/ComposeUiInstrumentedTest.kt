@@ -6,6 +6,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -59,6 +60,8 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("app_brand").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").assertIsDisplayed()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().assertIsSelected()
+        composeRule.onNodeWithTag("key_k32").assertIsDisplayed()
         composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
@@ -180,16 +183,77 @@ class ComposeUiInstrumentedTest {
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithTag("plot_inline", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("card_input_code", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performScrollTo().performClick()
         composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("plot_code_toggle").assertIsDisplayed()
         val density = composeRule.activity.resources.displayMetrics.density
         val scrimBounds = composeRule.onNodeWithTag("zoom_scrim").fetchSemanticsNode().boundsInWindow
         val titleBounds = composeRule.onNodeWithTag("zoom_title", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val plotBounds = composeRule.onNodeWithTag("plot_zoom_area").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         assertTrue("Fullscreen title must stay single-line: ${titleBounds.height} px", titleBounds.height <= 32f * density + 1f)
         assertTrue("Fullscreen plot must occupy the main viewport: plot=${plotBounds.height} scrim=${scrimBounds.height}", plotBounds.height >= scrimBounds.height * 0.4f)
+        composeRule.onNodeWithTag("plot_code_toggle").performClick()
+        composeRule.onNodeWithTag("plot_code_block", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("zoom_in").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
+    @Test
+    fun multilineCardShowsFullWidthCodeAndWholeCardViewer() {
+        val script = listOf(
+            "\\\\ multiline demo",
+            "a = 2;",
+            "b = 3;",
+            "c = a + b;",
+            "d = c * 2;",
+            "e = d + 1;",
+            "e",
+        ).joinToString("\n")
+        composeRule.onNodeWithTag("tab_basic").assertIsSelected()
+        composeRule.onNodeWithTag("gp_input").performTextReplacement(script)
+        composeRule.onNodeWithTag("key_k44").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithTag("history_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("card_input_code", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        val cardBounds = composeRule.onNodeWithTag("history_card").fetchSemanticsNode().boundsInWindow
+        val codeBounds = composeRule.onNodeWithTag("card_input_code", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val density = composeRule.activity.resources.displayMetrics.density
+        assertTrue(
+            "Multi-line code must span the card instead of sitting between %n and expand: code=${codeBounds.width} card=${cardBounds.width}",
+            codeBounds.width >= cardBounds.width - 28f * density,
+        )
+        composeRule.onNodeWithTag("card_input_more", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("expand_card", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("zoom_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_input", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_copy_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_edit_input").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithTag("result_text", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        composeRule.onNodeWithTag("zoom_copy").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_close").performClick()
+    }
+
+    @Test
+    fun portraitKeyboardToggleCollapsesAndRestoresPad() {
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("keypad_tabs").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_toggle").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("math_keyboard").assertDoesNotExist()
+        composeRule.onNodeWithTag("keypad_tabs").assertDoesNotExist()
+        composeRule.onNodeWithTag("history_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("gp_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("keyboard_toggle").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("math_keyboard").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
+        composeRule.onNodeWithTag("keypad_tabs").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab_basic").assertIsSelected()
     }
 
     private fun selectBasicKeypad() {
