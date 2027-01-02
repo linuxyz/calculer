@@ -293,6 +293,14 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("help_cat_all").assertDoesNotExist()
         val clearSearch = composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true)
         clearSearch.assertDoesNotExist()
+        composeRule.onNode(
+            hasText("x + y") and hasAnyAncestor(hasTestTag("help_example_basic-fraction")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNode(
+            hasText("sum of x and y.") and hasAnyAncestor(hasTestTag("help_example_basic-fraction")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "06_help_examples.png")
 
@@ -358,13 +366,25 @@ class EmulatorScreenshotTest {
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "13_pari_reference.png")
         plothReference.assertIsDisplayed()
+        composeRule.onNodeWithTag("help_prototype_ploth", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertTextEquals("ploth(X=a,b,expr,{flag=0},{n=0})")
         composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true).assertIsDisplayed().performClick()
         assertTrue(
             composeRule.onNodeWithTag("help_search").fetchSemanticsNode()
                 .config[SemanticsProperties.EditableText].text.isEmpty(),
         )
         composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true).assertDoesNotExist()
-        composeRule.onNodeWithTag("help_close").performClick()
+        composeRule.onNodeWithTag("help_search").performTextReplacement("ploth")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("help_prototype_ploth", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("help_prototype_ploth", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
+        val afterLookup = composeRule.onNodeWithTag("gp_input").fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText].text
+        assertTrue(afterLookup == "ploth(" || afterLookup == "ploth()")
         composeRule.onNodeWithTag("gp_input").performTextReplacement("")
 
         composeRule.onNodeWithTag("settings_button").performClick()
@@ -451,6 +471,43 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "09_dark_theme_applied.png")
+
+        composeRule.onNodeWithTag("help_button").performClick()
+        composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_search").performTextReplacement("ploth")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("help_reference_ploth", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        val darkReference = composeRule.onNodeWithTag("help_reference_ploth", useUnmergedTree = true)
+        darkReference.performScrollTo()
+        composeRule.waitForIdle()
+        darkReference.assertIsDisplayed()
+        val darkHeader = composeRule.onNode(
+            hasText("ploth(X=a,b,expr,{flag=0},{n=0})") and hasAnyAncestor(hasTestTag("help_reference_ploth")),
+            useUnmergedTree = true,
+        )
+        darkHeader.assertIsDisplayed()
+        captureEmulatorScreenshot(composeRule, "29_dark_help_reference.png")
+
+        darkHeader.performClick()
+        composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
+        val inserted = composeRule.onNodeWithTag("gp_input").fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText].text
+        assertTrue("Tapping a function prototype inserts that function", inserted == "ploth(" || inserted == "ploth()")
+
+        composeRule.onNodeWithTag("help_button").performClick()
+        composeRule.onNodeWithTag("help_search").performTextReplacement("Pi")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("help_prototype_Pi", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("help_prototype_Pi", useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
+        val constantInput = composeRule.onNodeWithTag("gp_input").fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText].text
+        assertTrue("Tapping a constant inserts the constant", constantInput.contains("Pi"))
+        composeRule.onNodeWithTag("gp_input").performTextReplacement("")
     }
 
     @Test

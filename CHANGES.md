@@ -1,5 +1,10 @@
 # Changes
 
+## Formatted Help entries
+
+- PARI/GP reference entries and examples use matching cards with a theme-aware tinted prototype header in Light and Dark mode. Reference descriptions use proportional text, split return values into separate paragraphs, and list flags on individual lines. Entries are formatted only when displayed.
+- Tapping a reference prototype inserts the function or constant into the input bar and closes Help.
+
 ## Plots, documents, session restore, and keypad accessibility
 
 - Result cards and the fullscreen plot viewer keep every SVG from a multi-plot evaluation. When a card has more than one plot, a compact `< 1 / N >` switcher selects the visible plot; expanding the card opens that selected plot. Single-plot cards stay unchanged. The viewer resets zoom and pan per plot and exports the plot currently on screen.

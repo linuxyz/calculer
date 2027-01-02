@@ -1,5 +1,11 @@
 package local.paricalc.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.AnnotatedString
+import local.paricalc.PariHelpEntry
+import local.paricalc.ui.theme.withMinimumContrast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -1531,6 +1537,7 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 .sortedBy { !it.name.equals(query, ignoreCase = true) }
         } else emptyList()
     }
+    val helpColors = rememberHelpCardColors()
     val listState = rememberLazyListState()
     LaunchedEffect(query, state.helpCategory, references.size, results.size) {
         if (references.isNotEmpty() || results.isNotEmpty()) {
@@ -1656,16 +1663,10 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(references, key = { "pari:${it.name}" }) { entry ->
-                    Text(
-                        entry.text,
-                        color = palette.textPrimary,
-                        fontFamily = tokens.codeFont,
-                        fontSize = tokens.codeSize,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("help_reference_${entry.name}"),
-                    )
+                    HelpReferenceCard(entry, helpColors, viewModel)
                 }
                 items(results, key = { it.id }) { example ->
-                    HelpExampleCard(example, language, state.strings.tryBtn, state.strings.insertAndRun) {
+                    HelpExampleCard(example, language, state.strings.tryBtn, state.strings.insertAndRun, helpColors) {
                         viewModel.insertAndRun(example)
                     }
                 }
@@ -1764,24 +1765,137 @@ private fun HelpCategoryDropdown(
     }
 }
 
+private data class HelpCardColors(
+    val header: HelpFormatColors,
+    val body: HelpFormatColors,
+)
+
 @Composable
-private fun HelpExampleCard(example: GpExample, language: String, tryBtn: String, runBtn: String, onRun: () -> Unit) {
+private fun rememberHelpCardColors(): HelpCardColors {
     val palette = LocalCalculerPalette.current
+    val scheme = MaterialTheme.colorScheme
+    val headerBg = scheme.primaryContainer.compositeOver(palette.surface)
+    return remember(palette, headerBg, scheme.onSurface, scheme.onPrimaryContainer) {
+        HelpCardColors(
+            header = HelpFormatColors(
+                primary = scheme.onSurface.withMinimumContrast(headerBg),
+                secondary = palette.textSecondary.withMinimumContrast(headerBg),
+                accent = scheme.onPrimaryContainer.withMinimumContrast(headerBg),
+            ),
+            body = HelpFormatColors(
+                primary = palette.textPrimary,
+                secondary = palette.textSecondary,
+                accent = scheme.primary.withMinimumContrast(palette.surface),
+            ),
+        )
+    }
+}
+
+private val HelpCardShape = RoundedCornerShape(12.dp)
+
+@Composable
+private fun HelpPrototypeStrip(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val tokens = LocalCalculerTheme.current
-    Column(
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurface,
+        fontFamily = tokens.codeFont,
+        fontSize = tokens.codeSize,
+        lineHeight = (tokens.codeSize.value + 5f).sp,
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(12.dp))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
-            .padding(10.dp)
-            .testTag("help_example_${example.id}"),
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(modifier)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun HelpReferenceCard(entry: PariHelpEntry, colors: HelpCardColors, viewModel: SessionViewModel) {
+    val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
+    val parsed = remember(entry.name, entry.text) { parseHelpEntry(entry.text) }
+    val prototype = remember(parsed, colors, tokens.codeFont) {
+        formatHelpPrototype(parsed.prototype.ifEmpty { entry.name }, colors.header, tokens.codeFont)
+    }
+    val description = remember(parsed, colors, tokens.codeFont) {
+        formatHelpDescription(parsed, colors.body, tokens.codeFont)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("help_reference_${entry.name}"),
+        shape = HelpCardShape,
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.borderSubtle),
     ) {
-        Text(example.signature, color = palette.accent, fontFamily = tokens.codeFont, fontWeight = FontWeight.Bold, fontSize = tokens.codeSize)
-        Text(example.title.forLanguage(language), color = tokens.codeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-        Text(example.description.forLanguage(language), color = palette.textSecondary, fontSize = 12.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(example.code.replace('\n', ' '), color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize, modifier = Modifier.weight(1f))
-            CalculerFilledButton(runBtn.ifBlank { tryBtn }, "help_run_${example.id}", onClick = onRun)
+        Column {
+            HelpPrototypeStrip(
+                text = prototype,
+                modifier = Modifier.testTag("help_prototype_${entry.name}"),
+                onClick = {
+                    viewModel.insertHelpReference(helpReferenceInsertion(entry.name, parsed.prototype))
+                },
+            )
+            if (description.text.isNotEmpty()) {
+                Text(
+                    text = description,
+                    color = colors.body.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelpExampleCard(
+    example: GpExample,
+    language: String,
+    tryBtn: String,
+    runBtn: String,
+    colors: HelpCardColors,
+    onRun: () -> Unit,
+) {
+    val palette = LocalCalculerPalette.current
+    val tokens = LocalCalculerTheme.current
+    val split = remember(example.signature) { splitHelpEntry(example.signature) }
+    val prototype = remember(split, example.signature, colors, tokens.codeFont) {
+        formatHelpPrototype(split.prototype.ifEmpty { example.signature }, colors.header, tokens.codeFont)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("help_example_${example.id}"),
+        shape = HelpCardShape,
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.borderSubtle),
+    ) {
+        Column {
+            HelpPrototypeStrip(text = prototype)
+            Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                if (split.prototype.isNotEmpty() && split.body.isNotEmpty()) {
+                    Text(
+                        text = split.body,
+                        color = palette.textPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+                Text(example.title.forLanguage(language), color = tokens.codeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(example.description.forLanguage(language), color = palette.textSecondary, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(example.code.replace('\n', ' '), color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize, modifier = Modifier.weight(1f))
+                    CalculerFilledButton(runBtn.ifBlank { tryBtn }, "help_run_${example.id}", onClick = onRun)
+                }
+            }
         }
     }
 }

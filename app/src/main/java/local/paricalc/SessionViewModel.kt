@@ -357,6 +357,22 @@ class SessionViewModel(
         }
     }
 
+    fun insertHelpReference(token: String) {
+        val current = _state.value.input.text.trim()
+        val name = if (current.startsWith("?")) current.substring(1).trim() else ""
+        val helpLookup = current == "?" || (
+            name.isNotEmpty() &&
+            (name[0] in 'A'..'Z' || name[0] in 'a'..'z') &&
+            name.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' }
+        )
+        // Replace a submitted help lookup instead of appending code to it.
+        if (helpLookup) {
+            _state.update { it.copy(input = TextFieldValue("")) }
+        }
+        insertAtCursor(token)
+        closeHelp()
+    }
+
     fun closeHelp() {
         _state.update { it.copy(helpOpen = false) }
     }
