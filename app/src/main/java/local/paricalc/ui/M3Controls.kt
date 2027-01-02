@@ -196,7 +196,7 @@ fun CalculerFilterChip(
         selected = selected,
         onClick = onClick,
         label = {
-            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+            Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         },
         modifier = modifier.testTag(tag),
         shape = RoundedCornerShape(8.dp),

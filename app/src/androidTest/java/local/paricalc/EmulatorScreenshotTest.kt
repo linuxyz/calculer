@@ -279,15 +279,68 @@ class EmulatorScreenshotTest {
         val helpSearchBounds = composeRule.onNodeWithTag("help_search").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         val density = composeRule.activity.resources.displayMetrics.density
         assertTrue("Help header must be 36 dp tall", kotlin.math.abs(headerBounds.height - 36f * density) <= 1f)
-        assertTrue("Help search should be no more than 32 dp tall", helpSearchBounds.height <= 32f * density + 1f)
-        assertTrue("Close should be on the title row", titleBounds.right <= closeBounds.left && titleBounds.center.y in closeBounds.top..closeBounds.bottom)
-        composeRule.onNodeWithTag("help_cat_all").assertIsDisplayed()
-        val numberTheory = composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val categoryDropdown = composeRule.onNodeWithTag("help_category_dropdown").assertIsDisplayed()
+        val categoryBounds = categoryDropdown.fetchSemanticsNode().boundsInWindow
         val helpOverlay = composeRule.onNodeWithTag("help_overlay").fetchSemanticsNode().boundsInWindow
-        assertTrue("Number theory chip must stay fully visible", numberTheory.right <= helpOverlay.right + 1f && numberTheory.left >= helpOverlay.left - 1f)
-        composeRule.onNodeWithTag("help_cat_number_theory").assertIsDisplayed()
+        assertTrue("Help search and category dropdown must have identical heights and edges",
+            kotlin.math.abs(helpSearchBounds.top - categoryBounds.top) <= 1f &&
+            kotlin.math.abs(helpSearchBounds.bottom - categoryBounds.bottom) <= 1f)
+        assertTrue("Help search and dropdown must be on the same row",
+            helpSearchBounds.left >= helpOverlay.left && helpSearchBounds.right <= categoryBounds.left &&
+            categoryBounds.right <= helpOverlay.right)
+        assertTrue("Help category dropdown must remain compact", categoryBounds.width <= 128f * density + 1f)
+        assertTrue("Close should be on the title row", titleBounds.right <= closeBounds.left && titleBounds.center.y in closeBounds.top..closeBounds.bottom)
+        composeRule.onNodeWithTag("help_cat_all").assertDoesNotExist()
+        val clearSearch = composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true)
+        clearSearch.assertDoesNotExist()
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "06_help_examples.png")
+
+        categoryDropdown.performClick()
+        composeRule.onNodeWithTag("help_cat_all").assertIsDisplayed().assertIsSelected()
+        for (category in listOf(
+            "reference", "basic_calculator", "number_theory", "polynomials_algebra",
+            "linear_algebra", "calculus_special", "plotting", "elliptic_lfunctions", "cool_showcases",
+        )) {
+            composeRule.onNodeWithTag("help_cat_" + category).assertExists().assertIsNotSelected()
+        }
+        composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("help_categories").assertDoesNotExist()
+        composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("Number theory")
+        composeRule.onNodeWithTag("help_example_nt-factor").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_example_basic-fraction").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("help_search").performTextReplacement("isprime")
+        clearSearch.assertIsDisplayed()
+        val clearBounds = clearSearch.fetchSemanticsNode().boundsInWindow
+        assertTrue("Clear search button must be inside the search field",
+            clearBounds.left >= helpSearchBounds.left - 1f && clearBounds.right <= helpSearchBounds.right + 1f &&
+            clearBounds.top >= helpSearchBounds.top - 1f && clearBounds.bottom <= helpSearchBounds.bottom + 1f)
+        clearSearch.performClick()
+        assertTrue(
+            "Clear search must remove the entire query",
+            composeRule.onNodeWithTag("help_search").fetchSemanticsNode()
+                .config[SemanticsProperties.EditableText].text.isEmpty(),
+        )
+        clearSearch.assertDoesNotExist()
+        composeRule.onNodeWithTag("help_example_nt-factor").assertIsDisplayed()
+
+        categoryDropdown.performClick()
+        composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithTag("help_cat_elliptic_lfunctions").performScrollTo().assertIsDisplayed().performClick()
+        val longCategoryBounds = categoryDropdown.fetchSemanticsNode().boundsInWindow
+        assertTrue("Long category names must not expand the dropdown", longCategoryBounds.width <= 128f * density + 1f)
+        assertTrue("Long category names must not change the dropdown height",
+            kotlin.math.abs(longCategoryBounds.height - helpSearchBounds.height) <= 1f)
+
+        categoryDropdown.performClick()
+        composeRule.onNodeWithTag("help_cat_reference").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("PARI/GP")
+        composeRule.onNodeWithTag("help_example_ell-init").assertDoesNotExist()
+
+        categoryDropdown.performClick()
+        composeRule.onNodeWithTag("help_cat_all").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("All")
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("help_overlay").assertDoesNotExist()
 
@@ -305,6 +358,12 @@ class EmulatorScreenshotTest {
         composeRule.waitForIdle()
         captureEmulatorScreenshot(composeRule, "13_pari_reference.png")
         plothReference.assertIsDisplayed()
+        composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true).assertIsDisplayed().performClick()
+        assertTrue(
+            composeRule.onNodeWithTag("help_search").fetchSemanticsNode()
+                .config[SemanticsProperties.EditableText].text.isEmpty(),
+        )
+        composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithTag("help_close").performClick()
         composeRule.onNodeWithTag("gp_input").performTextReplacement("")
 
@@ -504,6 +563,26 @@ class EmulatorScreenshotTest {
             settingsInset in (expectedInset - 1f)..(expectedInset + 1f),
         )
         assertTrue("Brand should stay aligned to the left", brandBounds.left - topBarBounds.left <= 16f * density)
+        val exactBounds = composeRule.onNodeWithTag("exact_toggle").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val precisionBounds = composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        assertTrue("Mode toggle must be fully visible before toolbar actions",
+            exactBounds.left >= precisionBounds.right - 1f && exactBounds.right <= docsBounds.left + 1f)
+        val exactNode = composeRule.onNodeWithTag("exact_toggle").fetchSemanticsNode()
+        assertTrue("Mode toggle must not be clipped", kotlin.math.abs(exactBounds.width - exactNode.size.width) <= 1f)
+        val modeLabels = composeRule.onAllNodes(
+            (hasText("EXACT") or hasText("≈ Float")) and hasAnyAncestor(hasTestTag("exact_toggle")),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        assertTrue("Mode toggle label must exist", modeLabels.size == 1)
+        val modeLabel = modeLabels.single()
+        val layouts = mutableListOf<TextLayoutResult>()
+        modeLabel.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue("Mode toggle label must not overflow", layouts.isNotEmpty() &&
+            !layouts.single().isLineEllipsized(0) &&
+            layouts.single().getBoundingBox(layouts.single().layoutInput.text.length - 1).right <= layouts.single().size.width + 1.5f)
+        assertTrue("Mode toggle label must fit inside its control",
+            modeLabel.boundsInWindow.left >= exactBounds.left - 1f &&
+            modeLabel.boundsInWindow.right <= exactBounds.right + 1f)
     }
 
     private fun assertInlineSetting(label: String, controlTag: String) {

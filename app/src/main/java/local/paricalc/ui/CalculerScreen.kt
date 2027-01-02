@@ -14,8 +14,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -81,6 +79,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -363,56 +366,111 @@ private fun SnapPagerToSettledPage(pagerState: PagerState) {
     }
 }
 
+private enum class ToolbarPart { BRAND, PRECISION, EXACT, RUNNING, STOP }
+
 @Composable
 private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
     val palette = LocalCalculerPalette.current
     val strings = state.strings
+    val narrow = LocalConfiguration.current.screenWidthDp < 400
+    val gap = if (narrow) 4.dp else 6.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surface)
             .testTag("top_bar")
-            .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = if (narrow) 6.dp else 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (narrow) 2.dp else 6.dp),
     ) {
-        Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
-        ) {
-            Text(
-                text = strings.appBrand,
-                color = palette.textPrimary,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .padding(start = 4.dp, end = 4.dp)
-                    .testTag("app_brand"),
-            )
-            Text(
-                text = "\\p ${state.precision}",
-                color = palette.accent,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                modifier = Modifier.testTag("precision_indicator"),
-            )
-            CalculerFilterChip(
-                text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
-                selected = state.exactMode,
-                tag = "exact_toggle",
-                onClick = viewModel::toggleExact,
-            )
-            if (state.running) {
+        Layout(
+            modifier = Modifier.weight(1f).clipToBounds(),
+            content = {
                 Text(
-                    text = strings.evaluating,
-                    color = palette.accent,
-                    fontSize = 12.sp,
+                    text = strings.appBrand,
+                    color = palette.textPrimary,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.testTag("running_indicator"),
+                    fontSize = if (narrow) 18.sp else MaterialTheme.typography.titleLarge.fontSize,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .layoutId(ToolbarPart.BRAND)
+                        .padding(start = 4.dp, end = if (narrow) 0.dp else 4.dp)
+                        .testTag("app_brand"),
                 )
-                CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
+                Text(
+                    text = "\\p ${state.precision}",
+                    color = palette.accent,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layoutId(ToolbarPart.PRECISION).testTag("precision_indicator"),
+                )
+                CalculerFilterChip(
+                    text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
+                    selected = state.exactMode,
+                    tag = "exact_toggle",
+                    modifier = Modifier.layoutId(ToolbarPart.EXACT),
+                    onClick = viewModel::toggleExact,
+                )
+                if (state.running) {
+                    Text(
+                        text = strings.evaluating,
+                        color = palette.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.layoutId(ToolbarPart.RUNNING).testTag("running_indicator"),
+                    )
+                    Box(Modifier.layoutId(ToolbarPart.STOP)) {
+                        CalculerTextButton(strings.stopBtn, "stop_button", danger = true, onClick = viewModel::stop)
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val byPart = measurables.associateBy { it.layoutId as ToolbarPart }
+            val spacing = gap.roundToPx()
+            val available = constraints.maxWidth
+            val desired = byPart.mapValues { (_, measurable) -> measurable.maxIntrinsicWidth(Constraints.Infinity) }
+            val visible = byPart.keys.toMutableSet()
+
+            fun fixedWidth(): Int =
+                (visible - ToolbarPart.BRAND).sumOf { desired.getValue(it) } +
+                    spacing * (visible.size - 1).coerceAtLeast(0)
+
+            // Keep the mode toggle and stop action intact. Progress is also shown above the input.
+            if (ToolbarPart.RUNNING in visible &&
+                fixedWidth() + desired.getValue(ToolbarPart.BRAND) > available
+            ) {
+                visible.remove(ToolbarPart.RUNNING)
+            }
+            if (ToolbarPart.STOP in visible &&
+                fixedWidth() + minOf(desired.getValue(ToolbarPart.BRAND), 32.dp.roundToPx()) > available
+            ) {
+                visible.remove(ToolbarPart.PRECISION)
+            }
+            val brandWidth = (available - fixedWidth()).coerceAtLeast(0)
+            val placeables = mutableMapOf<ToolbarPart, Placeable>()
+            for (part in ToolbarPart.entries) {
+                if (part !in visible) continue
+                val width = if (part == ToolbarPart.BRAND) brandWidth else desired.getValue(part).coerceAtMost(available)
+                placeables[part] = byPart.getValue(part).measure(
+                    Constraints(maxWidth = width, maxHeight = constraints.maxHeight),
+                )
+            }
+            val height = maxOf(constraints.minHeight, placeables.values.maxOfOrNull { it.height } ?: 0)
+            layout(available, height) {
+                var x = 0
+                for (part in ToolbarPart.entries) {
+                    val placeable = placeables[part] ?: continue
+                    placeable.placeRelative(x, (height - placeable.height) / 2)
+                    x += placeable.width + spacing
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1415,37 +1473,75 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
                     Icon(painterResource(R.drawable.ic_close), state.strings.closeBtn, tint = palette.textPrimary)
                 }
             }
-            Column(
-                Modifier.background(tokens.codeBg).padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            val searchShape = RoundedCornerShape(8.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tokens.codeBg)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicTextField(
                     value = state.helpQuery,
                     onValueChange = viewModel::setHelpQuery,
                     singleLine = true,
                     textStyle = TextStyle(color = tokens.codeText, fontFamily = tokens.codeFont, fontSize = tokens.codeSize),
-                    modifier = Modifier.fillMaxWidth().testTag("help_search"),
+                    cursorBrush = SolidColor(palette.accent),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("help_search"),
                     decorationBox = { inner ->
-                        Box(
-                            Modifier.fillMaxWidth().heightIn(min = 28.dp)
-                                .background(palette.surface, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.CenterStart,
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).fillMaxHeight()
+                                .clip(searchShape)
+                                .background(palette.surface, searchShape)
+                                .border(1.dp, palette.borderDefault, searchShape)
+                                .padding(start = 10.dp, end = if (state.helpQuery.isEmpty()) 10.dp else 0.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (state.helpQuery.isEmpty()) {
-                                Text(
-                                    state.strings.helpSearchPh,
-                                    color = palette.textTertiary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                )
+                            Box(
+                                Modifier.weight(1f).padding(vertical = 4.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (state.helpQuery.isEmpty()) {
+                                    Text(
+                                        state.strings.helpSearchPh,
+                                        color = palette.textTertiary,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
                             }
-                            inner()
+                            if (state.helpQuery.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(48.dp)
+                                        .heightIn(min = 48.dp)
+                                        .fillMaxHeight()
+                                        .testTag("help_search_clear")
+                                        .clickable(role = Role.Button) { viewModel.setHelpQuery("") },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_close),
+                                        contentDescription = state.strings.helpClearSearchCd,
+                                        tint = palette.textSecondary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
                         }
                     },
                 )
-                HelpCategoryChips(state, viewModel, pack, language, referenceOnly)
+                HelpCategoryDropdown(
+                    state = state,
+                    viewModel = viewModel,
+                    pack = pack,
+                    language = language,
+                    modifier = Modifier.fillMaxHeight(),
+                )
             }
             LazyColumn(
                 modifier = Modifier.weight(1f).background(tokens.codeBg).padding(10.dp),
@@ -1471,32 +1567,92 @@ private fun HelpOverlay(state: SessionUiState, viewModel: SessionViewModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HelpCategoryChips(
+private fun HelpCategoryDropdown(
     state: SessionUiState,
     viewModel: SessionViewModel,
     pack: local.paricalc.examples.ExamplePack?,
     language: String,
-    referenceOnly: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 132.dp)
-            .verticalScroll(rememberScrollState())
-            .testTag("help_categories"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        CalculerFilterChip(state.strings.helpAll, state.helpCategory == "all", "help_cat_all") { viewModel.setHelpCategory("all") }
-        CalculerFilterChip("PARI/GP", referenceOnly, "help_cat_reference") { viewModel.setHelpCategory("reference") }
-        pack?.categories?.forEach { category ->
-            CalculerFilterChip(
-                category.label.forLanguage(language),
-                state.helpCategory == category.id,
-                "help_cat_${category.id}",
-            ) { viewModel.setHelpCategory(category.id) }
+    val palette = LocalCalculerPalette.current
+    var expanded by remember { mutableStateOf(false) }
+    val categories = listOf(
+        "all" to state.strings.helpAll,
+        "reference" to "PARI/GP",
+    ) + pack?.categories.orEmpty().map { it.id to it.label.forLanguage(language) }
+    val selectedLabel = categories.firstOrNull { it.first == state.helpCategory }?.second ?: state.strings.helpAll
+    val shape = RoundedCornerShape(8.dp)
+
+    Box(modifier = modifier.widthIn(max = 128.dp), propagateMinConstraints = true) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .fillMaxHeight()
+                .clip(shape)
+                .background(palette.surface, shape)
+                .border(1.dp, palette.borderDefault, shape)
+                .testTag("help_category_dropdown")
+                .clickable(role = Role.DropdownList) { expanded = true }
+                .padding(start = 10.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = selectedLabel,
+                color = palette.textPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).testTag("help_category_selected"),
+            )
+            Canvas(Modifier.size(16.dp)) {
+                val arrow = Path().apply {
+                    moveTo(size.width * 0.2f, size.height * 0.35f)
+                    lineTo(size.width * 0.5f, size.height * 0.65f)
+                    lineTo(size.width * 0.8f, size.height * 0.35f)
+                }
+                drawPath(arrow, palette.textSecondary, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.testTag("help_categories"),
+        ) {
+            categories.forEach { (id, label) ->
+                val isSelected = state.helpCategory == id
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            label,
+                            color = if (isSelected) palette.accent else palette.textPrimary,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Canvas(Modifier.size(18.dp)) {
+                                val check = Path().apply {
+                                    moveTo(size.width * 0.15f, size.height * 0.52f)
+                                    lineTo(size.width * 0.40f, size.height * 0.76f)
+                                    lineTo(size.width * 0.86f, size.height * 0.25f)
+                                }
+                                drawPath(check, palette.accent, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                        }
+                    } else null,
+                    modifier = Modifier
+                        .testTag("help_cat_" + id)
+                        .background(if (isSelected) palette.accentBg else androidx.compose.ui.graphics.Color.Transparent)
+                        .semantics { selected = isSelected },
+                    onClick = {
+                        viewModel.setHelpCategory(id)
+                        expanded = false
+                    },
+                )
+            }
         }
     }
 }
