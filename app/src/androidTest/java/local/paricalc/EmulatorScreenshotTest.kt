@@ -307,8 +307,8 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("help_categories").assertDoesNotExist()
         composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("Number theory")
-        composeRule.onNodeWithTag("help_example_nt-factor").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("help_example_basic-fraction").assertDoesNotExist()
+        composeRule.onNodeWithTag("help_example_nt-factor", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("help_example_basic-fraction", useUnmergedTree = true).assertDoesNotExist()
 
         composeRule.onNodeWithTag("help_search").performTextReplacement("isprime")
         clearSearch.assertIsDisplayed()
@@ -323,7 +323,7 @@ class EmulatorScreenshotTest {
                 .config[SemanticsProperties.EditableText].text.isEmpty(),
         )
         clearSearch.assertDoesNotExist()
-        composeRule.onNodeWithTag("help_example_nt-factor").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("help_example_nt-factor", useUnmergedTree = true).assertIsDisplayed()
 
         categoryDropdown.performClick()
         composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsSelected()
@@ -336,7 +336,7 @@ class EmulatorScreenshotTest {
         categoryDropdown.performClick()
         composeRule.onNodeWithTag("help_cat_reference").performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("PARI/GP")
-        composeRule.onNodeWithTag("help_example_ell-init").assertDoesNotExist()
+        composeRule.onNodeWithTag("help_example_ell-init", useUnmergedTree = true).assertDoesNotExist()
 
         categoryDropdown.performClick()
         composeRule.onNodeWithTag("help_cat_all").performScrollTo().assertIsDisplayed().performClick()
