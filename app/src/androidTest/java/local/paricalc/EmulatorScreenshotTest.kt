@@ -564,13 +564,13 @@ class EmulatorScreenshotTest {
         )
         assertTrue("Brand should stay aligned to the left", brandBounds.left - topBarBounds.left <= 16f * density)
         val exactBounds = composeRule.onNodeWithTag("exact_toggle").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
-        val precisionBounds = composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
-        assertTrue("Mode toggle must be fully visible before toolbar actions",
-            exactBounds.left >= precisionBounds.right - 1f && exactBounds.right <= docsBounds.left + 1f)
+        assertTrue("Mode and precision pill must be fully visible before toolbar actions",
+            exactBounds.left >= brandBounds.right - 1f && exactBounds.right <= docsBounds.left + 1f)
+        composeRule.onNodeWithTag("precision_indicator").assertDoesNotExist()
         val exactNode = composeRule.onNodeWithTag("exact_toggle").fetchSemanticsNode()
         assertTrue("Mode toggle must not be clipped", kotlin.math.abs(exactBounds.width - exactNode.size.width) <= 1f)
         val modeLabels = composeRule.onAllNodes(
-            (hasText("EXACT") or hasText("≈ Float")) and hasAnyAncestor(hasTestTag("exact_toggle")),
+            (hasText(" · ", substring = true)) and hasAnyAncestor(hasTestTag("exact_toggle")),
             useUnmergedTree = true,
         ).fetchSemanticsNodes()
         assertTrue("Mode toggle label must exist", modeLabels.size == 1)

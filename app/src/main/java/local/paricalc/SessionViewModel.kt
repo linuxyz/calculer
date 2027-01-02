@@ -335,8 +335,8 @@ class SessionViewModel(
         _state.update { it.copy(userMode = mode) }
     }
 
-    fun toggleExact() {
-        _state.update { it.copy(exactMode = !it.exactMode) }
+    fun setExactMode(exact: Boolean) {
+        _state.update { it.copy(exactMode = exact) }
     }
 
     fun setKeypadTab(tab: KeypadTab) {

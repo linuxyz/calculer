@@ -69,7 +69,44 @@ class ComposeUiInstrumentedTest {
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.onNodeWithTag("tab_basic").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithTag("key_k32").assertIsDisplayed()
-        composeRule.onNodeWithTag("precision_indicator").assertIsDisplayed()
+        composeRule.onNodeWithTag("precision_indicator").assertDoesNotExist()
+        val outputPill = composeRule.onNodeWithTag("exact_toggle").assertIsDisplayed()
+        outputPill.assertTextEquals("Exact · 38d")
+        composeRule.onNodeWithTag("output_mode_menu").assertDoesNotExist()
+        try {
+            outputPill.performClick()
+            composeRule.onNodeWithTag("output_mode_menu").assertIsDisplayed()
+            composeRule.onNodeWithTag("output_mode_exact").assertIsSelected()
+            composeRule.onNodeWithTag("output_mode_decimal").assertIsNotSelected().performClick()
+            composeRule.onNodeWithTag("output_mode_menu").assertDoesNotExist()
+            outputPill.assertTextEquals("Dec · 38d")
+
+            outputPill.performClick()
+            composeRule.onNodeWithTag("output_mode_decimal").assertIsSelected()
+            composeRule.onNodeWithTag("output_precision_38").performScrollTo().assertIsSelected()
+            composeRule.onNodeWithTag("output_precision_100").performScrollTo().performClick()
+            outputPill.assertTextEquals("Dec · 100d")
+
+            composeRule.onNodeWithTag("settings_button").performClick()
+            composeRule.onNodeWithTag("precision_100").performScrollTo().assertIsSelected()
+            composeRule.onNodeWithTag("settings_back").performScrollTo().performClick()
+
+            outputPill.performClick()
+            composeRule.onNodeWithTag("output_precision_38").performScrollTo().performClick()
+            outputPill.performClick()
+            composeRule.onNodeWithTag("output_mode_exact").performScrollTo().performClick()
+            outputPill.assertTextEquals("Exact · 38d")
+        } finally {
+            if (composeRule.onAllNodesWithTag("settings_back").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("settings_back").performScrollTo().performClick()
+            }
+            if (composeRule.onAllNodesWithTag("output_mode_menu").fetchSemanticsNodes().isEmpty()) {
+                outputPill.performClick()
+            }
+            composeRule.onNodeWithTag("output_precision_38").performScrollTo().performClick()
+            outputPill.performClick()
+            composeRule.onNodeWithTag("output_mode_exact").performScrollTo().performClick()
+        }
         composeRule.onNodeWithTag("gp_input").performClick()
         composeRule.onNodeWithTag("math_keyboard").assertIsDisplayed()
         composeRule.waitForIdle()

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
@@ -83,6 +84,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -366,7 +368,129 @@ private fun SnapPagerToSettledPage(pagerState: PagerState) {
     }
 }
 
-private enum class ToolbarPart { BRAND, PRECISION, EXACT, RUNNING, STOP }
+private enum class ToolbarPart { BRAND, EXACT, RUNNING, STOP }
+
+private val PrecisionPresets = listOf(19, 38, 100, 500)
+
+@Composable
+private fun OutputModePrecisionDropdown(
+    state: SessionUiState,
+    viewModel: SessionViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalCalculerPalette.current
+    val strings = state.strings
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(8.dp)
+    val foreground = if (state.exactMode) MaterialTheme.colorScheme.onPrimary else palette.textPrimary
+    val label = strings.outputModePrecision(state.exactMode, state.precision)
+
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("exact_toggle")
+                .clickable(role = Role.DropdownList) { expanded = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 32.dp)
+                    .clip(shape)
+                    .background(if (state.exactMode) MaterialTheme.colorScheme.primary else palette.surface, shape)
+                    .border(1.dp, if (state.exactMode) MaterialTheme.colorScheme.primary else palette.borderDefault, shape)
+                    .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = label,
+                    color = foreground,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                )
+                Canvas(Modifier.size(14.dp)) {
+                    val arrow = Path().apply {
+                        moveTo(size.width * 0.2f, size.height * 0.35f)
+                        lineTo(size.width * 0.5f, size.height * 0.65f)
+                        lineTo(size.width * 0.8f, size.height * 0.35f)
+                    }
+                    drawPath(arrow, foreground, style = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.testTag("output_mode_menu"),
+        ) {
+            OutputMenuHeader(strings.outputModeTitle)
+            listOf(
+                Triple("output_mode_exact", strings.outputExact, true),
+                Triple("output_mode_decimal", strings.outputDecimal, false),
+            ).forEach { (tag, text, exact) ->
+                OutputMenuItem(text, tag, state.exactMode == exact) {
+                    viewModel.setExactMode(exact)
+                    expanded = false
+                }
+            }
+            HorizontalDivider(color = palette.borderSubtle)
+            OutputMenuHeader(strings.outputPrecisionTitle)
+            PrecisionPresets.forEach { digits ->
+                OutputMenuItem(strings.outputPrecisionDigits(digits), "output_precision_" + digits, state.precision == digits) {
+                    viewModel.updateSettings { it.copy(precision = digits) }
+                    expanded = false
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OutputMenuHeader(text: String) {
+    Text(
+        text = text,
+        color = LocalCalculerPalette.current.textSecondary,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+@Composable
+private fun OutputMenuItem(text: String, tag: String, isSelected: Boolean, onClick: () -> Unit) {
+    val palette = LocalCalculerPalette.current
+    DropdownMenuItem(
+        text = {
+            Text(
+                text,
+                color = if (isSelected) palette.accent else palette.textPrimary,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        },
+        trailingIcon = {
+            Box(Modifier.size(18.dp)) {
+                if (isSelected) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val check = Path().apply {
+                            moveTo(size.width * 0.15f, size.height * 0.52f)
+                            lineTo(size.width * 0.40f, size.height * 0.76f)
+                            lineTo(size.width * 0.86f, size.height * 0.25f)
+                        }
+                        drawPath(check, palette.accent, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                }
+            }
+        },
+        modifier = Modifier
+            .testTag(tag)
+            .background(if (isSelected) palette.accentBg else androidx.compose.ui.graphics.Color.Transparent)
+            .semantics { selected = isSelected },
+        onClick = onClick,
+    )
+}
 
 @Composable
 private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
@@ -400,22 +524,10 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
                         .padding(start = 4.dp, end = 4.dp)
                         .testTag("app_brand"),
                 )
-                Text(
-                    text = "\\p ${state.precision}",
-                    color = palette.accent,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.layoutId(ToolbarPart.PRECISION).testTag("precision_indicator"),
-                )
-                CalculerFilterChip(
-                    text = if (state.exactMode) strings.exactLabel else strings.approxLabel,
-                    selected = state.exactMode,
-                    tag = "exact_toggle",
+                OutputModePrecisionDropdown(
+                    state = state,
+                    viewModel = viewModel,
                     modifier = Modifier.layoutId(ToolbarPart.EXACT),
-                    onClick = viewModel::toggleExact,
                 )
                 if (state.running) {
                     Text(
@@ -448,11 +560,6 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
                 fixedWidth() + desired.getValue(ToolbarPart.BRAND) > available
             ) {
                 visible.remove(ToolbarPart.RUNNING)
-            }
-            if (ToolbarPart.STOP in visible &&
-                fixedWidth() + minOf(desired.getValue(ToolbarPart.BRAND), 32.dp.roundToPx()) > available
-            ) {
-                visible.remove(ToolbarPart.PRECISION)
             }
             val brandWidth = (available - fixedWidth()).coerceAtLeast(0)
             val placeables = mutableMapOf<ToolbarPart, Placeable>()
@@ -1763,7 +1870,7 @@ private fun SettingsPanel(state: SessionUiState, viewModel: SessionViewModel) {
             }
             SettingsOptionRow(strings.lblPrecision, stacked = true) {
                 CalculerSegmentedControl(
-                    options = listOf(19, 38, 100, 500).map { "precision_$it" to "$it" },
+                    options = PrecisionPresets.map { "precision_$it" to "$it" },
                     selectedTag = "precision_${s.precision}",
                     onSelect = { tag ->
                         val digits = tag.removePrefix("precision_").toIntOrNull() ?: return@CalculerSegmentedControl

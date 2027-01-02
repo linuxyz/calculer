@@ -57,12 +57,21 @@ class NarrowScreenUiTest {
                 nodes.isNotEmpty() && abs(nodes.first().size.width / density - 360f) < 3f
             }
 
-            assertMode("EXACT", density)
+            assertMode("Exact · 38d", density)
+            composeRule.onNodeWithTag("precision_indicator").assertDoesNotExist()
             captureEmulatorScreenshot(composeRule, "27_narrow_top_bar.png")
-            composeRule.onNodeWithTag("exact_toggle").performClick()
-            assertMode("≈ Float", density)
-            composeRule.onNodeWithTag("exact_toggle").performClick()
-            assertMode("EXACT", density)
+
+            chooseOutput("output_mode_decimal")
+            assertMode("Dec · 38d", density)
+            chooseOutput("output_precision_500")
+            assertMode("Dec · 500d", density)
+            chooseOutput("output_mode_exact")
+            assertMode("Exact · 500d", density)
+            captureEmulatorScreenshot(composeRule, "27b_narrow_top_bar_500.png")
+            chooseOutput("output_precision_19")
+            assertMode("Exact · 19d", density)
+            chooseOutput("output_precision_38")
+            assertMode("Exact · 38d", density)
 
             composeRule.onNodeWithTag("help_button").performClick()
             composeRule.onNodeWithTag("help_overlay").assertIsDisplayed()
@@ -80,12 +89,37 @@ class NarrowScreenUiTest {
             composeRule.onNodeWithTag("help_search_clear", useUnmergedTree = true).assertDoesNotExist()
             composeRule.onNodeWithTag("help_close").performClick()
         } finally {
-            shell(if (override != null) "wm density $override" else "wm density reset")
-            composeRule.waitUntil(timeoutMillis = 15_000) {
-                abs(instrumentation.targetContext.resources.displayMetrics.density - originalDensity) < 0.02f
+            try {
+                if (abs(instrumentation.targetContext.resources.displayMetrics.density - targetDensity / 160f) < 0.02f) {
+                    closeOutputMenu()
+                    chooseOutput("output_precision_38")
+                    chooseOutput("output_mode_exact")
+                }
+            } finally {
+                shell(if (override != null) "wm density $override" else "wm density reset")
+                composeRule.waitUntil(timeoutMillis = 15_000) {
+                    abs(instrumentation.targetContext.resources.displayMetrics.density - originalDensity) < 0.02f
+                }
+                composeRule.waitForIdle()
             }
-            composeRule.waitForIdle()
         }
+    }
+
+    private fun closeOutputMenu() {
+        if (composeRule.onAllNodes(hasTestTag("help_close")).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("help_close").performClick()
+        }
+        if (composeRule.onAllNodes(hasTestTag("output_mode_menu")).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("output_mode_exact").performScrollTo().performClick()
+        }
+    }
+
+    private fun chooseOutput(tag: String) {
+        composeRule.onNodeWithTag("exact_toggle").performClick()
+        composeRule.onNodeWithTag("output_mode_menu").assertIsDisplayed()
+        composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("output_mode_menu").assertDoesNotExist()
+        composeRule.waitForIdle()
     }
 
     private fun assertMode(label: String, density: Float) {

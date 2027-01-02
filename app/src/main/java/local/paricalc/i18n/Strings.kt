@@ -4,8 +4,14 @@ data class UiStrings(
     val modeCalc: String,
     val modePro: String,
     val currentPrefix: String,
-    val exactLabel: String,
-    val approxLabel: String,
+    val outputModeTitle: String,
+    val outputExact: String,
+    val outputDecimal: String,
+    val outputPrecisionTitle: String,
+    val outputExactShort: String,
+    val outputDecimalShort: String,
+    val outputDigitSuffix: String,
+    val outputPrecisionUnit: String,
     val previewPrefix: String,
     val tabBasic: String,
     val tabNt: String,
@@ -189,7 +195,14 @@ data class UiStrings(
     val keyClearCd: String,
     val keyParenCd: String,
     val keyCatalogCd: String,
-)
+) {
+    fun outputModePrecision(exact: Boolean, precision: Int): String =
+        (if (exact) outputExactShort else outputDecimalShort) + " · " + precision + outputDigitSuffix
+
+    fun outputPrecisionDigits(precision: Int): String = "${precision}${outputPrecisionUnit}"
+
+}
+
 
 object Strings {
     fun of(language: String): UiStrings = when {
@@ -202,8 +215,14 @@ object Strings {
         modeCalc = "计算器",
         modePro = "GP 专业",
         currentPrefix = "当前",
-        exactLabel = "EXACT",
-        approxLabel = "≈ 小数",
+        outputModeTitle = "输出模式",
+        outputExact = "精确",
+        outputDecimal = "小数",
+        outputPrecisionTitle = "精度 (\\p)",
+        outputExactShort = "精确",
+        outputDecimalShort = "小数",
+        outputDigitSuffix = "位",
+        outputPrecisionUnit = " 位",
         previewPrefix = "预览",
         tabBasic = "基础",
         tabNt = "数论",
@@ -393,8 +412,14 @@ object Strings {
         modeCalc = "Calculator",
         modePro = "GP Pro",
         currentPrefix = "Current",
-        exactLabel = "EXACT",
-        approxLabel = "≈ Float",
+        outputModeTitle = "Output mode",
+        outputExact = "Exact",
+        outputDecimal = "Decimal",
+        outputPrecisionTitle = "Precision (\\p)",
+        outputExactShort = "Exact",
+        outputDecimalShort = "Dec",
+        outputDigitSuffix = "d",
+        outputPrecisionUnit = " digits",
         previewPrefix = "Preview",
         tabBasic = "Basic",
         tabNt = "NumTh",
@@ -584,8 +609,14 @@ object Strings {
         modeCalc = "Calculatrice",
         modePro = "GP Pro",
         currentPrefix = "Actuel",
-        exactLabel = "EXACT",
-        approxLabel = "≈ Déc.",
+        outputModeTitle = "Mode de sortie",
+        outputExact = "Exact",
+        outputDecimal = "Décimal",
+        outputPrecisionTitle = "Précision (\\p)",
+        outputExactShort = "Exact",
+        outputDecimalShort = "Déc",
+        outputDigitSuffix = "d",
+        outputPrecisionUnit = " chiffres",
         previewPrefix = "Aperçu",
         tabBasic = "Base",
         tabNt = "Arithm.",
