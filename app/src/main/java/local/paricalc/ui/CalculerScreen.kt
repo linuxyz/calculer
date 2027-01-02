@@ -397,7 +397,7 @@ private fun TopBar(state: SessionUiState, viewModel: SessionViewModel) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .layoutId(ToolbarPart.BRAND)
-                        .padding(start = 4.dp, end = if (narrow) 0.dp else 4.dp)
+                        .padding(start = 4.dp, end = 4.dp)
                         .testTag("app_brand"),
                 )
                 Text(

@@ -307,7 +307,7 @@ class EmulatorScreenshotTest {
         composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("help_categories").assertDoesNotExist()
         composeRule.onNodeWithTag("help_category_selected", useUnmergedTree = true).assertTextEquals("Number theory")
-        composeRule.onNodeWithTag("help_example_nt-factor").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_example_nt-factor").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("help_example_basic-fraction").assertDoesNotExist()
 
         composeRule.onNodeWithTag("help_search").performTextReplacement("isprime")
@@ -323,7 +323,7 @@ class EmulatorScreenshotTest {
                 .config[SemanticsProperties.EditableText].text.isEmpty(),
         )
         clearSearch.assertDoesNotExist()
-        composeRule.onNodeWithTag("help_example_nt-factor").assertIsDisplayed()
+        composeRule.onNodeWithTag("help_example_nt-factor").performScrollTo().assertIsDisplayed()
 
         categoryDropdown.performClick()
         composeRule.onNodeWithTag("help_cat_number_theory").performScrollTo().assertIsSelected()
